@@ -27,7 +27,7 @@ const requiredExact = [
   'eval/labels.json',
   'eval/base-run.json',
   'eval/expected-metrics.json',
-  'eval/profile.md',
+  'eval/fish.md',
 ];
 
 const forbidden = [
