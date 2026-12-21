@@ -75,7 +75,7 @@ reproducible runs and a gitignore you can read in one glance.
 ## The judge is untrusted
 
 The judge is a port. The Jev adapter asks **typed questions, not a generated
-paragraph**: five Score dimensions plus one Noul hard-blocker check in a single
+paragraph**: six Score dimensions plus one Noul hard-blocker check in a single
 request. The output is a structured answer per dimension, validated with a
 runtime schema at the adapter boundary, not prose to be parsed for sentiment.
 

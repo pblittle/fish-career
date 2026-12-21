@@ -125,7 +125,7 @@ describe('the complete workflow over in-memory ports', () => {
     expect(fetched.arrivals).toHaveLength(4);
     expect(ranked.rows).toHaveLength(4);
     expect(ranked.scored.sort()).toEqual(['acme-1', 'acme-2', 'beta-1', 'beta-2']);
-    expect((await h.ledger.read()).entries['acme-1']?.rubric).toBe(1);
+    expect((await h.ledger.read()).entries['acme-1']?.rubric).toBe(2);
     // A second run has nothing new to score.
     await expect(h.app.rankPostings()).rejects.toMatchObject({ code: 'NOTHING_TO_SCORE' });
     // A rescore does it again.

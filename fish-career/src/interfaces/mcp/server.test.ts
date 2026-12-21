@@ -213,7 +213,7 @@ describe('the MCP contract', () => {
       pending: 1,
     });
     expect(structured(first).profileHash).toBeTypeOf('string');
-    expect(structured(first).rubric).toBe(1);
+    expect(structured(first).rubric).toBe(2);
     expect(structured(first).at).toBeTypeOf('string');
 
     const regrade = await client.callTool({
@@ -387,7 +387,7 @@ describe('the MCP contract', () => {
     const profile = await client.readResource({ uri: 'fish://profile/current' });
     expect(textOf(profile)).toContain('Compensation floor');
     const rubric = await client.readResource({ uri: 'fish://rubric/current' });
-    expect(textOf(rubric)).toContain('"version": 1');
+    expect(textOf(rubric)).toContain('"version": 2');
     const watchlist = await client.readResource({ uri: 'fish://watchlist' });
     expect(textOf(watchlist)).toContain('Acme');
     const runs = await client.readResource({ uri: 'fish://runs/latest' });

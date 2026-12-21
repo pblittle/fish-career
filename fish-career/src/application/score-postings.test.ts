@@ -71,7 +71,7 @@ describe('scorePostings', () => {
       postingId: 'a',
       status: 'ok',
       model: 'fake-judge',
-      rubric: 1,
+      rubric: 2,
       attempts: 1,
       version: 'test-1',
     });

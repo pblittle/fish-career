@@ -74,6 +74,7 @@ describe('renderTable', () => {
       location: { value: 1, confidence: 0.9 },
       comp: { value: 0.5, confidence: 0.9 },
       domain: { value: 0.75, confidence: 0.9 },
+      track: { value: 1, confidence: 0.9 },
     },
     blocker: 0.55,
   };
@@ -84,5 +85,15 @@ describe('renderTable', () => {
     expect(out).toContain('100% ');
     expect(out).toContain('0.55  <- check this one');
     expect(out).toContain('81%');
+  });
+
+  it('renders every scored dimension in the header', () => {
+    const out = renderTable([row]);
+    const header = out.split('\n')[0] ?? '';
+    expect(header).toContain('skills');
+    expect(header).toContain('domain');
+    expect(header).toContain('track');
+    expect(header.indexOf('domain')).toBeLessThan(header.indexOf('track'));
+    expect(header.indexOf('track')).toBeLessThan(header.indexOf('blocker'));
   });
 });
