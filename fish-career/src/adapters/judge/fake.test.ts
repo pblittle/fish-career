@@ -75,4 +75,11 @@ describe('fakeAnswers', () => {
     expect(strong.skills?.score).toBe(3);
     expect(weak.skills?.score).toBe(0);
   });
+
+  it('scores the track from title words: a manager seat is people management', () => {
+    const manager = ask('TITLE: Engineering Manager, Platform', 'TypeScript and Node.js.');
+    const engineer = ask('TITLE: Senior Backend Engineer', 'TypeScript and Node.js.');
+    expect(manager.track?.score).toBe(1);
+    expect(engineer.track?.score).toBe(3);
+  });
 });

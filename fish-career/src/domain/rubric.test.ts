@@ -30,9 +30,9 @@ describe('composite', () => {
   });
 
   it('applies the weights: skills dominates comp', () => {
-    // skills=3 (0.35 * 1.0) vs comp=3 (0.10 * 1.0), everything else 0.
-    expect(composite(answers({ skills: 3 }))).toBeCloseTo(0.35);
-    expect(composite(answers({ comp: 3 }))).toBeCloseTo(0.1);
+    // skills=3 (0.30 * 1.0) vs comp=3 (0.05 * 1.0), everything else 0.
+    expect(composite(answers({ skills: 3 }))).toBeCloseTo(0.3);
+    expect(composite(answers({ comp: 3 }))).toBeCloseTo(0.05);
   });
 
   it('treats a missing score as the bottom criterion', () => {

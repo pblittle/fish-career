@@ -1,5 +1,5 @@
 {
-  "about": "A recorded judge run over eval/postings, used as the deterministic baseline for the quality report. Re-record with npm run record:eval and review the diff.",
+  "about": "A recorded judge run over eval/postings, used as the deterministic baseline for the quality report. Re-record with npm run record:eval and review the diff. The five rubric-v1 answers are as the judge recorded them; the track answers were set by hand from the operator's judgment under rubric v2, and a re-record should replace them.",
   "capturedAt": "2026-09-25T13:04:32.416Z",
   "model": "jev-latest",
   "rubric": 1,
@@ -101,6 +101,23 @@
             "2": 0.52,
             "3": 0.05
           }
+        },
+        "track": {
+          "score": 3,
+          "confidence": 1,
+          "type": "score",
+          "legend": {
+            "0": "The posting's core is managing managers, or scaling a large engineering organization through headcount",
+            "1": "The posting is primarily people management, with hands-on work as a minor part",
+            "2": "The posting is hands-on but management-heavy, a larger team or a seat where most of the job is people management",
+            "3": "The posting is hands-on technical leadership, either IC-track with no people management or player-coach of a small team where mentoring is part of the job"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 1
+          }
         }
       },
       "latencyMs": 437,
@@ -198,6 +215,23 @@
           "probabilities": {
             "0": 0.85,
             "1": 0.15,
+            "2": 0,
+            "3": 0
+          }
+        },
+        "track": {
+          "score": 0,
+          "confidence": 1,
+          "type": "score",
+          "legend": {
+            "0": "The posting's core is managing managers, or scaling a large engineering organization through headcount",
+            "1": "The posting is primarily people management, with hands-on work as a minor part",
+            "2": "The posting is hands-on but management-heavy, a larger team or a seat where most of the job is people management",
+            "3": "The posting is hands-on technical leadership, either IC-track with no people management or player-coach of a small team where mentoring is part of the job"
+          },
+          "probabilities": {
+            "0": 1,
+            "1": 0,
             "2": 0,
             "3": 0
           }
@@ -301,6 +335,23 @@
             "2": 0.37,
             "3": 0.6
           }
+        },
+        "track": {
+          "score": 1,
+          "confidence": 1,
+          "type": "score",
+          "legend": {
+            "0": "The posting's core is managing managers, or scaling a large engineering organization through headcount",
+            "1": "The posting is primarily people management, with hands-on work as a minor part",
+            "2": "The posting is hands-on but management-heavy, a larger team or a seat where most of the job is people management",
+            "3": "The posting is hands-on technical leadership, either IC-track with no people management or player-coach of a small team where mentoring is part of the job"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 1,
+            "2": 0,
+            "3": 0
+          }
         }
       },
       "latencyMs": 138,
@@ -394,6 +445,23 @@
             "1": "The domain is neither named in the candidate's interests nor ruled out",
             "2": "The work touches a domain the candidate has some interest in",
             "3": "The work is squarely in a domain the candidate says they want"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 1
+          }
+        },
+        "track": {
+          "score": 3,
+          "confidence": 1,
+          "type": "score",
+          "legend": {
+            "0": "The posting's core is managing managers, or scaling a large engineering organization through headcount",
+            "1": "The posting is primarily people management, with hands-on work as a minor part",
+            "2": "The posting is hands-on but management-heavy, a larger team or a seat where most of the job is people management",
+            "3": "The posting is hands-on technical leadership, either IC-track with no people management or player-coach of a small team where mentoring is part of the job"
           },
           "probabilities": {
             "0": 0,
@@ -501,6 +569,23 @@
             "2": 0.06,
             "3": 0.9400000000000001
           }
+        },
+        "track": {
+          "score": 3,
+          "confidence": 1,
+          "type": "score",
+          "legend": {
+            "0": "The posting's core is managing managers, or scaling a large engineering organization through headcount",
+            "1": "The posting is primarily people management, with hands-on work as a minor part",
+            "2": "The posting is hands-on but management-heavy, a larger team or a seat where most of the job is people management",
+            "3": "The posting is hands-on technical leadership, either IC-track with no people management or player-coach of a small team where mentoring is part of the job"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 1
+          }
         }
       },
       "latencyMs": 170,
@@ -600,6 +685,23 @@
             "1": 0.01,
             "2": 0.11,
             "3": 0.88
+          }
+        },
+        "track": {
+          "score": 3,
+          "confidence": 1,
+          "type": "score",
+          "legend": {
+            "0": "The posting's core is managing managers, or scaling a large engineering organization through headcount",
+            "1": "The posting is primarily people management, with hands-on work as a minor part",
+            "2": "The posting is hands-on but management-heavy, a larger team or a seat where most of the job is people management",
+            "3": "The posting is hands-on technical leadership, either IC-track with no people management or player-coach of a small team where mentoring is part of the job"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 1
           }
         }
       },
@@ -701,6 +803,23 @@
             "2": 0.09,
             "3": 0.91
           }
+        },
+        "track": {
+          "score": 3,
+          "confidence": 1,
+          "type": "score",
+          "legend": {
+            "0": "The posting's core is managing managers, or scaling a large engineering organization through headcount",
+            "1": "The posting is primarily people management, with hands-on work as a minor part",
+            "2": "The posting is hands-on but management-heavy, a larger team or a seat where most of the job is people management",
+            "3": "The posting is hands-on technical leadership, either IC-track with no people management or player-coach of a small team where mentoring is part of the job"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 1
+          }
         }
       },
       "latencyMs": 142,
@@ -800,6 +919,23 @@
             "1": 0.18,
             "2": 0.68,
             "3": 0.13
+          }
+        },
+        "track": {
+          "score": 3,
+          "confidence": 1,
+          "type": "score",
+          "legend": {
+            "0": "The posting's core is managing managers, or scaling a large engineering organization through headcount",
+            "1": "The posting is primarily people management, with hands-on work as a minor part",
+            "2": "The posting is hands-on but management-heavy, a larger team or a seat where most of the job is people management",
+            "3": "The posting is hands-on technical leadership, either IC-track with no people management or player-coach of a small team where mentoring is part of the job"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 1
           }
         }
       },
@@ -901,6 +1037,23 @@
             "2": 0.09,
             "3": 0.89
           }
+        },
+        "track": {
+          "score": 3,
+          "confidence": 1,
+          "type": "score",
+          "legend": {
+            "0": "The posting's core is managing managers, or scaling a large engineering organization through headcount",
+            "1": "The posting is primarily people management, with hands-on work as a minor part",
+            "2": "The posting is hands-on but management-heavy, a larger team or a seat where most of the job is people management",
+            "3": "The posting is hands-on technical leadership, either IC-track with no people management or player-coach of a small team where mentoring is part of the job"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 1
+          }
         }
       },
       "latencyMs": 189,
@@ -1000,6 +1153,23 @@
             "1": 0.35,
             "2": 0.42,
             "3": 0.05
+          }
+        },
+        "track": {
+          "score": 3,
+          "confidence": 1,
+          "type": "score",
+          "legend": {
+            "0": "The posting's core is managing managers, or scaling a large engineering organization through headcount",
+            "1": "The posting is primarily people management, with hands-on work as a minor part",
+            "2": "The posting is hands-on but management-heavy, a larger team or a seat where most of the job is people management",
+            "3": "The posting is hands-on technical leadership, either IC-track with no people management or player-coach of a small team where mentoring is part of the job"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 1
           }
         }
       },
@@ -1101,6 +1271,23 @@
             "2": 0.4,
             "3": 0.05
           }
+        },
+        "track": {
+          "score": 3,
+          "confidence": 1,
+          "type": "score",
+          "legend": {
+            "0": "The posting's core is managing managers, or scaling a large engineering organization through headcount",
+            "1": "The posting is primarily people management, with hands-on work as a minor part",
+            "2": "The posting is hands-on but management-heavy, a larger team or a seat where most of the job is people management",
+            "3": "The posting is hands-on technical leadership, either IC-track with no people management or player-coach of a small team where mentoring is part of the job"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 1
+          }
         }
       },
       "latencyMs": 151,
@@ -1200,6 +1387,23 @@
             "1": 0.06,
             "2": 0.31,
             "3": 0.63
+          }
+        },
+        "track": {
+          "score": 3,
+          "confidence": 1,
+          "type": "score",
+          "legend": {
+            "0": "The posting's core is managing managers, or scaling a large engineering organization through headcount",
+            "1": "The posting is primarily people management, with hands-on work as a minor part",
+            "2": "The posting is hands-on but management-heavy, a larger team or a seat where most of the job is people management",
+            "3": "The posting is hands-on technical leadership, either IC-track with no people management or player-coach of a small team where mentoring is part of the job"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 1
           }
         }
       },
@@ -1301,6 +1505,23 @@
             "2": 0.03,
             "3": 0.97
           }
+        },
+        "track": {
+          "score": 3,
+          "confidence": 1,
+          "type": "score",
+          "legend": {
+            "0": "The posting's core is managing managers, or scaling a large engineering organization through headcount",
+            "1": "The posting is primarily people management, with hands-on work as a minor part",
+            "2": "The posting is hands-on but management-heavy, a larger team or a seat where most of the job is people management",
+            "3": "The posting is hands-on technical leadership, either IC-track with no people management or player-coach of a small team where mentoring is part of the job"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 1
+          }
         }
       },
       "latencyMs": 120,
@@ -1400,6 +1621,23 @@
             "1": 0,
             "2": 0.05,
             "3": 0.95
+          }
+        },
+        "track": {
+          "score": 3,
+          "confidence": 1,
+          "type": "score",
+          "legend": {
+            "0": "The posting's core is managing managers, or scaling a large engineering organization through headcount",
+            "1": "The posting is primarily people management, with hands-on work as a minor part",
+            "2": "The posting is hands-on but management-heavy, a larger team or a seat where most of the job is people management",
+            "3": "The posting is hands-on technical leadership, either IC-track with no people management or player-coach of a small team where mentoring is part of the job"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 1
           }
         }
       },
@@ -1501,6 +1739,23 @@
             "2": 0.11,
             "3": 0.01
           }
+        },
+        "track": {
+          "score": 3,
+          "confidence": 1,
+          "type": "score",
+          "legend": {
+            "0": "The posting's core is managing managers, or scaling a large engineering organization through headcount",
+            "1": "The posting is primarily people management, with hands-on work as a minor part",
+            "2": "The posting is hands-on but management-heavy, a larger team or a seat where most of the job is people management",
+            "3": "The posting is hands-on technical leadership, either IC-track with no people management or player-coach of a small team where mentoring is part of the job"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 1
+          }
         }
       },
       "latencyMs": 169,
@@ -1600,6 +1855,23 @@
             "1": 0,
             "2": 0.06,
             "3": 0.94
+          }
+        },
+        "track": {
+          "score": 3,
+          "confidence": 1,
+          "type": "score",
+          "legend": {
+            "0": "The posting's core is managing managers, or scaling a large engineering organization through headcount",
+            "1": "The posting is primarily people management, with hands-on work as a minor part",
+            "2": "The posting is hands-on but management-heavy, a larger team or a seat where most of the job is people management",
+            "3": "The posting is hands-on technical leadership, either IC-track with no people management or player-coach of a small team where mentoring is part of the job"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 1
           }
         }
       },

@@ -53,7 +53,7 @@ export const collapseVariants = (rows: TriageRow[]): TriageRow[] => {
 // the same table the CLI prints, so both surfaces read identically.
 export const renderTable = (rows: TriageRow[]): string => {
   const header =
-    'rank  posting                                        match  skills  level  loc    comp   domain  blocker';
+    'rank  posting                                        match  skills  level  loc    comp   domain  track  blocker';
   const lines = rows.map((r, i) => {
     const cell = (id: string) => {
       const c = r.dims[id];
@@ -61,7 +61,7 @@ export const renderTable = (rows: TriageRow[]): string => {
       return `${Math.round((c?.value ?? 0) * 100)}%${flag}`;
     };
     const label = `${r.company}: ${r.title}`.slice(0, 46).padEnd(48);
-    return ` ${(i + 1).toString().padStart(2)}  ${label} ${Math.round(r.composite * 100)}%   ${cell('skills')}  ${cell('level')}  ${cell('location')}  ${cell('comp')}  ${cell('domain')}  ${r.blocker.toFixed(2)}${r.blocker >= BLOCKER_FLAG ? '  <- check this one' : ''}`;
+    return ` ${(i + 1).toString().padStart(2)}  ${label} ${Math.round(r.composite * 100)}%   ${cell('skills')}  ${cell('level')}  ${cell('location')}  ${cell('comp')}  ${cell('domain')}  ${cell('track')}  ${r.blocker.toFixed(2)}${r.blocker >= BLOCKER_FLAG ? '  <- check this one' : ''}`;
   });
   const notes = [
     `A "?" marks a dimension answered at confidence below ${LOW_CONFIDENCE}: read that posting yourself.`,

@@ -5,7 +5,7 @@
 // It is NOT Jev and does not pretend to be. It reads the same state string a
 // real judge receives and answers the same typed questions with simple,
 // inspectable rules: keyword overlap for skills and domain, a stated floor
-// for compensation, title words for level, and explicit on-site or
+// for compensation, title words for level and track, and explicit on-site or
 // relocation language for the hard blocker. A real judge answers these
 // questions with judgment; this one answers them with string matching, so a
 // ranking it produces is a demonstration of the pipeline, never a claim
@@ -86,6 +86,12 @@ const levelScore = (title: string): number => {
   return 2;
 };
 
+const trackScore = (title: string): number => {
+  const t = title.toLowerCase();
+  if (/(manager|director|head of|vp|chief)/.test(t)) return 1;
+  return 3;
+};
+
 const locationScore = (location: string, body: string): { score: number; confidence: number } => {
   const text = `${location}\n${body}`.toLowerCase();
   const loc = location.toLowerCase();
@@ -136,6 +142,7 @@ export const fakeAnswers = (state: string): JevAnswers => {
     location: { score: loc.score, confidence: loc.confidence },
     comp: { score: compScore(profile, posting), confidence: 0.8 },
     domain: { score: domainScore(profile, posting), confidence: 0.7 },
+    track: { score: trackScore(title), confidence: 0.8 },
   };
 };
 

@@ -72,7 +72,7 @@ boundary below are the answer.
   current profile and rubric (`--rescore`: all of them), setting aside any
   whose title is on the skip list, counted as off target. A posting named by
   ID is scored whatever its title.
-- One judge call per posting: five Score dimensions plus one Noul
+- One judge call per posting: six Score dimensions plus one Noul
   hard-blocker. Weights, criteria, and blocker instructions are data in
   `DIMENSIONS` in `src/domain/rubric.ts`, versioned by `RUBRIC_VERSION`, where
   they can be argued with.

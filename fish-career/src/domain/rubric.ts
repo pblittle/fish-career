@@ -1,5 +1,5 @@
 // The rubric: the operator's judgment, stated as data. One judge request per
-// posting asks five Score dimensions plus one Noul hard-blocker check, and
+// posting asks six Score dimensions plus one Noul hard-blocker check, and
 // the weights are combined here in code. Change a dimension and the version
 // below must move with it, because every stored score names the rubric that
 // produced it.
@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 export const DIMENSIONS = [
   {
     id: 'skills',
-    weight: 0.35,
+    weight: 0.3,
     instructions:
       "How directly do the posting's required skills match the candidate's stated skills?",
     criteria: [
@@ -21,7 +21,7 @@ export const DIMENSIONS = [
   },
   {
     id: 'level',
-    weight: 0.15,
+    weight: 0.1,
     instructions: "How does the posting's seniority compare to the candidate's stated level?",
     criteria: [
       "The posting is far above the candidate's stated level; the stated experience bar is not met",
@@ -44,7 +44,7 @@ export const DIMENSIONS = [
   },
   {
     id: 'comp',
-    weight: 0.1,
+    weight: 0.05,
     instructions:
       "What does the posting suggest about compensation relative to the candidate's stated floor?",
     criteria: [
@@ -66,6 +66,18 @@ export const DIMENSIONS = [
       'The work is squarely in a domain the candidate says they want',
     ],
   },
+  {
+    id: 'track',
+    weight: 0.15,
+    instructions:
+      "How does the posting's balance of hands-on technical leadership and people management compare to the target?",
+    criteria: [
+      "The posting's core is managing managers, or scaling a large engineering organization through headcount",
+      'The posting is primarily people management, with hands-on work as a minor part',
+      'The posting is hands-on but management-heavy, a larger team or a seat where most of the job is people management',
+      'The posting is hands-on technical leadership, either IC-track with no people management or player-coach of a small team where mentoring is part of the job',
+    ],
+  },
 ] as const;
 
 export const LOW_CONFIDENCE = 0.5;
@@ -77,7 +89,7 @@ export const BLOCKER_INSTRUCTIONS =
 // Bump when the dimensions, criteria or blocker instructions change meaning,
 // so a ledger entry can say which rubric produced it and a later run can tell
 // the score is no longer the current judgment.
-export const RUBRIC_VERSION = 1;
+export const RUBRIC_VERSION = 2;
 
 // Everything a stored score is a judgment against: the profile text and the
 // rubric itself. Change either and old numbers stop being current.

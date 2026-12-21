@@ -80,7 +80,7 @@ describe('recordVerdict', () => {
       postingId: 'acme-1',
       label: 3,
       profileHash: profileHash(PROFILE),
-      rubric: 1,
+      rubric: 2,
       at: '2026-09-27T12:00:00.000Z',
     });
     expect(result.replaced).toBe(false);
