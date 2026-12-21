@@ -15,6 +15,7 @@
     ".firecrawl/**",
     "PROMPT.md",
     "fish.md",
+    "profile.md",
     "resume-clean.md"
   ]
 }
