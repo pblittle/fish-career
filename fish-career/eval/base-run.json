@@ -3,7 +3,7 @@
   "capturedAt": "2026-12-22T07:34:26.430Z",
   "model": "jev-latest",
   "rubric": 2,
-  "profile": "eval/profile.md",
+  "profile": "eval/fish.md",
   "profileHash": "9ebe40088a16",
   "skipped": ["contoso-thin"],
   "entries": [
