@@ -76,10 +76,14 @@ describe('fakeAnswers', () => {
     expect(weak.skills?.score).toBe(0);
   });
 
-  it('scores the track from title words: a manager seat is people management', () => {
-    const manager = ask('TITLE: Engineering Manager, Platform', 'TypeScript and Node.js.');
-    const engineer = ask('TITLE: Senior Backend Engineer', 'TypeScript and Node.js.');
-    expect(manager.track?.score).toBe(1);
-    expect(engineer.track?.score).toBe(3);
+  it('scores the track against the preference the profile states, not one of its own', () => {
+    const track = (profile: string, title: string) =>
+      fakeAnswers(stateFor(profile, posting(`TITLE: ${title}`, 'TypeScript and Node.js.'))).track
+        ?.score;
+    const handsOn = `${PROFILE}\nLevel: senior individual contributor; no people management.`;
+    expect(track(handsOn, 'Engineering Manager, Platform')).toBe(0);
+    expect(track(handsOn, 'Senior Backend Engineer')).toBe(3);
+    expect(track(PROFILE, 'Engineering Manager, Platform')).toBe(1);
+    expect(track(PROFILE, 'Senior Backend Engineer')).toBe(1);
   });
 });

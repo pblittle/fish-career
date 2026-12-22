@@ -151,7 +151,9 @@ posting reached:
 
 A recorded judge run over the dataset — 17 labeled postings, 16 scored, k=5,
 judged against `eval/profile.md` by `jev-latest` under rubric v1, with the
-v2 track answers set by hand from the operator's judgment until a re-record:
+v2 track answers set by hand from the operator's judgment until a re-record.
+Those answers were set against an earlier wording of the track criteria,
+which the recorded legends quote:
 
 - **Top of the list is right.** Precision@5 is 100% and nDCG@5 is 97.4%: the
   five rows the operator would act on first are the five the ranking puts

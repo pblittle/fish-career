@@ -70,12 +70,12 @@ export const DIMENSIONS = [
     id: 'track',
     weight: 0.15,
     instructions:
-      "How does the posting's balance of hands-on technical leadership and people management compare to the target?",
+      "How does the posting's balance of hands-on work and people management compare to the balance the candidate says they want?",
     criteria: [
-      "The posting's core is managing managers, or scaling a large engineering organization through headcount",
-      'The posting is primarily people management, with hands-on work as a minor part',
-      'The posting is hands-on but management-heavy, a larger team or a seat where most of the job is people management',
-      'The posting is hands-on technical leadership, either IC-track with no people management or player-coach of a small team where mentoring is part of the job',
+      "The posting's balance of hands-on work and people management is one the candidate has ruled out",
+      'The balance is neither what the candidate says they want nor ruled out',
+      'The balance is close to what the candidate wants, with somewhat more or less people management',
+      'The balance is what the candidate says they want',
     ],
   },
 ] as const;
