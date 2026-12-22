@@ -15,10 +15,12 @@ out of any public tree, and lets two worktrees keep separate state.
 
 ## What leaves the machine
 
-1. **ATS board reads.** GET requests to the four public, no-auth ATS APIs
+1. **Board reads.** GET requests to the four public, no-auth ATS APIs
    (Ashby, Greenhouse, Lever, SmartRecruiters) for the boards you watch or
-   probe. The board slug is the only identifier sent: no profile, no key, no
-   account.
+   probe, and to the speedrun talent network's public, no-auth listing when
+   you watch it. The board slug is the only identifier sent, and on speedrun
+   the id of each role fish keeps: no profile, no key, no account, and no
+   client name.
 2. **Judge calls.** One POST per scored posting to `api.typesafe.ai`,
    carrying your profile text, the posting text, and the typed rubric
    questions, with your API key in the `Authorization` header. This is the

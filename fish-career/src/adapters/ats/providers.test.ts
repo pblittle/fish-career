@@ -1,11 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parsePostingUrl, postingKey } from '../../domain/posting-url.js';
-import { compFromText, formatComp, htmlToText, PROVIDERS } from './providers.js';
+import {
+  compFromText,
+  formatComp,
+  htmlToText,
+  PROVIDERS,
+  SPEEDRUN_MAX_PAGES,
+} from './providers.js';
 
-// Real postings recorded from the public boards on 2026-10-03, trimmed to the
-// fields each adapter reads. Each file names the URL it was recorded from,
-// which is also the URL the adapter must call.
+// Real postings recorded from the public boards, trimmed to the fields each
+// adapter reads. Each file names the URL it was recorded from, which is also
+// the URL the adapter must call, and the day it was recorded.
 interface Recorded {
   source: { url: string; fetchedAt: string; note: string };
   body: unknown;
@@ -132,12 +138,13 @@ describe('htmlToText', () => {
 });
 
 describe('the provider registry', () => {
-  it('carries the four public boards, each identified', () => {
+  it('carries the four public boards and the speedrun network, each identified', () => {
     expect(Object.keys(PROVIDERS).sort()).toEqual([
       'ashby',
       'greenhouse',
       'lever',
       'smartrecruiters',
+      'speedrun',
     ]);
     for (const [id, provider] of Object.entries(PROVIDERS)) {
       expect(provider.id).toBe(id);
@@ -288,6 +295,162 @@ describe('SmartRecruiters list()', () => {
   });
 });
 
+describe('speedrun list()', () => {
+  const page = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
+    ...(recorded('speedrun-jobs').body as Record<string, unknown>),
+    ...over,
+  });
+
+  it('names each role its own employer, workplace, pay, and detail endpoint', async () => {
+    const fixture = recorded('speedrun-jobs');
+    const fetchStub = serve(fixture.body);
+    const postings = await PROVIDERS.speedrun.list('speedrun');
+    expect(fetchStub).toHaveBeenCalledTimes(1);
+    expect(fetchStub).toHaveBeenCalledWith(fixture.source.url, expect.anything());
+    expect(postings.map((p) => [p.company, p.workplace, p.remote, p.comp])).toEqual([
+      ['Neon', 'Remote', true, '80000 – 125000 USD'],
+      ['Dex', 'Hybrid', false, ''],
+      ['FLORA', 'On-site', false, '50 – 125 USD per hour'],
+      ['Darwin', 'On-site', false, '150000 – 500000 USD'],
+      ['Runware (Picfinder)', '', false, ''],
+    ]);
+    // The listing carries no description, so the text arrives from detail()
+    // after admission, the way a SmartRecruiters posting's does.
+    expect(postings[0]).toEqual({
+      key: 'speedrun:speedrun:244b2337',
+      company: 'Neon',
+      title: 'Forward Deployed Engineer',
+      location: 'Asia | South Korea',
+      workplace: 'Remote',
+      remote: true,
+      comp: '80000 – 125000 USD',
+      url: 'https://speedrun-talent-network.com/jobs/forward-deployed-engineer-neon-244b2337',
+      date: '2026-07-29T16:09:27.158+00:00',
+      text: '',
+      detailUrl:
+        'https://speedrun-talent-network.com/api/v1/jobs/244b2337-7b43-4be7-9ef1-f7659ba7b0af',
+    });
+    expect(postings[4]?.date).toBe('2026-12-17');
+  });
+
+  it('takes remote from the flag only when the role states no workplace', async () => {
+    // Derived, not recorded: none of the 28 roles without a workplace on
+    // 2026-12-22 was flagged remote. These are two recorded roles, flagged.
+    const { jobs } = recorded('speedrun-jobs').body as { jobs: Record<string, unknown>[] };
+    serve(
+      page({
+        jobs: [
+          { ...jobs[4], remote: true },
+          { ...jobs[1], remote: true },
+        ],
+      }),
+    );
+    const postings = await PROVIDERS.speedrun.list('speedrun');
+    expect(postings.map((p) => [p.workplace, p.remote])).toEqual([
+      ['', true],
+      ['Hybrid', false],
+    ]);
+  });
+
+  it('reads the scope whatever case the watchlist spells it in', async () => {
+    serve(page());
+    const [posting] = await PROVIDERS.speedrun.list('Speedrun');
+    expect(posting?.key).toBe('speedrun:speedrun:244b2337');
+  });
+
+  it('reads no board but the speedrun scope, and asks the network nothing to say so', async () => {
+    // Observed 2026-12-22: the listing answers a scope it does not know with
+    // its default, the 18,662-role a16z portfolio. A probe hands every
+    // provider a company slug, so the refusal has to come before the request.
+    const fetchStub = serve(page());
+    await expect(PROVIDERS.speedrun.list('openai')).rejects.toThrow('openai');
+    expect(fetchStub).not.toHaveBeenCalled();
+  });
+
+  it('refuses a page that answers for another scope', async () => {
+    // Derived, not recorded: the recorded page relabelled as the fallback.
+    serve(page({ scope: 'portfolio' }));
+    await expect(PROVIDERS.speedrun.list('speedrun')).rejects.toThrow('portfolio');
+  });
+
+  it('follows the cursor until the listing says there is no more', async () => {
+    // Derived, not recorded: the five recorded roles split across two pages.
+    const { jobs } = recorded('speedrun-jobs').body as { jobs: Record<string, unknown>[] };
+    const pages = [
+      page({ jobs: jobs.slice(0, 3), has_more: true, next_cursor: 'abc' }),
+      page({ jobs: jobs.slice(3) }),
+    ];
+    const fetchStub = vi.fn(async (_url: string) => new Response(JSON.stringify(pages.shift())));
+    vi.stubGlobal('fetch', fetchStub);
+    const postings = await PROVIDERS.speedrun.list('speedrun');
+    expect(postings.map((p) => p.company)).toEqual([
+      'Neon',
+      'Dex',
+      'FLORA',
+      'Darwin',
+      'Runware (Picfinder)',
+    ]);
+    expect(fetchStub.mock.calls.map(([url]) => url)).toEqual([
+      'https://speedrun-talent-network.com/api/v1/jobs?scope=speedrun',
+      'https://speedrun-talent-network.com/api/v1/jobs?scope=speedrun&cursor=abc',
+    ]);
+  });
+
+  it('refuses a listing that promises another page and names none', async () => {
+    // Derived, not recorded: half a listing would read as roles having closed.
+    serve(page({ has_more: true, next_cursor: null }));
+    await expect(PROVIDERS.speedrun.list('speedrun')).rejects.toThrow('no cursor');
+  });
+
+  it('gives up on a listing that never ends', async () => {
+    // Derived, not recorded: a page that always promises another.
+    const fetchStub = serve(page({ has_more: true, next_cursor: 'abc' }));
+    await expect(PROVIDERS.speedrun.list('speedrun')).rejects.toThrow(
+      `${SPEEDRUN_MAX_PAGES} pages`,
+    );
+    expect(fetchStub).toHaveBeenCalledTimes(SPEEDRUN_MAX_PAGES);
+  });
+
+  it('leaves out a decoy role', async () => {
+    // Derived, not recorded: none of the 241 roles listed on 2026-12-22 was a
+    // decoy. The network's robots.txt disallows /jobs/*-ad00000 as one.
+    const { jobs } = recorded('speedrun-jobs').body as { jobs: Record<string, unknown>[] };
+    const decoy = {
+      ...jobs[0],
+      url: 'https://speedrun-talent-network.com/jobs/staff-engineer-acme-ad000001',
+    };
+    serve(page({ jobs: [decoy, jobs[1]] }));
+    const postings = await PROVIDERS.speedrun.list('speedrun');
+    expect(postings.map((p) => p.company)).toEqual(['Dex']);
+  });
+});
+
+describe('speedrun detail()', () => {
+  const listed = async () => {
+    serve(recorded('speedrun-jobs').body);
+    const [posting] = await PROVIDERS.speedrun.list('speedrun');
+    return posting;
+  };
+
+  it("reads a role's description from its own endpoint", async () => {
+    const posting = await listed();
+    const fixture = recorded('speedrun-job');
+    const fetchStub = serve(fixture.body);
+    const text = await PROVIDERS.speedrun.detail?.(posting);
+    expect(fetchStub).toHaveBeenCalledWith(fixture.source.url, expect.anything());
+    expect(text).toBe((fixture.body as { job: { description_text: string } }).job.description_text);
+  });
+
+  it('reads a closed role as having no text', async () => {
+    // Derived, not recorded: the network's API description says a closed
+    // role keeps its record and loses its description.
+    const posting = await listed();
+    const { job } = recorded('speedrun-job').body as { job: Record<string, unknown> };
+    serve({ job: { ...job, status: 'closed', description_text: null } });
+    expect(await PROVIDERS.speedrun.detail?.(posting)).toBe('');
+  });
+});
+
 describe('posting URLs and adapter keys', () => {
   // The URL parser lives in the domain and the key formats live here, so this
   // is what keeps them from drifting: every URL an adapter writes must parse
@@ -299,6 +462,7 @@ describe('posting URLs and adapter keys', () => {
     ['lever', 'vida', 'lever-vida'],
     ['lever', 'moonpay', 'lever-moonpay'],
     ['smartrecruiters', 'ServiceNow', 'smartrecruiters-servicenow'],
+    ['speedrun', 'speedrun', 'speedrun-jobs'],
   ])('%s/%s: each posting URL parses back to its key', async (provider, slug, name) => {
     serve(recorded(name).body);
     const postings = await PROVIDERS[provider].list(slug);

@@ -25,7 +25,7 @@ src/ports         the interfaces the application may use
 src/application   use cases: fetchPostings, rankPostings, evaluateRanking,
                   calibrateRanking, verdicts and arrivals, recall,
                   watchlist, postings, rubric summary
-src/adapters      ats (four boards), judge (Jev, fake), filesystem, fake (in-memory), trace (JSONL, LangSmith)
+src/adapters      ats (five boards), judge (Jev, fake), filesystem, fake (in-memory), trace (JSONL, LangSmith)
 src/interfaces    mcp (server, tools, resources, prompts), cli (commands)
 src/bootstrap     createApplicationFromHome, createServerFromHome
 ```
@@ -177,8 +177,8 @@ the model's mood.
   that names the other offices, not five rows in the top ten. A bare base title
   stays its own row, because hiding a distinct posting is worse than showing a
   duplicate.
-- **Four providers, one posting shape.** Greenhouse, Ashby, SmartRecruiters,
-  and Lever flatten to a single header plus body. The provider differences stay
+- **Five providers, one posting shape.** Greenhouse, Ashby, SmartRecruiters,
+  Lever, and the speedrun talent network flatten to a single header plus body. The provider differences stay
   in `src/adapters/ats/providers.ts` where they belong.
 - **The engine depends on the MCP SDK and `zod`.** Nothing else at runtime.
 - **`MIN_SCORABLE_TEXT`.** A body too thin to judge is resolved through the

@@ -137,9 +137,15 @@ fish watchlist remove <name>
 
 `add` reads one or two words whose first contains `.` or `/` as a URL and a
 name; three words as a name, provider, and slug. Providers are `ashby`,
-`greenhouse`, `lever`, and `smartrecruiters`. Adding a name or board already
-watched prints that it is already there. `remove` matches the name
-case-insensitively and keeps the cached postings.
+`greenhouse`, `lever`, `smartrecruiters`, and `speedrun`. Adding a name or
+board already watched prints that it is already there. `remove` matches the
+name case-insensitively and keeps the cached postings.
+
+`speedrun` is the a16z speedrun talent network: one board that lists the open
+roles at every company on it, so its only slug is `speedrun` and each posting
+is filed under the employer it names.
+[Watch the speedrun talent network](../how-to/watch-the-speedrun-network.md)
+walks through it.
 
 ## `fish profile`
 

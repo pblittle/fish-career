@@ -49,7 +49,7 @@ stand-in judge, in about fifteen minutes.
 | Kind | Page |
 |---|---|
 | Tutorial | [Your first ranked table](./docs/tutorials/first-ranked-table.md) |
-| How-to | [Connect an MCP host](./docs/how-to/connect-an-mcp-host.md) · [Configure the judge](./docs/how-to/configure-the-judge.md) · [Tune the ranking](./docs/how-to/tune-the-ranking.md) · [Find out why fish missed a posting](./docs/how-to/find-a-missed-posting.md) |
+| How-to | [Connect an MCP host](./docs/how-to/connect-an-mcp-host.md) · [Configure the judge](./docs/how-to/configure-the-judge.md) · [Tune the ranking](./docs/how-to/tune-the-ranking.md) · [Find out why fish missed a posting](./docs/how-to/find-a-missed-posting.md) · [Watch the speedrun talent network](./docs/how-to/watch-the-speedrun-network.md) |
 | How-to, for agents | [Drive fish from an agent](./docs/how-to/drive-fish-from-an-agent.md) |
 | How-to, for developers | [Change the rubric](./docs/how-to/change-the-rubric.md) · [Add an MCP tool](./docs/how-to/add-an-mcp-tool.md) |
 | Reference | [Command line](./docs/reference/cli.md) · [MCP surface](./docs/reference/mcp.md) · [Configuration and state](./docs/reference/configuration.md) |
