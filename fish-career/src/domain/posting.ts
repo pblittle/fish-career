@@ -5,6 +5,9 @@
 
 export interface Posting {
   key: string;
+  // Set by a board that lists many employers. A single employer's board
+  // leaves it out, and the watchlist entry names the company.
+  company?: string;
   title: string;
   location: string;
   workplace: string;

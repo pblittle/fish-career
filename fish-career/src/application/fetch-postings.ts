@@ -192,11 +192,12 @@ export const fetchPostings =
             };
             continue;
           case 'write': {
-            const postingId = await deps.postings.save(c.name, { ...p, text: a.text });
+            const company = p.company || c.name;
+            const postingId = await deps.postings.save(company, { ...p, text: a.text });
             const file = postingFileFromId(postingId);
             newSeen[p.key] = { title: p.title, file, date: p.date, ...firstSeen(p.key) };
             outcome.arrivals.push({
-              company: c.name,
+              company,
               title: p.title,
               comp: p.comp || 'not stated',
               postingId,
