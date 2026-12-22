@@ -40,11 +40,11 @@ fish quality
 ```text
 ranking quality against 17 labeled postings (16 scored, k=5)
 
-pairwise accuracy  91.2%  ###############.
-kendall tau        71.8%  ##############..
-spearman rho       84.4%  ###############.
+pairwise accuracy  89.0%  ##############..
+kendall tau        67.9%  #############...
+spearman rho       84.1%  ###############.
 precision@5       100.0%  ################
-ndcg@5            97.4%  ################
+ndcg@5            95.4%  ###############.
 blockers below clean rows: yes
 ```
 
