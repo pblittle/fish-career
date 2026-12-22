@@ -72,7 +72,7 @@ export const addCompany =
     return { added: true, entry };
   };
 
-const BOARDS = 'Ashby, Greenhouse, Lever, and SmartRecruiters';
+const BOARDS = 'Ashby, Greenhouse, Lever, SmartRecruiters, and speedrun';
 
 // Why a URL that names no board on a provider fish reads cannot be watched.
 const notABoard = (target: UrlTarget): string => {

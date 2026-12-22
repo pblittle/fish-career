@@ -29,7 +29,7 @@ Every command:
 
 Everything fish reads and writes lives under `FISH_HOME` (default
 `~/.config/fish`); the package holds none of it. Postings come from public,
-no-auth ATS APIs, and the profile is sent to the judge on scoring calls and
+no-auth job-board APIs, and the profile is sent to the judge on scoring calls and
 nowhere else:
 [Privacy and data flow](https://github.com/pblittle/fish-career/blob/main/docs/explanation/privacy-and-data-flow.md).
 

@@ -19,7 +19,7 @@ that matches the tool's output schema. Annotations are `readOnlyHint`,
 
 | Tool | Does | Annotations (RO, D, I, OW) |
 |---|---|---|
-| `watchlist_probe` | Reads a slug's board on all four providers; writes nothing | yes, no, yes, yes |
+| `watchlist_probe` | Reads a slug's board on every provider; writes nothing | yes, no, yes, yes |
 | `watchlist_add` | Writes one board to the watchlist | no, no, yes, no |
 | `watchlist_remove` | Removes a company by name | no, yes, yes, no |
 | `fetch_postings` | Polls every watched board, writes unseen remote postings | no, no, yes, yes |
@@ -45,8 +45,8 @@ companies, so read the titles before `watchlist_add`.
 
 | Input | Type | Notes |
 |---|---|---|
-| `url` | string, optional | A posting or board URL on Ashby, Greenhouse, Lever, or SmartRecruiters, read offline |
-| `provider` | `ashby`, `greenhouse`, `lever`, or `smartrecruiters`, optional | With `slug`, in place of `url` |
+| `url` | string, optional | A posting or board URL on Ashby, Greenhouse, Lever, SmartRecruiters, or the speedrun talent network, read offline |
+| `provider` | `ashby`, `greenhouse`, `lever`, `smartrecruiters`, or `speedrun`, optional | With `slug`, in place of `url` |
 | `slug` | string, optional | With `provider` |
 | `name` | string, optional | Display name; defaults to the slug |
 

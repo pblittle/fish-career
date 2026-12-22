@@ -1,9 +1,9 @@
 // A pasted URL, read for the job board and posting it names. Pure: nothing
 // here touches the network. A URL names a posting or a board on one of the
-// four providers fish reads, or the answer says why fish cannot follow it:
+// five providers fish reads, or the answer says why fish cannot follow it:
 // a system it has no adapter for, a job search site, or nothing it knows.
 
-export type BoardProvider = 'ashby' | 'greenhouse' | 'lever' | 'smartrecruiters';
+export type BoardProvider = 'ashby' | 'greenhouse' | 'lever' | 'smartrecruiters' | 'speedrun';
 
 export interface Board {
   provider: string;
@@ -28,6 +28,7 @@ const KEY_PREFIX: Readonly<Record<BoardProvider, string>> = {
   greenhouse: 'gh',
   lever: 'lever',
   smartrecruiters: 'sr',
+  speedrun: 'speedrun',
 };
 
 // Boards on systems fish has no adapter for, by domain. Every entry has a
@@ -172,6 +173,17 @@ const smartrecruiters = (host: string, path: string[]): UrlTarget | null => {
   return null;
 };
 
+// The speedrun talent network is one board, so every page on it names that
+// board. A role's page, /jobs/{title}-{company}-{8 hex}, ends in the first
+// eight digits of the role's id, and the API takes the whole id in its place.
+const speedrun = (host: string, path: string[]): UrlTarget | null => {
+  if (host !== 'speedrun-talent-network.com') return null;
+  const jobs = path.indexOf('jobs');
+  const role = jobs === -1 ? '' : (path[jobs + 1] ?? '').toLowerCase();
+  const jobId = UUID.test(role) ? role.slice(0, 8) : role.match(/-([0-9a-f]{8})$/)?.[1];
+  return jobId ? posting('speedrun', 'speedrun', jobId) : board('speedrun', 'speedrun');
+};
+
 const onDomain = (host: string, domain: string): boolean =>
   host === domain || host.endsWith(`.${domain}`);
 
@@ -188,7 +200,8 @@ export const parsePostingUrl = (text: string): UrlTarget => {
     ashby(host, path) ??
     greenhouse(host, path, query) ??
     lever(host, path) ??
-    smartrecruiters(host, path);
+    smartrecruiters(host, path) ??
+    speedrun(host, path);
   if (onBoard) return onBoard;
   const ghJid = query.get('gh_jid');
   if (ghJid && DIGITS.test(ghJid)) return { kind: 'job', provider: 'greenhouse', jobId: ghJid };

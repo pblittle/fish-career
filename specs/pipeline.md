@@ -8,7 +8,9 @@ Job postings originate on public, official, no-auth ATS feeds (Greenhouse,
 Ashby, SmartRecruiters, Lever) that any client may poll. LinkedIn is a
 middleman that hides compensation and can restrict the account; watching the
 feeds directly yields a daily diff of exactly the companies worth watching,
-with the comp data included.
+with the comp data included. A talent network that publishes its companies'
+open roles through a public, no-auth API (the a16z speedrun talent network)
+is read the same way.
 
 The scarce resource is the operator's attention. The pipeline's job is to
 convert an unbounded stream of postings into a small ranked table with the
@@ -27,7 +29,8 @@ boundary below are the answer.
 
 ### fetch: watchlist to postings cache
 
-- Four public ATS APIs, one flat posting shape: `TITLE`, `COMPANY`,
+- Four public ATS APIs and one talent network's listing, one flat posting
+  shape: `TITLE`, `COMPANY`,
   `LOCATION`, `COMPENSATION`, `URL`, `PUBLISHED`, plus the full body.
   `COMPENSATION` is the provider's structured field; when that is empty, the
   adapter lifts the first salary range the body states, verbatim, and
@@ -35,6 +38,22 @@ boundary below are the answer.
   page a person opens, never the API's JSON: a SmartRecruiters list entry
   carries only its API link, so its `URL` is built from the company and the
   posting id.
+- The speedrun talent network is one board, `speedrun/speedrun`, that lists
+  many employers. `COMPANY` is the employer each role names, not the
+  watchlist entry, and the poll's summary counts the network as one board.
+  The slug is the listing's scope, and `speedrun` is the only scope fish
+  reads: on 2026-12-22 the listing answered a scope it did not know with the
+  whole a16z portfolio, 18,662 roles, so the adapter refuses any other slug
+  before the request and refuses a page that answers for another scope, or
+  one that promises a further page and names none. A role's key is the first
+  eight digits of its id, the same eight its page URL ends in; a role URL
+  does not say which scope lists it, so one from outside the speedrun scope
+  reads as a role this board does not list. The listing carries no
+  description, so a role's text comes from its own endpoint after admission,
+  one request for each role fish keeps. `COMPENSATION` is the listing's
+  posted range, with its period when one is stated; nothing is lifted from
+  the body. The requests carry the scope and a role's id, and no client
+  name.
 - Remote postings only. Every observed remote posting is marked seen, written
   or not, unless its title is on the skip list; later polls deliver arrivals
   only. A recency window applies on the first poll (or an explicit `--days`).
@@ -44,10 +63,11 @@ boundary below are the answer.
   its first-observation time.
 - Remote is the provider's stated workplace type where it has one (Ashby and
   Lever `workplaceType`, SmartRecruiters `location.remote` and
-  `location.hybrid`). Without one, a Greenhouse or Lever posting falls back to
-  its location text, where "Remote" or "Distributed" (Cloudflare's term for
-  anywhere in the country of employment) counts as remote, and an Ashby
-  posting to its `isRemote` flag. Every adapter returns every posting with its
+  `location.hybrid`, speedrun `workplace_type`). Without one, a Greenhouse or
+  Lever posting falls back to its location text, where "Remote" or
+  "Distributed" (Cloudflare's term for anywhere in the country of employment)
+  counts as remote, an Ashby posting to its `isRemote` flag, and a speedrun
+  role to its `remote` flag. Every adapter returns every posting with its
   workplace; fetch keeps the remote ones, so a hybrid or on-site posting is
   counted as a not-remote drop on every board. `PUBLISHED` is first
   publication (Greenhouse `first_published`), not the last edit, so the
@@ -114,7 +134,7 @@ src/domain        pure policy: posting, posting URLs, rubric, answers,
 src/ports         interfaces: ats-provider, judge, posting-repository, ledger,
                   trace-sink, trace-reader, stores, clock
 src/application   use cases over a dependencies object
-src/adapters      ats (four boards), judge (jev, fake), filesystem (stores,
+src/adapters      ats (five boards), judge (jev, fake), filesystem (stores,
                   ledger, JSONL traces), fake (in-memory), trace (LangSmith,
                   multi-sink fan-out)
 src/interfaces    mcp (server, tools, resources, prompts, schemas),
@@ -154,8 +174,10 @@ a miss and cannot name a file outside the postings directory.
 `parsePostingUrl` (`src/domain/posting-url.ts`) reads a pasted URL offline
 and says what it names:
 
-- A posting or a board on one of the four providers, in the forms their
+- A posting or a board on one of the five providers, in the forms their
   boards, embeds, and APIs use. A posting carries the key its adapter writes.
+- Any page on the speedrun talent network names its one board. A role's page
+  or API address names the role as well.
 - A Greenhouse job on the employer's own site (`?gh_jid=`). Greenhouse job
   IDs are global, so it matches that job on any watched Greenhouse board, but
   the URL does not name the board.
