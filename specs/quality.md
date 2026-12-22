@@ -218,7 +218,7 @@ at any time.
 - `npm --prefix fish-career test` green with no network, including the
   golden-metric comparison, the label/baseline accounting, the blocker
   ordering, the pair constraints, the adversarial posting staying out of the
-  top five, grade validation, latest-wins, tolerant and corrupt store reads,
+  top five and last of the unblocked rows, grade validation, latest-wins, tolerant and corrupt store reads,
   per-reason drop counts, a skipped title set aside before admission and
   never marked seen, `observedAt` set once and preserved, the drop
   reason in the seen index, the precision denominator, floor behavior, Wilson
