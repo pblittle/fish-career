@@ -168,6 +168,28 @@ describe('fetchPostings drop accounting', () => {
   });
 });
 
+describe('fetchPostings from a board that lists many employers', () => {
+  it('files a posting under the employer it names, and counts the board once', async () => {
+    const h = harness();
+    h.acme.push(posting('fixture:acme:7', { company: 'Neon' }));
+    const outcome = await fetchPostings(h.deps)({ companies: ['Acme'] });
+    expect(outcome.arrivals.map((a) => [a.company, a.postingId]).sort()).toEqual([
+      ['Acme', 'acme-1'],
+      ['Acme', 'acme-5'],
+      ['Neon', 'neon-7'],
+    ]);
+    expect((await h.deps.postings.get('neon-7'))?.company).toBe('Neon');
+    expect(outcome.perCompany.map((c) => [c.name, c.written])).toEqual([['Acme', 3]]);
+  });
+
+  it('files a posting whose employer came back empty under the board', async () => {
+    const h = harness();
+    h.acme.push(posting('fixture:acme:7', { company: '' }));
+    const outcome = await fetchPostings(h.deps)({ companies: ['Acme'] });
+    expect(outcome.arrivals.map((a) => a.postingId)).toContain('acme-7');
+  });
+});
+
 describe('fetchPostings with an explicit window', () => {
   // The first poll's 14-day window drops acme:3, which went up 30 days before
   // NOW, and acme:2 stays too thin to score after its detail fetch.
