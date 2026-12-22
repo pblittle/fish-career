@@ -1,5 +1,5 @@
 {
-  "about": "A recorded judge run over eval/postings, used as the deterministic baseline for the quality report. Re-record with npm run record:eval and review the diff. The five rubric-v1 answers are as the judge recorded them; the track answers were set by hand from the operator's judgment under rubric v2, and a re-record should replace them.",
+  "about": "A recorded judge run over eval/postings, used as the deterministic baseline for the quality report. Re-record with npm run record:eval and review the diff. The five rubric-v1 answers are as the judge recorded them; the track answers were set by hand from the operator's judgment under rubric v2, against the earlier track criteria their legends quote, and a re-record should replace them.",
   "capturedAt": "2026-09-25T13:04:32.416Z",
   "model": "jev-latest",
   "rubric": 1,
