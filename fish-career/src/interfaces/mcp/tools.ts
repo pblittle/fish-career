@@ -174,7 +174,7 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
             ...lines,
             `Dropped before writing: ${drops.notRemote} not remote, ${drops.offTarget} off target, ${drops.thinText} too thin to score, ${drops.outOfWindow} out of window.`,
             ...(outcome.failures.length > 0
-              ? ['', `Boards that failed: ${outcome.failures.join('; ')}`]
+              ? ['', `Could not read: ${outcome.failures.join('; ')}`]
               : []),
             ...(outcome.firstRun
               ? ['', 'First poll: only postings newer than 14 days were written.']

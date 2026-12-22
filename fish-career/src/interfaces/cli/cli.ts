@@ -106,7 +106,7 @@ export const runCli = async (argv: string[], deps: CliDeps): Promise<number> => 
           );
         }
         if (outcome.failures.length > 0) {
-          io.out(`Boards that failed: ${outcome.failures.join(', ')}`);
+          io.out(`Could not read: ${outcome.failures.join(', ')}`);
         }
         if (outcome.arrivals.length > 0) io.out('Rank them with: fish triage');
         return 0;
