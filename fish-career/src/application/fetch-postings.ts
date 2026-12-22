@@ -147,16 +147,31 @@ export const fetchPostings =
       const admitted = admitPostings(onTarget, prior, cutoff);
 
       // Thin texts get one detail fetch each, then re-admission with the
-      // resolved text in hand; the decision table lives in admitPostings.
+      // resolved text in hand; the decision table lives in admitPostings. A
+      // detail fetch that fails costs that one posting this poll: it is left
+      // out unmarked, so the next poll asks for it again.
       const resolved: Record<string, string> = {};
+      const unread = new Set<string>();
       for (const a of admitted) {
-        if (a.decision === 'needs-detail') {
+        if (a.decision !== 'needs-detail') continue;
+        try {
           resolved[a.posting.key] = provider.detail ? await provider.detail(a.posting) : '';
+        } catch (err) {
+          unread.add(a.posting.key);
+          outcome.failures.push(
+            `${c.name}: ${a.posting.title}: ${String((err as Error).message ?? err)}`,
+          );
         }
       }
-      const decided = Object.keys(resolved).length
-        ? admitPostings(onTarget, prior, cutoff, { resolved })
-        : admitted;
+      const decided =
+        Object.keys(resolved).length || unread.size
+          ? admitPostings(
+              onTarget.filter((p) => !unread.has(p.key)),
+              prior,
+              cutoff,
+              { resolved },
+            )
+          : admitted;
 
       let written = 0;
       const drops: DropCounts = {

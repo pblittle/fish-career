@@ -64,7 +64,9 @@ boundary below are the answer.
   fetch or triage that reads it.
 - A body too thin to score is resolved through the provider's detail
   endpoint, or dropped as thin text if it stays thin; the split drop reasons
-  are in [`specs/quality.md`](./quality.md).
+  are in [`specs/quality.md`](./quality.md). A detail read that fails costs
+  that one posting for this poll: it is reported as a failure and left
+  unmarked, so the next poll asks for it again.
 
 ### triage: postings to ranked rows
 

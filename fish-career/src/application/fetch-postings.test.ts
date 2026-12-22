@@ -168,6 +168,34 @@ describe('fetchPostings drop accounting', () => {
   });
 });
 
+describe('fetchPostings when a detail read fails', () => {
+  it('loses that posting for this poll, not the poll, and asks again on the next', async () => {
+    const h = harness();
+    let down = true;
+    h.deps.providers = {
+      fixture: memoryProvider('fixture', { acme: h.acme }, async () => {
+        if (down) throw new Error('429 from the detail endpoint');
+        return 'y'.repeat(200);
+      }),
+    };
+    const first = await fetchPostings(h.deps)({ companies: ['Acme'] });
+    expect(first.arrivals.map((a) => a.postingId)).toEqual(['acme-1']);
+    expect(first.failures).toEqual([
+      'Acme: Role fixture:acme:2: 429 from the detail endpoint',
+      'Acme: Role fixture:acme:5: 429 from the detail endpoint',
+    ]);
+    const seen = await h.seen.read();
+    expect(seen['fixture:acme:1']).toBeDefined();
+    expect(seen['fixture:acme:2']).toBeUndefined();
+    expect(seen['fixture:acme:5']).toBeUndefined();
+
+    down = false;
+    const second = await fetchPostings(h.deps)({ companies: ['Acme'] });
+    expect(second.failures).toEqual([]);
+    expect(second.arrivals.map((a) => a.postingId).sort()).toEqual(['acme-2', 'acme-5']);
+  });
+});
+
 describe('fetchPostings from a board that lists many employers', () => {
   it('files a posting under the employer it names, and counts the board once', async () => {
     const h = harness();
