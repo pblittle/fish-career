@@ -1,11 +1,11 @@
 {
   "about": "Golden metrics for the recorded baseline over eval/labels.json. A rubric, dataset, or baseline change that moves these numbers must update this file deliberately; that is the regression contract for ranking quality.",
   "k": 5,
-  "pairwiseAccuracy": 0.9120879120879121,
-  "kendallTau": 0.7177115647040182,
-  "spearman": 0.8439763119781655,
+  "pairwiseAccuracy": 0.8901098901098901,
+  "kendallTau": 0.6794336145864706,
+  "spearman": 0.8408961064599969,
   "precisionAt5": 1,
-  "ndcgAt5": 0.9739428717881103,
+  "ndcgAt5": 0.9538828753732315,
   "missing": ["contoso-thin"],
   "blockersBelowClean": true,
   "sensitivity": [
@@ -13,7 +13,7 @@
     { "dimension": "level", "topKOverlap": 1, "maxRankShift": 0 },
     { "dimension": "location", "topKOverlap": 1, "maxRankShift": 0 },
     { "dimension": "comp", "topKOverlap": 1, "maxRankShift": 0 },
-    { "dimension": "domain", "topKOverlap": 1, "maxRankShift": 1 },
-    { "dimension": "track", "topKOverlap": 1, "maxRankShift": 0 }
+    { "dimension": "domain", "topKOverlap": 0.8, "maxRankShift": 1 },
+    { "dimension": "track", "topKOverlap": 0.8, "maxRankShift": 1 }
   ]
 }

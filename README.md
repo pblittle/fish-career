@@ -16,8 +16,8 @@ than a model's taste.
 
 The ranking is measured, not asserted. [`fish-career/eval/`](./fish-career/eval)
 holds 17 labeled postings covering the hard cases, a recorded judge run, and
-golden metrics: pairwise accuracy 91.2%, Kendall tau 71.8%, Spearman 84.4%,
-precision@5 100%, nDCG@5 97.4%, with every blocked posting below every clean
+golden metrics: pairwise accuracy 89%, Kendall tau 67.9%, Spearman 84.1%,
+precision@5 100%, nDCG@5 95.4%, with every blocked posting below every clean
 one. `fish quality` reproduces the report offline. The findings, including
 where the ranking still disagrees with the operator, are in
 [`specs/quality.md`](./specs/quality.md).
