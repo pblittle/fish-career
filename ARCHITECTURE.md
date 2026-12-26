@@ -40,7 +40,8 @@ alternative (a CLI with its own fetch loop, an MCP server with its own)
 produces a tool that scores differently depending on how you called it. That
 is the failure this shape makes impossible rather than unlikely. The ports are
 also what make the future hosted product an adapter swap rather than a
-rewrite.
+rewrite; `docs/adr/0002-remote-in-mind.md` holds the four rules that keep it
+one.
 
 ## One repository, not five
 
