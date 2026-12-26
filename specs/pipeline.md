@@ -64,8 +64,11 @@ boundary below are the answer.
   description, so a role's text comes from its own endpoint after admission,
   one request for each role fish keeps. `COMPENSATION` is the listing's
   posted range, with its period when one is stated; nothing is lifted from
-  the body. The requests carry the scope, the category, and a role's id, and
-  no client name.
+  the body. The requests carry the scope, the category, a role's id, and the
+  client name `fish-career`, which the network asks integrations to send and
+  which is the same for every install. The listing then stamps tracking
+  parameters on each role URL, and the adapter removes them, so a posting
+  keeps the plain URL.
 - Remote postings only. Every observed remote posting is marked seen, written
   or not, unless its title is on the skip list; later polls deliver arrivals
   only. The seen index is guarded like the verdict store: a corrupt

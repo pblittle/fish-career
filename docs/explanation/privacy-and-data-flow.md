@@ -19,8 +19,10 @@ out of any public tree, and lets two worktrees keep separate state.
    (Ashby, Greenhouse, Lever, SmartRecruiters) for the boards you watch or
    probe, and to the speedrun talent network's public, no-auth listing when
    you watch it. The board slug is the only identifier sent, and on speedrun
-   the scope and job category you chose and the id of each role fish keeps:
-   no profile, no key, no account, and no client name.
+   the scope and job category you chose, the id of each role fish keeps, and
+   the client name `fish-career`, which the network asks integrations to send
+   and which is the same for every install: no profile, no key, and no
+   account.
 2. **Judge calls.** One POST per scored posting to `api.typesafe.ai`,
    carrying your profile text, the posting text, and the typed rubric
    questions, with your API key in the `Authorization` header. This is the

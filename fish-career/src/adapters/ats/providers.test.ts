@@ -306,7 +306,11 @@ describe('speedrun list()', () => {
     const fetchStub = serve(fixture.body);
     const postings = await PROVIDERS.speedrun.list('speedrun');
     expect(fetchStub).toHaveBeenCalledTimes(1);
-    expect(fetchStub).toHaveBeenCalledWith(fixture.source.url, expect.anything());
+    // The recorded request named no client; every request now names fish.
+    expect(fetchStub).toHaveBeenCalledWith(
+      `${fixture.source.url}&source=fish-career`,
+      expect.anything(),
+    );
     expect(postings.map((p) => [p.company, p.workplace, p.remote, p.comp])).toEqual([
       ['Neon', 'Remote', true, '80000 – 125000 USD'],
       ['Dex', 'Hybrid', false, ''],
@@ -329,9 +333,25 @@ describe('speedrun list()', () => {
       date: '2026-07-29T16:09:27.158+00:00',
       text: '',
       detailUrl:
-        'https://speedrun-talent-network.com/api/v1/jobs/244b2337-7b43-4be7-9ef1-f7659ba7b0af',
+        'https://speedrun-talent-network.com/api/v1/jobs/244b2337-7b43-4be7-9ef1-f7659ba7b0af?source=fish-career',
     });
     expect(postings[4]?.date).toBe('2026-12-17');
+  });
+
+  it('keeps the plain role URL when the listing stamps tracking parameters on it', async () => {
+    // Derived, not recorded: the stamp the listing put on every role URL on
+    // 2026-12-26 once the request named its client.
+    const { jobs } = recorded('speedrun-jobs').body as { jobs: Record<string, unknown>[] };
+    const plain =
+      'https://speedrun-talent-network.com/jobs/forward-deployed-engineer-neon-244b2337';
+    serve(
+      page({
+        jobs: [{ ...jobs[0], url: `${plain}?utm_source=fish-career&utm_medium=agent` }, jobs[1]],
+      }),
+    );
+    const [stamped, untouched] = await PROVIDERS.speedrun.list('speedrun');
+    expect(stamped?.url).toBe(plain);
+    expect(untouched?.url).toBe(jobs[1]?.url);
   });
 
   it('takes remote from the flag only when the role states no workplace', async () => {
@@ -394,7 +414,7 @@ describe('speedrun list()', () => {
     const fetchStub = serve(page({ scope: slug.split('/')[0], facets }));
     const [posting] = await PROVIDERS.speedrun.list(slug);
     expect(fetchStub).toHaveBeenCalledWith(
-      `https://speedrun-talent-network.com/api/v1/jobs?${query}`,
+      `https://speedrun-talent-network.com/api/v1/jobs?${query}&source=fish-career`,
       expect.anything(),
     );
     // One key whichever list the role came from, so it is only one posting.
@@ -458,8 +478,8 @@ describe('speedrun list()', () => {
       'Runware (Picfinder)',
     ]);
     expect(fetchStub.mock.calls.map(([url]) => url)).toEqual([
-      'https://speedrun-talent-network.com/api/v1/jobs?scope=speedrun',
-      'https://speedrun-talent-network.com/api/v1/jobs?scope=speedrun&cursor=abc',
+      'https://speedrun-talent-network.com/api/v1/jobs?scope=speedrun&source=fish-career',
+      'https://speedrun-talent-network.com/api/v1/jobs?scope=speedrun&source=fish-career&cursor=abc',
     ]);
   });
 
@@ -504,7 +524,10 @@ describe('speedrun detail()', () => {
     const fixture = recorded('speedrun-job');
     const fetchStub = serve(fixture.body);
     const text = await PROVIDERS.speedrun.detail?.(posting);
-    expect(fetchStub).toHaveBeenCalledWith(fixture.source.url, expect.anything());
+    expect(fetchStub).toHaveBeenCalledWith(
+      `${fixture.source.url}?source=fish-career`,
+      expect.anything(),
+    );
     expect(text).toBe((fixture.body as { job: { description_text: string } }).job.description_text);
   });
 

@@ -268,6 +268,22 @@ export const SPEEDRUN_MAX_PAGES = 200;
 // is not a role.
 const SPEEDRUN_DECOY = /\/jobs\/.*-ad00000/;
 
+// The network asks integrations to name themselves with ?source= on every
+// call. The name is the package's, the same for every install, so it says
+// nothing about who runs it.
+const SPEEDRUN_CLIENT = 'fish-career';
+
+// A listing request that names its client gets utm_source and utm_medium
+// stamped on every role URL (observed 2026-12-26). The posting keeps the
+// plain URL, which is the one recall matches.
+const withoutTracking = (raw: string): string => {
+  if (!URL.canParse(raw)) return raw;
+  const url = new URL(raw);
+  url.searchParams.delete('utm_source');
+  url.searchParams.delete('utm_medium');
+  return url.toString();
+};
+
 const speedrun: AtsProvider = {
   id: 'speedrun',
   async list(slug: string): Promise<Posting[]> {
@@ -283,7 +299,7 @@ const speedrun: AtsProvider = {
     // whole: remote alone made portfolio 45 pages instead of 370.
     const remote = scope === 'speedrun' ? '' : '&remote=1';
     const category = categories ? `&fn=${categories}` : '';
-    const listing = `${SPEEDRUN_API}/jobs?scope=${scope}${remote}${category}`;
+    const listing = `${SPEEDRUN_API}/jobs?scope=${scope}${remote}${category}&source=${SPEEDRUN_CLIENT}`;
     const jobs: Record<string, unknown>[] = [];
     let url = listing;
     for (let pages = 0; url; pages += 1) {
@@ -334,12 +350,12 @@ const speedrun: AtsProvider = {
           // Some roles pay by the hour or the month, so a stated period
           // stays with the figures.
           comp: pay && period ? `${pay} per ${period}` : pay,
-          url: str(j.url),
+          url: withoutTracking(str(j.url)),
           date: str(j.published_at),
           // The listing carries no description; it arrives from detail()
           // after admission, so only a role fish will keep costs a request.
           text: '',
-          detailUrl: `${SPEEDRUN_API}/jobs/${id}`,
+          detailUrl: `${SPEEDRUN_API}/jobs/${id}?source=${SPEEDRUN_CLIENT}`,
         };
       });
   },
