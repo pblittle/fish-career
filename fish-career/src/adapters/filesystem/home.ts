@@ -32,7 +32,7 @@ export const homePaths = (home: string): HomePaths => {
   const state = join(home, 'state');
   return {
     home,
-    profile: join(home, 'profile.md'),
+    profile: join(home, 'fish.md'),
     watchlist: join(home, 'watchlist.json'),
     preferences: join(home, 'preferences.json'),
     skipTitles: join(home, 'skip-titles.txt'),

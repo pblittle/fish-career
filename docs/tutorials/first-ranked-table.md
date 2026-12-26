@@ -62,7 +62,7 @@ turn on the stand-in judge:
 export FISH_HOME="$HOME/fish-tutorial"
 mkdir -p "$FISH_HOME"
 echo "FISH_JUDGE=fake" > "$FISH_HOME/.env"
-fish profile set fish-career/eval/profile.md
+fish profile set fish-career/eval/fish.md
 fish profile get
 ```
 
