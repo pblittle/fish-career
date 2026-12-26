@@ -39,6 +39,8 @@ const judge = new JevJudge();
 
 const entries = [];
 const skipped = [];
+// Each call names the version that answered; one run sees two if the alias moves.
+const models = new Set();
 for (const file of readdirSync(postingsDir)
   .filter((f) => f.endsWith('.txt'))
   .sort()) {
@@ -52,6 +54,7 @@ for (const file of readdirSync(postingsDir)
   const title = field(raw, 'TITLE');
   const company = field(raw, 'COMPANY');
   const call = await judge.ask(stateFor(profile, raw));
+  models.add(call.model);
   entries.push({
     postingId,
     file,
@@ -74,7 +77,7 @@ writeFileSync(
       about:
         'A recorded judge run over eval/postings, used as the deterministic baseline for the quality report. Re-record with npm run record:eval and review the diff.',
       capturedAt: new Date().toISOString(),
-      model: 'jev-latest',
+      model: [...models].join(', '),
       rubric: RUBRIC_VERSION,
       profile: 'eval/fish.md',
       profileHash: profileHash(profile),
