@@ -9,6 +9,8 @@ export interface Posting {
   // leaves it out, and the watchlist entry names the company.
   company?: string;
   title: string;
+  // The kind of work, where the board sorts its postings by one.
+  category?: string;
   location: string;
   workplace: string;
   remote: boolean;

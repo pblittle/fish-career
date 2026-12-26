@@ -37,23 +37,35 @@ boundary below are the answer.
   otherwise writes `not stated`. A lone figure is never lifted. `URL` is the
   page a person opens, never the API's JSON: a SmartRecruiters list entry
   carries only its API link, so its `URL` is built from the company and the
-  posting id.
-- The speedrun talent network is one board, `speedrun/speedrun`, that lists
-  many employers. `COMPANY` is the employer each role names, not the
-  watchlist entry, and the poll's summary counts the network as one board.
-  The slug is the listing's scope, and `speedrun` is the only scope fish
-  reads: on 2026-12-22 the listing answered a scope it did not know with the
-  whole a16z portfolio, 18,662 roles, so the adapter refuses any other slug
-  before the request and refuses a page that answers for another scope, or
-  one that promises a further page and names none. A role's key is the first
-  eight digits of its id, the same eight its page URL ends in; a role URL
-  does not say which scope lists it, so one from outside the speedrun scope
-  reads as a role this board does not list. The listing carries no
+  posting id. A board that sorts its postings by kind of work, today only the
+  speedrun network, adds a `CATEGORY` line, which the judge reads with the
+  rest.
+- The speedrun talent network is one board that lists many employers.
+  `COMPANY` is the employer each role names, not the watchlist entry, and the
+  poll's summary counts the network as one board.
+  The slug is how much of the board to read, in the listing's own filters: a
+  scope (`speedrun`, `portfolio`, or `everywhere`), then optionally one or
+  more job categories, as in `portfolio/engineering`. The two wider scopes
+  are asked for remote roles only. Every slug is the same board, so one is
+  watched at a time.
+- The network's listing answers some mistakes as if they were results, so the
+  adapter refuses them. On 2026-12-22 an unknown scope returned the whole
+  a16z portfolio, 18,662 roles: any other scope is refused before the
+  request, and so is a page that answers for another one. On 2026-12-26 an
+  unknown category returned no roles, so a category the listing does not name
+  is refused; and a list of 340 pages ended at page 200 as if it were
+  complete, so one longer than 200 pages is refused with advice to name a
+  category. A page that promises another and names none is refused too.
+- A speedrun role's key is its whole id and leaves the scope and category
+  out, so a role is one posting whichever list it came from, and its text is
+  read once. Its page URL ends in the first eight digits of that id, which is
+  what recall matches. A role outside the list watched reads as not listed,
+  hybrid and on-site ones included in the wider scopes. The listing carries no
   description, so a role's text comes from its own endpoint after admission,
   one request for each role fish keeps. `COMPENSATION` is the listing's
   posted range, with its period when one is stated; nothing is lifted from
-  the body. The requests carry the scope and a role's id, and no client
-  name.
+  the body. The requests carry the scope, the category, and a role's id, and
+  no client name.
 - Remote postings only. Every observed remote posting is marked seen, written
   or not, unless its title is on the skip list; later polls deliver arrivals
   only. A recency window applies on the first poll (or an explicit `--days`).
@@ -176,8 +188,10 @@ and says what it names:
 
 - A posting or a board on one of the five providers, in the forms their
   boards, embeds, and APIs use. A posting carries the key its adapter writes.
-- Any page on the speedrun talent network names its one board. A role's page
-  or API address names the role as well.
+- Any page on the speedrun talent network names its one board. A listing's
+  address names the scope and category it states, and any other page the
+  network's default scope, `portfolio`. A role's page or API address names
+  the role as well.
 - A Greenhouse job on the employer's own site (`?gh_jid=`). Greenhouse job
   IDs are global, so it matches that job on any watched Greenhouse board, but
   the URL does not name the board.

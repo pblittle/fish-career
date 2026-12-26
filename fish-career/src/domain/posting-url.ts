@@ -174,14 +174,20 @@ const smartrecruiters = (host: string, path: string[]): UrlTarget | null => {
 };
 
 // The speedrun talent network is one board, so every page on it names that
-// board. A role's page, /jobs/{title}-{company}-{8 hex}, ends in the first
-// eight digits of the role's id, and the API takes the whole id in its place.
-const speedrun = (host: string, path: string[]): UrlTarget | null => {
+// board, and the slug is how much of it to read: the scope and category a
+// listing URL states, or the network's own default scope. A role's page,
+// /jobs/{title}-{company}-{8 hex}, ends in the first eight digits of the
+// role's id, and the API takes the whole id in its place.
+const speedrun = (host: string, path: string[], query: URLSearchParams): UrlTarget | null => {
   if (host !== 'speedrun-talent-network.com') return null;
   const jobs = path.indexOf('jobs');
   const role = jobs === -1 ? '' : (path[jobs + 1] ?? '').toLowerCase();
-  const jobId = UUID.test(role) ? role.slice(0, 8) : role.match(/-([0-9a-f]{8})$/)?.[1];
-  return jobId ? posting('speedrun', 'speedrun', jobId) : board('speedrun', 'speedrun');
+  const jobId = UUID.test(role) ? role : role.match(/-([0-9a-f]{8})$/)?.[1];
+  const stated = query.get('scope') ?? '';
+  const scope = /^(speedrun|everywhere)$/.test(stated) ? stated : 'portfolio';
+  if (jobId) return posting('speedrun', scope, jobId);
+  const category = query.get('fn');
+  return board('speedrun', category ? `${scope}/${category}` : scope);
 };
 
 const onDomain = (host: string, domain: string): boolean =>
@@ -201,7 +207,7 @@ export const parsePostingUrl = (text: string): UrlTarget => {
     greenhouse(host, path, query) ??
     lever(host, path) ??
     smartrecruiters(host, path) ??
-    speedrun(host, path);
+    speedrun(host, path, query);
   if (onBoard) return onBoard;
   const ghJid = query.get('gh_jid');
   if (ghJid && DIGITS.test(ghJid)) return { kind: 'job', provider: 'greenhouse', jobId: ghJid };
@@ -219,7 +225,10 @@ export const parsePostingUrl = (text: string): UrlTarget => {
 // compares URL-decoded everywhere, and case-blind everywhere but Lever.
 const CASE_SENSITIVE: ReadonlySet<string> = new Set(['lever']);
 
+// A speedrun slug is how much of one board to read, not which board, so every
+// speedrun slug is the same board.
 const slugOf = (provider: string, slug: string): string => {
+  if (provider === 'speedrun') return provider;
   const decoded = decode(slug.trim());
   return CASE_SENSITIVE.has(provider) ? decoded : decoded.toLowerCase();
 };
@@ -250,7 +259,9 @@ export const matchesKey = (target: UrlTarget, key: string): boolean => {
   if (target.kind === 'posting') {
     return (
       prefix === KEY_PREFIX[target.provider] &&
-      jobId === target.jobId &&
+      // A speedrun role's page carries only the first part of its id.
+      (jobId === target.jobId ||
+        (target.provider === 'speedrun' && jobId.startsWith(`${target.jobId}-`))) &&
       sameBoard({ provider: target.provider, slug }, target)
     );
   }

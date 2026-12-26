@@ -47,7 +47,7 @@ companies, so read the titles before `watchlist_add`.
 |---|---|---|
 | `url` | string, optional | A posting or board URL on Ashby, Greenhouse, Lever, SmartRecruiters, or the speedrun talent network, read offline |
 | `provider` | `ashby`, `greenhouse`, `lever`, `smartrecruiters`, or `speedrun`, optional | With `slug`, in place of `url` |
-| `slug` | string, optional | With `provider` |
+| `slug` | string, optional | With `provider`; on `speedrun`, [the list to read](./cli.md#fish-watchlist) |
 | `name` | string, optional | Display name; defaults to the slug |
 
 Pass `url`, or `provider` and `slug`; both or neither is `INVALID_COMPANY`. A

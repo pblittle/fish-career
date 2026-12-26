@@ -60,7 +60,7 @@ const detail = (c: RecallCase): string => {
     case 'not-listed':
       return c.checked
         ? `no watched ${c.names} board lists it now (${c.checked.join(', ')}): ${c.url}`
-        : `${c.company}'s board does not list it now: ${c.url}`;
+        : `not in the list fish reads for ${c.company} now: ${c.url}`;
     case 'unreadable':
       return `${c.company}'s board could not be read (${c.error}): ${c.url}`;
     case 'not-watched':

@@ -56,6 +56,15 @@ describe('filePostingRepository', () => {
     expect(readFileSync(join(d, `${id}.txt`), 'utf8')).toMatch(/^COMPENSATION: not stated$/m);
   });
 
+  it('keeps the category of a board that states one, and adds no line for one that does not', async () => {
+    const d = dir();
+    const repo = filePostingRepository(d);
+    const id = await repo.save('Acme', { ...posting, category: 'engineering' });
+    expect(readFileSync(join(d, `${id}.txt`), 'utf8')).toMatch(/^CATEGORY: engineering$/m);
+    await repo.save('Acme', posting);
+    expect(readFileSync(join(d, `${id}.txt`), 'utf8')).not.toContain('CATEGORY');
+  });
+
   it('lists records parsed back from their headers, sorted by ID', async () => {
     const d = dir();
     const repo = filePostingRepository(d);

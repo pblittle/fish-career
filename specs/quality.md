@@ -97,7 +97,7 @@ posting reached:
 | not fetched | Its watched board lists it as remote, but no poll has seen it yet |
 | off target | Its watched board lists it as remote, but its title matches a phrase in `skip-titles.txt`; recall names the phrase |
 | not remote | Its watched board lists it, but the provider's own fields say hybrid or on-site |
-| not listed | Its watched board does not list it now: closed, or never on that board |
+| not listed | It is not in the list fish reads for its watched board now: closed, never on that board, or outside the scope or category watched on the speedrun network |
 | unreadable | Its watched board could not be read just now |
 | not watched | The URL names a board that is not on the watchlist |
 | board URL | The URL names a board, not a posting |

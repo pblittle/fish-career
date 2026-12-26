@@ -173,6 +173,7 @@ export const memoryPostingRepository = (initial: PostingRecord[] = []): PostingR
         `COMPANY: ${company}`,
         `LOCATION: ${posting.location}${posting.workplace ? ` (${posting.workplace})` : ''}`,
         `COMPENSATION: ${posting.comp || 'not stated'}`,
+        ...(posting.category ? [`CATEGORY: ${posting.category}`] : []),
         `URL: ${posting.url}`,
         `PUBLISHED: ${posting.date}`,
         '',

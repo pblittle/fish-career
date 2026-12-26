@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { parsePostingUrl, postingKey } from '../../domain/posting-url.js';
+import { matchesKey, parsePostingUrl, postingKey } from '../../domain/posting-url.js';
 import {
   compFromText,
   formatComp,
@@ -317,9 +317,10 @@ describe('speedrun list()', () => {
     // The listing carries no description, so the text arrives from detail()
     // after admission, the way a SmartRecruiters posting's does.
     expect(postings[0]).toEqual({
-      key: 'speedrun:speedrun:244b2337',
+      key: 'speedrun:speedrun:244b2337-7b43-4be7-9ef1-f7659ba7b0af',
       company: 'Neon',
       title: 'Forward Deployed Engineer',
+      category: '',
       location: 'Asia | South Korea',
       workplace: 'Remote',
       remote: true,
@@ -352,19 +353,85 @@ describe('speedrun list()', () => {
     ]);
   });
 
+  it('keeps the category the network sorted a role into', async () => {
+    // Derived, not recorded: the fixture predates the field being read. On
+    // 2026-12-26 some roles carried a category and some carried null.
+    const { jobs } = recorded('speedrun-jobs').body as { jobs: Record<string, unknown>[] };
+    serve(
+      page({
+        jobs: [
+          { ...jobs[0], function: 'engineering' },
+          { ...jobs[1], function: null },
+        ],
+      }),
+    );
+    const postings = await PROVIDERS.speedrun.list('speedrun');
+    expect(postings.map((p) => p.category)).toEqual(['engineering', '']);
+  });
+
   it('reads the scope whatever case the watchlist spells it in', async () => {
     serve(page());
     const [posting] = await PROVIDERS.speedrun.list('Speedrun');
-    expect(posting?.key).toBe('speedrun:speedrun:244b2337');
+    expect(posting?.key).toBe('speedrun:speedrun:244b2337-7b43-4be7-9ef1-f7659ba7b0af');
   });
 
-  it('reads no board but the speedrun scope, and asks the network nothing to say so', async () => {
-    // Observed 2026-12-22: the listing answers a scope it does not know with
-    // its default, the 18,662-role a16z portfolio. A probe hands every
-    // provider a company slug, so the refusal has to come before the request.
-    const fetchStub = serve(page());
-    await expect(PROVIDERS.speedrun.list('openai')).rejects.toThrow('openai');
-    expect(fetchStub).not.toHaveBeenCalled();
+  it.each([
+    ['speedrun', 'scope=speedrun'],
+    ['portfolio', 'scope=portfolio&remote=1'],
+    ['everywhere', 'scope=everywhere&remote=1'],
+    ['speedrun/engineering', 'scope=speedrun&fn=engineering'],
+    ['portfolio/engineering', 'scope=portfolio&remote=1&fn=engineering'],
+    ['everywhere/engineering,data', 'scope=everywhere&remote=1&fn=engineering,data'],
+  ])('reads %s with the filters the listing takes', async (slug, query) => {
+    // Derived, not recorded: the recorded page relabelled for each scope,
+    // with the category counts the listing sent on 2026-12-26.
+    const facets = {
+      fn: [
+        { v: 'engineering', n: 3633 },
+        { v: 'data', n: 338 },
+      ],
+    };
+    const fetchStub = serve(page({ scope: slug.split('/')[0], facets }));
+    const [posting] = await PROVIDERS.speedrun.list(slug);
+    expect(fetchStub).toHaveBeenCalledWith(
+      `https://speedrun-talent-network.com/api/v1/jobs?${query}`,
+      expect.anything(),
+    );
+    // One key whichever list the role came from, so it is only one posting.
+    expect(posting?.key).toBe('speedrun:speedrun:244b2337-7b43-4be7-9ef1-f7659ba7b0af');
+  });
+
+  it.each(['openai', 'portfolio/', 'portfolio/engineering&scope=x', 'portfolio/a/b'])(
+    'refuses %s, and asks the network nothing to say so',
+    async (slug) => {
+      // Observed 2026-12-22: the listing answers a scope it does not know with
+      // its default, the 18,662-role a16z portfolio. A probe hands every
+      // provider a company slug, so the refusal has to come before the request.
+      const fetchStub = serve(page());
+      await expect(PROVIDERS.speedrun.list(slug)).rejects.toThrow(`speedrun has no list ${slug}`);
+      expect(fetchStub).not.toHaveBeenCalled();
+    },
+  );
+
+  it('refuses a category the listing does not know, which it answers with no roles', async () => {
+    // Observed 2026-12-26: fn=nonsense came back 200 with a total of 0.
+    const facets = {
+      fn: [
+        { v: 'engineering', n: 471 },
+        { v: 'sales', n: 448 },
+      ],
+    };
+    serve(page({ scope: 'portfolio', jobs: [], total: 0, facets }));
+    await expect(PROVIDERS.speedrun.list('portfolio/enginering')).rejects.toThrow(
+      'speedrun lists no enginering roles in portfolio; it lists engineering, sales',
+    );
+  });
+
+  it('refuses a listing longer than the network serves, and says how to narrow it', async () => {
+    // Observed 2026-12-26: remote roles in everywhere were 340 pages, and the
+    // cursor ran out at page 200 with has_more false, as a finished list does.
+    serve(page({ scope: 'everywhere', total_pages: 340 }));
+    await expect(PROVIDERS.speedrun.list('everywhere')).rejects.toThrow('everywhere/engineering');
   });
 
   it('refuses a page that answers for another scope', async () => {
@@ -462,7 +529,6 @@ describe('posting URLs and adapter keys', () => {
     ['lever', 'vida', 'lever-vida'],
     ['lever', 'moonpay', 'lever-moonpay'],
     ['smartrecruiters', 'ServiceNow', 'smartrecruiters-servicenow'],
-    ['speedrun', 'speedrun', 'speedrun-jobs'],
   ])('%s/%s: each posting URL parses back to its key', async (provider, slug, name) => {
     serve(recorded(name).body);
     const postings = await PROVIDERS[provider].list(slug);
@@ -471,6 +537,18 @@ describe('posting URLs and adapter keys', () => {
       const target = parsePostingUrl(posting.url);
       expect(target.kind, posting.url).toBe('posting');
       if (target.kind === 'posting') expect(postingKey(target)).toBe(posting.key);
+    }
+  });
+
+  it('speedrun: each role URL matches its own key and no other', async () => {
+    // A role's page carries the first eight digits of the id the key holds.
+    serve(recorded('speedrun-jobs').body);
+    const postings = await PROVIDERS.speedrun.list('speedrun');
+    for (const posting of postings) {
+      for (const url of [posting.url, posting.detailUrl ?? '']) {
+        const matched = postings.filter((p) => matchesKey(parsePostingUrl(url), p.key));
+        expect(matched, url).toEqual([posting]);
+      }
     }
   });
 });

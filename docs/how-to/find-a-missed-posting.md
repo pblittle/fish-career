@@ -31,7 +31,7 @@ stage where fish lost it, and recover it when it can be recovered.
    | `not fetched` | `fish fetch` |
    | `off target` | Remove the phrase recall names from `skip-titles.txt`, if it was too broad |
    | `not remote` | Nothing; fish keeps remote postings only |
-   | `not listed` | Nothing; it closed, or was never on that board |
+   | `not listed` | Nothing if it closed or was never on that board. On the speedrun network, it can also be outside the list you watch ([Watch the speedrun talent network](./watch-the-speedrun-network.md)) |
    | `unreadable` | Run recall again later |
    | `not watched` | `fish watchlist add <url>`, then `fish fetch` |
    | `board URL` | `fish watchlist add <url>` if you want the board watched |

@@ -11,20 +11,30 @@ it, so one watchlist entry covers them all.
 
 ## Steps
 
-1. **Add the network.** Its provider and its only slug are both `speedrun`:
+1. **Choose a list and add it.** The last word is the scope, then the job
+   category:
 
    ```bash
-   fish watchlist add speedrun speedrun speedrun
+   fish watchlist add speedrun speedrun portfolio/engineering
    ```
 
-   Any link from the network works too: `fish watchlist add <role-url>`.
+   Remote roles listed on 2026-12-26:
 
-2. **Fetch every listed role.** The first fetch into a new home keeps the
-   last 14 days; `--all` lifts that window, and `--company` keeps it to the
-   network:
+   | Scope | Companies | All categories | `engineering` |
+   |---|---|---|---|
+   | `speedrun` | In the speedrun program | 53 | 16 |
+   | `portfolio` | In the a16z portfolio, and some others the network adds | 2,201 | 471 |
+   | `everywhere` | Every company on the network | 16,979, too many to read | 3,633 |
+
+   Leave the category off to read all of them, or name several, as in
+   `portfolio/engineering,data`. A link to a filtered list on the network
+   works too: `fish watchlist add <list-url> speedrun`.
+
+2. **Fetch the roles.** `--days` keeps the first fetch to recent ones, and
+   `--company` keeps it to the network:
 
    ```bash
-   fish fetch --company speedrun --all
+   fish fetch --company speedrun --days 30
    ```
 
    fish reads the listing, keeps the remote roles, and asks the network for
@@ -42,14 +52,29 @@ it, so one watchlist entry covers them all.
 `fish fetch` prints one line for the network with the roles listed, the
 remote ones, and the new ones. Run it again and it reports 0 new.
 
+## Change the list
+
+Remove the entry and add it again with the new list. A role fish already has
+is not fetched or saved a second time.
+
+```bash
+fish watchlist remove speedrun
+fish watchlist add speedrun speedrun portfolio
+```
+
 ## Troubleshooting
 
-- **Most roles are not remote.** On 2026-12-22 the network listed 241 roles
-  at 48 companies, and 50 were remote. fish keeps remote postings only, on
-  every board.
 - **A role you saw on the network is missing.** `fish recall <role-url>`
   says how far it got
   ([How to find out why fish missed a posting](./find-a-missed-posting.md)).
+  "Not listed" can mean it is outside the list you watch, or not remote.
+- **An engineering role is missing from `engineering`.** The network sorts
+  roles itself. On 2026-12-26 it filed some forward deployed engineers and
+  solutions engineers under `sales` or `customer`, and gave 182 of the 2,201
+  remote portfolio roles no category. Add those categories, or leave the
+  category off.
+- **`Could not read: speedrun lists no ... roles`.** The category is
+  misspelled, or has no open roles today. The message names the ones it has.
 - **`fish watchlist probe <company>` does not find a company on the
   network.** A probe asks each provider for a board by that slug, and the
   network has one board, not one per company.

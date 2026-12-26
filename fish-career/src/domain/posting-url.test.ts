@@ -154,4 +154,13 @@ describe('sameBoard', () => {
       sameBoard({ provider: 'ashby', slug: 'vida' }, { provider: 'lever', slug: 'vida' }),
     ).toBe(false);
   });
+
+  it('takes every speedrun scope as one board, so it is watched once', () => {
+    expect(
+      sameBoard(
+        { provider: 'speedrun', slug: 'speedrun' },
+        { provider: 'speedrun', slug: 'portfolio' },
+      ),
+    ).toBe(true);
+  });
 });

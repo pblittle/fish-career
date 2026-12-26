@@ -455,7 +455,7 @@
       "expect": {
         "kind": "posting",
         "provider": "speedrun",
-        "slug": "speedrun",
+        "slug": "portfolio",
         "jobId": "244b2337"
       }
     },
@@ -465,8 +465,8 @@
       "expect": {
         "kind": "posting",
         "provider": "speedrun",
-        "slug": "speedrun",
-        "jobId": "244b2337"
+        "slug": "portfolio",
+        "jobId": "244b2337-7b43-4be7-9ef1-f7659ba7b0af"
       }
     },
     {
@@ -475,14 +475,29 @@
       "expect": { "kind": "board", "provider": "speedrun", "slug": "speedrun" }
     },
     {
+      "shape": "speedrun listing API, everywhere scope",
+      "url": "https://speedrun-talent-network.com/api/v1/jobs?scope=everywhere&remote=1",
+      "expect": { "kind": "board", "provider": "speedrun", "slug": "everywhere" }
+    },
+    {
+      "shape": "speedrun listing page, filtered by category",
+      "url": "https://speedrun-talent-network.com/jobs?fn=engineering&wp=remote&page=1",
+      "expect": { "kind": "board", "provider": "speedrun", "slug": "portfolio/engineering" }
+    },
+    {
+      "shape": "speedrun listing API with a scope it does not know, which it answers with portfolio",
+      "url": "https://speedrun-talent-network.com/api/v1/jobs?scope=not-a-scope",
+      "expect": { "kind": "board", "provider": "speedrun", "slug": "portfolio" }
+    },
+    {
       "shape": "speedrun company page, which is on the network's one board",
       "url": "https://speedrun-talent-network.com/companies/neon",
-      "expect": { "kind": "board", "provider": "speedrun", "slug": "speedrun" }
+      "expect": { "kind": "board", "provider": "speedrun", "slug": "portfolio" }
     },
     {
       "shape": "speedrun home page",
       "url": "https://speedrun-talent-network.com/",
-      "expect": { "kind": "board", "provider": "speedrun", "slug": "speedrun" }
+      "expect": { "kind": "board", "provider": "speedrun", "slug": "portfolio" }
     }
   ]
 }

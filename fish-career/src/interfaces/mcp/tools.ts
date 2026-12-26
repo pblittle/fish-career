@@ -81,7 +81,12 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
           .describe('A posting or board URL; use instead of provider and slug'),
         name: z.string().optional().describe('Company display name; defaults to the slug'),
         provider: providerEnum.optional().describe('Provider, from the probe result'),
-        slug: z.string().optional().describe('The board token on that provider'),
+        slug: z
+          .string()
+          .optional()
+          .describe(
+            'The board token on that provider; on speedrun, the list to read: speedrun, portfolio, or everywhere, and optionally a job category, as in portfolio/engineering',
+          ),
       }),
       outputSchema: watchlistAddOutput,
       annotations: {

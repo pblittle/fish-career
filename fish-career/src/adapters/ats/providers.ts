@@ -251,17 +251,15 @@ const lever: AtsProvider = {
 };
 
 // The a16z speedrun talent network lists the open roles at its companies:
-// one board, many employers, so each posting names its own. The slug is the
-// listing's scope, and "speedrun" is the only one fish reads. The listing
-// answers a scope it does not know with its default, the whole a16z
-// portfolio (18,662 roles on 2026-12-22), so the scope is checked before the
-// request and again on every page that comes back. What was observed that
-// day is recorded in fixtures/ats/speedrun-jobs.json.
+// one board, many employers, so each posting names its own. The slug is how
+// much of the board to read, in the listing's own filters: a scope, then
+// optionally its job categories, as in "portfolio/engineering". What was
+// observed on 2026-12-22 is recorded in fixtures/ats/speedrun-jobs.json.
 const SPEEDRUN_API = 'https://speedrun-talent-network.com/api/v1';
-const SPEEDRUN_SCOPE = 'speedrun';
+const SPEEDRUN_SLUG = /^(speedrun|portfolio|everywhere)(?:\/([a-z_]+(?:,[a-z_]+)*))?$/;
 
-// The API's description says a page past 200 comes back empty, so a listing
-// that claims more than that is not ending.
+// The listing stops at page 200 and says there is no more, whatever is left:
+// on 2026-12-26 the 340 pages of remote roles in everywhere ended there.
 export const SPEEDRUN_MAX_PAGES = 200;
 
 // The network's robots.txt disallows /jobs/*-ad00000 and calls those pages
@@ -273,8 +271,19 @@ const SPEEDRUN_DECOY = /\/jobs\/.*-ad00000/;
 const speedrun: AtsProvider = {
   id: 'speedrun',
   async list(slug: string): Promise<Posting[]> {
-    if (slug.toLowerCase() !== SPEEDRUN_SCOPE) throw new Error(`speedrun has no board ${slug}`);
-    const listing = `${SPEEDRUN_API}/jobs?scope=${SPEEDRUN_SCOPE}`;
+    // The listing answers a scope it does not know with its default, so the
+    // scope is checked before the request and again on every page.
+    const [, scope, categories] = SPEEDRUN_SLUG.exec(slug.toLowerCase()) ?? [];
+    if (!scope) {
+      throw new Error(
+        `speedrun has no list ${slug}; use speedrun, portfolio, or everywhere, and a category to narrow it, as in portfolio/engineering`,
+      );
+    }
+    // fish keeps remote roles only, and the wider scopes are too long to read
+    // whole: remote alone made portfolio 45 pages instead of 370.
+    const remote = scope === 'speedrun' ? '' : '&remote=1';
+    const category = categories ? `&fn=${categories}` : '';
+    const listing = `${SPEEDRUN_API}/jobs?scope=${scope}${remote}${category}`;
     const jobs: Record<string, unknown>[] = [];
     let url = listing;
     for (let pages = 0; url; pages += 1) {
@@ -282,8 +291,21 @@ const speedrun: AtsProvider = {
         throw new Error(`speedrun listing did not end after ${SPEEDRUN_MAX_PAGES} pages`);
       }
       const page = rec(await get(url));
-      if (page.scope !== SPEEDRUN_SCOPE) {
+      if (page.scope !== scope) {
         throw new Error(`speedrun answered for scope ${str(page.scope) || 'unstated'}`);
+      }
+      if (Number(page.total_pages) > SPEEDRUN_MAX_PAGES) {
+        throw new Error(
+          `speedrun lists ${page.total_pages} pages in ${slug} and serves ${SPEEDRUN_MAX_PAGES}; name a category, as in ${scope}/engineering`,
+        );
+      }
+      // A category the listing does not know reads as an empty list.
+      const listed = arr(rec(page.facets).fn).map((f) => str(f.v));
+      const missing = categories?.split(',').find((c) => !listed.includes(c));
+      if (missing) {
+        throw new Error(
+          `speedrun lists no ${missing} roles in ${scope}; it lists ${listed.join(', ')}`,
+        );
       }
       jobs.push(...arr(page.jobs));
       const more = page.has_more === true;
@@ -300,13 +322,12 @@ const speedrun: AtsProvider = {
         const pay = formatComp({ min: j.comp_min, max: j.comp_max, currency: j.comp_currency });
         const period = str(j.comp_period);
         return {
-          // A role's page ends in the first eight digits of its id, so the
-          // key carries those and a pasted URL names the posting fish wrote.
-          // shortcut: eight digits tell a few hundred roles apart; reading
-          // the portfolio scope would need the whole id.
-          key: `speedrun:${SPEEDRUN_SCOPE}:${id.slice(0, 8)}`,
+          // The lists overlap, so the key leaves the scope and category
+          // out: a role is one posting whichever list it was read from.
+          key: `speedrun:speedrun:${id}`,
           company: str(j.company),
           title: str(j.title),
+          category: str(j.function),
           location: str(j.location),
           workplace: stated,
           remote: stated ? stated === 'Remote' : j.remote === true,

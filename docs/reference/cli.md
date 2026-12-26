@@ -142,8 +142,17 @@ board already watched prints that it is already there. `remove` matches the
 name case-insensitively and keeps the cached postings.
 
 `speedrun` is the a16z speedrun talent network: one board that lists the open
-roles at every company on it, so its only slug is `speedrun` and each posting
-is filed under the employer it names.
+roles at every company on it, so each posting is filed under the employer it
+names. Its slug is the list to read, a scope and optionally a job category:
+
+| Slug | Roles listed |
+|---|---|
+| `speedrun` | Companies in the speedrun program, remote or not |
+| `portfolio` | Remote roles across the a16z portfolio, and some at other companies the network adds |
+| `everywhere/<category>` | Remote roles at every company on the network; without a category the list is too long to read |
+| `<scope>/<category>` | One category, as in `portfolio/engineering`; separate several with commas |
+
+Only one of these can be watched at a time.
 [Watch the speedrun talent network](../how-to/watch-the-speedrun-network.md)
 walks through it.
 
