@@ -268,6 +268,11 @@ Every judge call writes one record with:
 - `profileHash`, `rubric`, `version` (application version)
 - `answers` on success or `error` on failure
 
+For the TypeSafe judge, `model` is the versioned ID the response names. The
+request asks for the `jev-latest` alias, which TypeSafe can repoint, so the
+alias alone would not say which version answered. A response that names no
+model records the name the request asked for.
+
 One `runId` is generated per scoring call (triage, evaluation, calibration,
 explain), so every trace can be read back as a run. The run ID is returned by
 `rankPostings` and surfaced by the `triage_postings` tool and `fish triage`.

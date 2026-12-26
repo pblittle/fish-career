@@ -76,8 +76,9 @@ PUBLISHED: <first publication time>
 - **`traces.jsonl`** records `at`, `runId`, `postingId`, `postingHash`,
   `status`, `latencyMs`, `attempts`, `inputTokens`, `outputTokens`, `model`,
   `profileHash`, `rubric`, `version`, and `answers` or `error`. One `runId`
-  joins the calls of one scoring run. This file is the source of truth for
-  every score.
+  joins the calls of one scoring run. `model` is the version that answered
+  when the judge's response names one, otherwise the name the request asked
+  for. This file is the source of truth for every score.
 - **`verdicts.json`** maps a posting ID to `{ postingId, label, profileHash,
   rubric, at }`. A verdict never goes stale. A file that does not parse
   refuses every new verdict rather than being overwritten.
@@ -97,6 +98,7 @@ Set these in the environment or in `$FISH_HOME/.env`.
 
 With neither a usable key nor `FISH_JUDGE=fake`, every command that scores
 refuses with `NO_JUDGE`; fetching, grading, and reading still work. The
-judge is TypeSafe's `jev-latest` model at `api.typesafe.ai`, with a 30-second
-timeout and up to three attempts on a 429, a 5xx, or a dropped connection.
+judge is TypeSafe's Jev at `api.typesafe.ai`, asked for by its `jev-latest`
+alias, with a 30-second timeout and up to three attempts on a 429, a 5xx,
+or a dropped connection.
 Setting up each: [How to configure the judge](../how-to/configure-the-judge.md).
