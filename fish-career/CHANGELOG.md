@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.2](https://github.com/pblittle/fish-career/compare/v0.9.1...v0.9.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **calibrate:** a submitted ranking must be a permutation of the slice ([#79](https://github.com/pblittle/fish-career/issues/79)) ([e56569b](https://github.com/pblittle/fish-career/commit/e56569b81efab0dde6ace649ed357e5dbe09190c))
+* **fetch:** a corrupt seen index refuses, it never resets ([#80](https://github.com/pblittle/fish-career/issues/80)) ([6459a08](https://github.com/pblittle/fish-career/commit/6459a08235f3a1f4a300edcbae5726fa6d761acb))
+
 ## [0.9.1](https://github.com/pblittle/fish-career/compare/v0.9.0...v0.9.1) (2026-11-24)
 
 
