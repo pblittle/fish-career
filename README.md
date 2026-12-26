@@ -53,7 +53,7 @@ stand-in judge, in about fifteen minutes.
 | How-to, for agents | [Drive fish from an agent](./docs/how-to/drive-fish-from-an-agent.md) |
 | How-to, for developers | [Change the rubric](./docs/how-to/change-the-rubric.md) · [Add an MCP tool](./docs/how-to/add-an-mcp-tool.md) |
 | Reference | [Command line](./docs/reference/cli.md) · [MCP surface](./docs/reference/mcp.md) · [Configuration and state](./docs/reference/configuration.md) |
-| Explanation | [Architecture](./ARCHITECTURE.md) · [Privacy and data flow](./docs/explanation/privacy-and-data-flow.md) · [Product boundary (ADR 0001)](./docs/adr/0001-product-boundary.md) |
+| Explanation | [Architecture](./ARCHITECTURE.md) · [Privacy and data flow](./docs/explanation/privacy-and-data-flow.md) · [Product boundary (ADR 0001)](./docs/adr/0001-product-boundary.md) · [Remote in mind (ADR 0002)](./docs/adr/0002-remote-in-mind.md) |
 | Contracts | [The pipeline](./specs/pipeline.md) · [Ranking quality](./specs/quality.md) · [The MCP contract](./specs/mcp-contract.md) |
 
 Working on fish itself, as a person or an agent: [`AGENTS.md`](./AGENTS.md)

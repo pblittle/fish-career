@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   corruptLedger,
+  corruptSeenStore,
   fixedClock,
   memoryCalibrationStore,
   memoryLedger,
@@ -173,6 +174,14 @@ describe('the complete workflow over in-memory ports', () => {
     expect(ranked.rows).toHaveLength(1);
   });
 
+  it('refuses to fetch over a corrupt seen index, before any poll', async () => {
+    const h = harness({ seen: corruptSeenStore() });
+    // Treating it as empty would re-arrive every posting the operator
+    // already graded and lose the drop reasons.
+    await expect(h.app.fetchPostings()).rejects.toMatchObject({ code: 'SEEN_UNREADABLE' });
+    expect((await h.app.listPostings()).length).toBe(0);
+  });
+
   it('holds the ranking to the stated preferences', async () => {
     const h = harness();
     await fetchAndRank(h);
@@ -206,6 +215,26 @@ describe('the complete workflow over in-memory ports', () => {
     const { postingIds } = await h.app.startCalibration({ count: 3, seed: 9 });
     await expect(
       h.app.submitCalibration({ ranking: postingIds.slice(0, 1) }),
+    ).rejects.toMatchObject({ code: 'INVALID_RANKING' });
+  });
+
+  it('refuses a human ranking that repeats a posting', async () => {
+    const h = harness();
+    await fetchAndRank(h);
+    const { postingIds } = await h.app.startCalibration({ count: 3, seed: 9 });
+    // A duplicate passes the missing check but would corrupt the stored
+    // human ranking, which no rescore can repair.
+    await expect(
+      h.app.submitCalibration({ ranking: [...postingIds, ...postingIds.slice(0, 1)] }),
+    ).rejects.toMatchObject({ code: 'INVALID_RANKING' });
+  });
+
+  it('refuses a human ranking that names postings outside the slice', async () => {
+    const h = harness();
+    await fetchAndRank(h);
+    const { postingIds } = await h.app.startCalibration({ count: 3, seed: 9 });
+    await expect(
+      h.app.submitCalibration({ ranking: [...postingIds, 'not-in-the-slice'] }),
     ).rejects.toMatchObject({ code: 'INVALID_RANKING' });
   });
 
