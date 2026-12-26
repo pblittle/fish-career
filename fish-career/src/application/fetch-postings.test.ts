@@ -186,7 +186,7 @@ describe('fetchPostings when a detail read fails', () => {
       'Acme: Role fixture:acme:2: 429 from the detail endpoint',
       'Acme: Role fixture:acme:5: 429 from the detail endpoint',
     ]);
-    const seen = await h.seen.read();
+    const seen = (await h.seen.read()).seen;
     expect(seen['fixture:acme:1']).toBeDefined();
     expect(seen['fixture:acme:2']).toBeUndefined();
     expect(seen['fixture:acme:5']).toBeUndefined();
