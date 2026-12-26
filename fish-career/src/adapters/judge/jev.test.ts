@@ -57,11 +57,11 @@ describe('validateAnswers', () => {
 
 describe('callJev', () => {
   const answers = fullAnswers();
-  const resp = (status: number) =>
+  const resp = (status: number, extra: Record<string, unknown> = {}) =>
     ({
       ok: status >= 200 && status < 300,
       status,
-      json: async () => ({ answers, usage: { input_tokens: 7, output_tokens: 3 } }),
+      json: async () => ({ answers, usage: { input_tokens: 7, output_tokens: 3 }, ...extra }),
       text: async () => `status ${status}`,
     }) as unknown as Awaited<ReturnType<typeof fetch>>;
 
@@ -76,6 +76,25 @@ describe('callJev', () => {
     expect(call.latencyMs).toBeGreaterThanOrEqual(0);
     expect(call.model).toBe('jev-latest');
   });
+
+  it('records the versioned model the response names, not the alias it asked for', async () => {
+    const call = await callJev('state', {
+      fetchImpl: (async () => resp(200, { model: 'jev-1.14.0' })) as typeof fetch,
+      retryBaseMs: 1,
+    });
+    expect(call.model).toBe('jev-1.14.0');
+  });
+
+  it.each([[42], ['']])(
+    'records the name it asked for when the response model is %j',
+    async (model) => {
+      const call = await callJev('state', {
+        fetchImpl: (async () => resp(200, { model })) as typeof fetch,
+        retryBaseMs: 1,
+      });
+      expect(call.model).toBe('jev-latest');
+    },
+  );
 
   it('retries a 5xx and succeeds on the second attempt', async () => {
     let n = 0;
