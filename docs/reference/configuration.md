@@ -15,7 +15,7 @@ until a command writes it.
 
 | Path | Written by | Format |
 |---|---|---|
-| `profile.md` | `profile set`, `profile_update` | Markdown, sent verbatim to the judge |
+| `fish.md` | `profile set`, `profile_update` | Markdown, sent verbatim to the judge |
 | `watchlist.json` | `watchlist add` and `remove` | `{ "companies": [{ "name", "provider", "slug" }] }` |
 | `preferences.json` | you | `{ "preferences": [{ "better", "worse", "source" }] }`, posting IDs and the profile line each pair comes from |
 | `skip-titles.txt` | you | One title phrase per line; `#` starts a comment |

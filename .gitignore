@@ -6,6 +6,8 @@
 /*.log
 /opencode.json
 /resume-clean.md
+/fish.md
+# The profile's former name. A home that still holds one must not offer it to git.
 /profile.md
 /.claude/*
 fish-career/dist/

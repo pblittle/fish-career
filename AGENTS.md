@@ -7,10 +7,13 @@ that no longer matches the repo is a bug.
 
 ## What this is
 
-fish.career is a single-operator tool: one person (pblittle), one profile,
-one set of postings. There is no team, no external consumer of the MCP
-surface, and no back-compat contract to protect. Favor the simplest thing
-that is correct today over the general thing that might be needed later.
+fish.career is a single-operator tool today: one person (pblittle), one
+profile, one set of postings. There is no team, no external consumer of the
+MCP surface, and no back-compat contract to protect. Favor the simplest thing
+that is correct today over the general thing that might be needed later, with
+one exception: a remote interface is expected, so a decision that rules one
+out is not the simple thing. The four rules are in
+`docs/adr/0002-remote-in-mind.md`.
 
 ## How to work in this repo
 
@@ -75,7 +78,7 @@ work; do not loosen the gate.
 ## State, secrets, and the judge boundary
 
 - Personal state lives in `FISH_HOME` (default `~/.config/fish`), never in the
-  repository. `profile.md`, `watchlist.json`, `preferences.json`,
+  repository. `fish.md`, `watchlist.json`, `preferences.json`,
   `skip-titles.txt`, `.env`, `postings/`, and `state/` are ignored on purpose.
   Do not commit them, and do not move real state into fixtures.
 - The only outbound calls are GETs to public ATS APIs, one POST per scored

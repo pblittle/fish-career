@@ -37,7 +37,11 @@ boundary below are the answer.
   posting id.
 - Remote postings only. Every observed remote posting is marked seen, written
   or not, unless its title is on the skip list; later polls deliver arrivals
-  only. A recency window applies on the first poll (or an explicit `--days`).
+  only. The seen index is guarded like the verdict store: a corrupt
+  `state/seen.json` refuses the poll and recall with `SEEN_UNREADABLE`
+  instead of silently resetting — an unnoticed reset would re-arrive every
+  posting and lose the record of why anything was dropped. A recency window
+  applies on the first poll (or an explicit `--days`).
   An explicit window (`--days N`, or `--all` for none) also reconsiders every
   posting a poll observed and never wrote, except one too thin to score: those
   dropped out of window, and those with no recorded reason. Each keeps
@@ -101,7 +105,9 @@ boundary below are the answer.
 - A golden fixture of recorded judge answers runs the same eval in CI with no
   network and no key.
 - `calibrate`: optional and stronger. Spearman agreement against a hand-ranked
-  slice, for when an operator will rank one.
+  slice, for when an operator will rank one. The submitted ranking must be a
+  permutation of the slice — every posting exactly once, nothing from outside
+  it; anything else fails with `INVALID_RANKING`.
 
 ### Layout: the application core, ports, and adapters
 

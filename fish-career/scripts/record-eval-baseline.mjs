@@ -6,7 +6,7 @@
 //
 //   npm --prefix fish-career run record:eval
 //
-// The profile used is eval/profile.md (the public fixture), never the
+// The profile used is eval/fish.md (the public fixture), never the
 // operator's own home.
 
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -33,7 +33,7 @@ if (!process.env.TYPESAFE_API_KEY) {
   process.exit(1);
 }
 
-const profile = readFileSync(join(evalDir, 'profile.md'), 'utf8');
+const profile = readFileSync(join(evalDir, 'fish.md'), 'utf8');
 const field = (text, name) => text.match(new RegExp(`^${name}: (.+)$`, 'm'))?.[1]?.trim() ?? '';
 const judge = new JevJudge();
 
@@ -76,7 +76,7 @@ writeFileSync(
       capturedAt: new Date().toISOString(),
       model: 'jev-latest',
       rubric: RUBRIC_VERSION,
-      profile: 'eval/profile.md',
+      profile: 'eval/fish.md',
       profileHash: profileHash(profile),
       skipped,
       entries,

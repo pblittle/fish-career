@@ -188,13 +188,14 @@ people and may change.
 | `NOTHING_TO_SCORE` | `triage_postings`, `calibration_start` | Fetch new postings, or rescore |
 | `NO_PREFERENCES` | `evaluate_ranking` | Create `FISH_HOME/preferences.json` |
 | `POSTING_NOT_FOUND` | `triage_postings`, `verdict_record` | List the cache from `fish://postings` |
-| `INVALID_RANKING` | `calibration_submit` | Rank every posting in the pending slice |
+| `INVALID_RANKING` | `calibration_submit` | Rank every posting in the pending slice, each exactly once, nothing else |
 | `NO_PENDING_CALIBRATION` | `calibration_submit` | Start one with `calibration_start` |
 | `NO_CALIBRATION_HISTORY` | `calibration_rescore` | Run `calibration_start` and `calibration_submit` first |
 | `INVALID_COMPANY` | `watchlist_add`, `watchlist_probe` (empty slug) | Probe the company first |
 | `INVALID_GRADE` | `verdict_record` | Use 3, 2, 1, or 0 |
 | `LEDGER_UNREADABLE` | `triage_postings` | Fix or remove `state/scored.json`; triage by posting ID still works |
 | `VERDICTS_UNREADABLE` | `verdict_record` | Check `state/verdicts.json` |
+| `SEEN_UNREADABLE` | `fetch_postings`, `recall` | Fix or remove `state/seen.json` |
 
 Any other thrown error arrives with code `UNKNOWN`. An argument that fails
 its input schema (a `label` of 5, say) is rejected by the SDK before fish

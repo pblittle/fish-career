@@ -24,7 +24,7 @@ what fetch dropped and why, so that "the pipeline is quiet" can be told from
   overqualification, a missing-compensation posting, an ambiguous location, a
   duplicate regional listing, an adversarial posting with embedded scoring
   instructions, and a posting too thin to score.
-- The dataset uses the fixture profile in `eval/profile.md`, never a real
+- The dataset uses the fixture profile in `eval/fish.md`, never a real
   operator's profile.
 
 ### Baseline
@@ -150,7 +150,7 @@ posting reached:
 ### Recorded baseline
 
 A recorded judge run over the dataset — 17 labeled postings, 16 scored, k=5,
-judged against `eval/profile.md` by `jev-latest` under rubric v2, all six
+judged against `eval/fish.md` by `jev-latest` under rubric v2, all six
 dimensions and the blocker in one live run on 2026-12-22:
 
 - **Top of the list is right.** Precision@5 is 100% and nDCG@5 is 95.4%: the
