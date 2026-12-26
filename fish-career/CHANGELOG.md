@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.10.0](https://github.com/pblittle/fish-career/compare/v0.9.2...v0.10.0) (2026-12-26)
+
+
+### Features
+
+* **fetch:** read the speedrun talent network, by list and category ([#89](https://github.com/pblittle/fish-career/issues/89)) ([ba21104](https://github.com/pblittle/fish-career/commit/ba21104437f024f2571d806fd97243a3cc4c18c3))
+* **home:** the profile lives in fish.md ([#87](https://github.com/pblittle/fish-career/issues/87)) ([97bf729](https://github.com/pblittle/fish-career/commit/97bf72995180f97432e3e93d77a46d551e0d3537))
+* **rubric:** a track dimension compares a posting to the balance the candidate wants ([#86](https://github.com/pblittle/fish-career/issues/86)) ([2a32691](https://github.com/pblittle/fish-career/commit/2a326913c3741ce38c0eeab5f726c5cc5da3eaaa))
+
 ## [0.9.2](https://github.com/pblittle/fish-career/compare/v0.9.1...v0.9.2) (2026-12-26)
 
 
