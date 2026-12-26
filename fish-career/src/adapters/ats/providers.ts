@@ -1,6 +1,7 @@
-// The four public ATS APIs, mapped to one flat posting shape. Board
-// verification lives in the application (probeCompany) so the adapters stay
-// pure translations of a provider's wire format.
+// The four public ATS APIs and the speedrun talent network's listing, mapped
+// to one flat posting shape. Board verification lives in the application
+// (probeCompany) so the adapters stay pure translations of a provider's wire
+// format.
 
 import type { Posting } from '../../domain/posting.js';
 import type { AtsProvider } from '../../ports/ats-provider.js';
@@ -13,7 +14,7 @@ const get = async (url: string): Promise<unknown> => {
   return res.json();
 };
 
-// The parse edge for all four boards: narrow the unknown JSON to the few
+// The parse edge for every board: narrow the unknown JSON to the few
 // fields a Posting is built from, tolerating absence with defaults rather
 // than crashing. A schema change upstream degrades one field to empty, not
 // the whole poll to a mystery failure.
@@ -176,7 +177,7 @@ const smartrecruiters: AtsProvider = {
     }
     // The location's remote and hybrid flags state the policy; neither set
     // is on-site. Every posting comes back, and fetch keeps the remote ones,
-    // the same as the other three boards. The list's ref is the API's JSON
+    // the same as the other boards. The list's ref is the API's JSON
     // for the posting, so it serves as the detail URL, and the link a person
     // opens is built from the company and the posting id.
     return items.map((i) => {
@@ -211,24 +212,26 @@ const smartrecruiters: AtsProvider = {
   },
 };
 
-// Lever states the policy in workplaceType. The location is free text that
-// often omits it ("United States" on a remote posting) or contradicts it
-// ("Canada - Remote" on a hybrid one), so it decides only when the policy is
-// absent or unspecified.
-const LEVER_WORKPLACE: ReadonlyMap<string, string> = new Map([
+// A stated workplace policy, lower-cased, to the three names fish writes.
+// Lever spells on-site two ways, and so does speedrun ("OnSite", "Onsite").
+const STATED_WORKPLACE: ReadonlyMap<string, string> = new Map([
   ['remote', 'Remote'],
   ['hybrid', 'Hybrid'],
   ['onsite', 'On-site'],
   ['on-site', 'On-site'],
 ]);
 
+// Lever states the policy in workplaceType. The location is free text that
+// often omits it ("United States" on a remote posting) or contradicts it
+// ("Canada - Remote" on a hybrid one), so it decides only when the policy is
+// absent or unspecified.
 const lever: AtsProvider = {
   id: 'lever',
   async list(slug: string): Promise<Posting[]> {
     const b = await get(`https://api.lever.co/v0/postings/${slug}?mode=json`);
     return arr(b).map((j) => {
       const location = str(rec(j.categories).location);
-      const stated = LEVER_WORKPLACE.get(str(j.workplaceType).toLowerCase()) ?? '';
+      const stated = STATED_WORKPLACE.get(str(j.workplaceType).toLowerCase()) ?? '';
       const remote = stated ? stated === 'Remote' : REMOTE_LOCATION.test(location);
       const createdAt = typeof j.createdAt === 'number' ? j.createdAt : 0;
       const text = htmlToText(str(j.description));
@@ -247,11 +250,127 @@ const lever: AtsProvider = {
   },
 };
 
+// The a16z speedrun talent network lists the open roles at its companies:
+// one board, many employers, so each posting names its own. The slug is how
+// much of the board to read, in the listing's own filters: a scope, then
+// optionally its job categories, as in "portfolio/engineering". What was
+// observed on 2026-12-22 is recorded in fixtures/ats/speedrun-jobs.json.
+const SPEEDRUN_API = 'https://speedrun-talent-network.com/api/v1';
+const SPEEDRUN_SLUG = /^(speedrun|portfolio|everywhere)(?:\/([a-z_]+(?:,[a-z_]+)*))?$/;
+
+// The listing stops at page 200 and says there is no more, whatever is left:
+// on 2026-12-26 the 340 pages of remote roles in everywhere ended there.
+export const SPEEDRUN_MAX_PAGES = 200;
+
+// The network's robots.txt disallows /jobs/*-ad00000 and calls those pages
+// decoys for scrapers. A robots pattern matches from the start of the path,
+// so this does too. None was in the listing on 2026-12-22; one that turns up
+// is not a role.
+const SPEEDRUN_DECOY = /\/jobs\/.*-ad00000/;
+
+// The network asks integrations to name themselves with ?source= on every
+// call. The name is the package's, the same for every install, so it says
+// nothing about who runs it.
+const SPEEDRUN_CLIENT = 'fish-career';
+
+// A listing request that names its client gets utm_source and utm_medium
+// stamped on every role URL (observed 2026-12-26). The posting keeps the
+// plain URL, which is the one recall matches.
+const withoutTracking = (raw: string): string => {
+  if (!URL.canParse(raw)) return raw;
+  const url = new URL(raw);
+  url.searchParams.delete('utm_source');
+  url.searchParams.delete('utm_medium');
+  return url.toString();
+};
+
+const speedrun: AtsProvider = {
+  id: 'speedrun',
+  async list(slug: string): Promise<Posting[]> {
+    // The listing answers a scope it does not know with its default, so the
+    // scope is checked before the request and again on every page.
+    const [, scope, categories] = SPEEDRUN_SLUG.exec(slug.toLowerCase()) ?? [];
+    if (!scope) {
+      throw new Error(
+        `speedrun has no list ${slug}; use speedrun, portfolio, or everywhere, and a category to narrow it, as in portfolio/engineering`,
+      );
+    }
+    // fish keeps remote roles only, and the wider scopes are too long to read
+    // whole: remote alone made portfolio 45 pages instead of 370.
+    const remote = scope === 'speedrun' ? '' : '&remote=1';
+    const category = categories ? `&fn=${categories}` : '';
+    const listing = `${SPEEDRUN_API}/jobs?scope=${scope}${remote}${category}&source=${SPEEDRUN_CLIENT}`;
+    const jobs: Record<string, unknown>[] = [];
+    let url = listing;
+    for (let pages = 0; url; pages += 1) {
+      if (pages === SPEEDRUN_MAX_PAGES) {
+        throw new Error(`speedrun listing did not end after ${SPEEDRUN_MAX_PAGES} pages`);
+      }
+      const page = rec(await get(url));
+      if (page.scope !== scope) {
+        throw new Error(`speedrun answered for scope ${str(page.scope) || 'unstated'}`);
+      }
+      if (Number(page.total_pages) > SPEEDRUN_MAX_PAGES) {
+        throw new Error(
+          `speedrun lists ${page.total_pages} pages in ${slug} and serves ${SPEEDRUN_MAX_PAGES}; name a category, as in ${scope}/engineering`,
+        );
+      }
+      // A category the listing does not know reads as an empty list.
+      const listed = arr(rec(page.facets).fn).map((f) => str(f.v));
+      const missing = categories?.split(',').find((c) => !listed.includes(c));
+      if (missing) {
+        throw new Error(
+          `speedrun lists no ${missing} roles in ${scope}; it lists ${listed.join(', ')}`,
+        );
+      }
+      jobs.push(...arr(page.jobs));
+      const more = page.has_more === true;
+      const cursor = str(page.next_cursor);
+      // Half a listing would read as every missing role having closed.
+      if (more && !cursor) throw new Error('speedrun promised another page and sent no cursor');
+      url = more ? `${listing}&cursor=${encodeURIComponent(cursor)}` : '';
+    }
+    return jobs
+      .filter((j) => !SPEEDRUN_DECOY.test(str(j.url)))
+      .map((j) => {
+        const id = str(j.id);
+        const stated = STATED_WORKPLACE.get(str(j.workplace_type).toLowerCase()) ?? '';
+        const pay = formatComp({ min: j.comp_min, max: j.comp_max, currency: j.comp_currency });
+        const period = str(j.comp_period);
+        return {
+          // The lists overlap, so the key leaves the scope and category
+          // out: a role is one posting whichever list it was read from.
+          key: `speedrun:speedrun:${id}`,
+          company: str(j.company),
+          title: str(j.title),
+          category: str(j.function),
+          location: str(j.location),
+          workplace: stated,
+          remote: stated ? stated === 'Remote' : j.remote === true,
+          // Some roles pay by the hour or the month, so a stated period
+          // stays with the figures.
+          comp: pay && period ? `${pay} per ${period}` : pay,
+          url: withoutTracking(str(j.url)),
+          date: str(j.published_at),
+          // The listing carries no description; it arrives from detail()
+          // after admission, so only a role fish will keep costs a request.
+          text: '',
+          detailUrl: `${SPEEDRUN_API}/jobs/${id}?source=${SPEEDRUN_CLIENT}`,
+        };
+      });
+  },
+  async detail(p: Posting): Promise<string> {
+    if (!p.detailUrl) return '';
+    return str(rec(rec(await get(p.detailUrl)).job).description_text);
+  },
+};
+
 export const PROVIDERS: Readonly<Record<string, AtsProvider>> = {
   ashby,
   greenhouse,
   smartrecruiters,
   lever,
+  speedrun,
 } as const;
 
 export type ProviderId = keyof typeof PROVIDERS;

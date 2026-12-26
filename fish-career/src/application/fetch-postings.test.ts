@@ -170,6 +170,56 @@ describe('fetchPostings drop accounting', () => {
   });
 });
 
+describe('fetchPostings when a detail read fails', () => {
+  it('loses that posting for this poll, not the poll, and asks again on the next', async () => {
+    const h = harness();
+    let down = true;
+    h.deps.providers = {
+      fixture: memoryProvider('fixture', { acme: h.acme }, async () => {
+        if (down) throw new Error('429 from the detail endpoint');
+        return 'y'.repeat(200);
+      }),
+    };
+    const first = await fetchPostings(h.deps)({ companies: ['Acme'] });
+    expect(first.arrivals.map((a) => a.postingId)).toEqual(['acme-1']);
+    expect(first.failures).toEqual([
+      'Acme: Role fixture:acme:2: 429 from the detail endpoint',
+      'Acme: Role fixture:acme:5: 429 from the detail endpoint',
+    ]);
+    const seen = (await h.seen.read()).seen;
+    expect(seen['fixture:acme:1']).toBeDefined();
+    expect(seen['fixture:acme:2']).toBeUndefined();
+    expect(seen['fixture:acme:5']).toBeUndefined();
+
+    down = false;
+    const second = await fetchPostings(h.deps)({ companies: ['Acme'] });
+    expect(second.failures).toEqual([]);
+    expect(second.arrivals.map((a) => a.postingId).sort()).toEqual(['acme-2', 'acme-5']);
+  });
+});
+
+describe('fetchPostings from a board that lists many employers', () => {
+  it('files a posting under the employer it names, and counts the board once', async () => {
+    const h = harness();
+    h.acme.push(posting('fixture:acme:7', { company: 'Neon' }));
+    const outcome = await fetchPostings(h.deps)({ companies: ['Acme'] });
+    expect(outcome.arrivals.map((a) => [a.company, a.postingId]).sort()).toEqual([
+      ['Acme', 'acme-1'],
+      ['Acme', 'acme-5'],
+      ['Neon', 'neon-7'],
+    ]);
+    expect((await h.deps.postings.get('neon-7'))?.company).toBe('Neon');
+    expect(outcome.perCompany.map((c) => [c.name, c.written])).toEqual([['Acme', 3]]);
+  });
+
+  it('files a posting whose employer came back empty under the board', async () => {
+    const h = harness();
+    h.acme.push(posting('fixture:acme:7', { company: '' }));
+    const outcome = await fetchPostings(h.deps)({ companies: ['Acme'] });
+    expect(outcome.arrivals.map((a) => a.postingId)).toContain('acme-7');
+  });
+});
+
 describe('fetchPostings with an explicit window', () => {
   // The first poll's 14-day window drops acme:3, which went up 30 days before
   // NOW, and acme:2 stays too thin to score after its detail fetch.

@@ -64,6 +64,7 @@ export const filePostingRepository = (dir: string): PostingRepository => ({
       `COMPANY: ${company}`,
       `LOCATION: ${posting.location}${posting.workplace ? ` (${posting.workplace})` : ''}`,
       `COMPENSATION: ${posting.comp || 'not stated'}`,
+      ...(posting.category ? [`CATEGORY: ${posting.category}`] : []),
       `URL: ${posting.url}`,
       `PUBLISHED: ${posting.date}`,
     ].join('\n');

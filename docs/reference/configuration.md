@@ -54,6 +54,7 @@ TITLE: <title>
 COMPANY: <company>
 LOCATION: <location>
 COMPENSATION: <the provider's structured range, the first range the body states, or "not stated">
+CATEGORY: <the kind of work, only from a board that sorts its postings by one>
 URL: <the page a person opens>
 PUBLISHED: <first publication time>
 
@@ -63,8 +64,8 @@ PUBLISHED: <first publication time>
 ### State
 
 - **`seen.json`** keys a posting by the board's own key:
-  `ashby:<slug>:<id>`, `gh:<slug>:<id>`, `lever:<slug>:<id>`, or
-  `sr:<slug>:<id>`. A
+  `ashby:<slug>:<id>`, `gh:<slug>:<id>`, `lever:<slug>:<id>`,
+  `sr:<slug>:<id>`, or `speedrun:speedrun:<id>`. A
   written posting records `title`, `date`, `file`, and `observedAt` (first
   observation). One a poll saw and did not write records `observed: true`
   and `dropped`, either `thin-text` or `out-of-window`.

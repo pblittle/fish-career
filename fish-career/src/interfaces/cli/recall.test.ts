@@ -58,7 +58,7 @@ describe('renderRecall', () => {
       'not fetched   Vida: Designer is listed and remote; run fish fetch',
       'off target    Vida: Product Designer II matches "designer" in skip-titles.txt',
       'not remote    Vida: Manager is listed as Hybrid',
-      `not listed    Vida's board does not list it now: ${url}`,
+      `not listed    not in the list fish reads for Vida now: ${url}`,
       `unreadable    Gone's board could not be read (no board gone on lever): ${url}`,
       `not watched   ashby/deepgram; add it with fish watchlist add ${url}`,
       `not watched   no greenhouse board is on the watchlist: ${url}`,

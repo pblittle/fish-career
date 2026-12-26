@@ -19,7 +19,7 @@ that matches the tool's output schema. Annotations are `readOnlyHint`,
 
 | Tool | Does | Annotations (RO, D, I, OW) |
 |---|---|---|
-| `watchlist_probe` | Reads a slug's board on all four providers; writes nothing | yes, no, yes, yes |
+| `watchlist_probe` | Reads a slug's board on every provider; writes nothing | yes, no, yes, yes |
 | `watchlist_add` | Writes one board to the watchlist | no, no, yes, no |
 | `watchlist_remove` | Removes a company by name | no, yes, yes, no |
 | `fetch_postings` | Polls every watched board, writes unseen remote postings | no, no, yes, yes |
@@ -45,9 +45,9 @@ companies, so read the titles before `watchlist_add`.
 
 | Input | Type | Notes |
 |---|---|---|
-| `url` | string, optional | A posting or board URL on Ashby, Greenhouse, Lever, or SmartRecruiters, read offline |
-| `provider` | `ashby`, `greenhouse`, `lever`, or `smartrecruiters`, optional | With `slug`, in place of `url` |
-| `slug` | string, optional | With `provider` |
+| `url` | string, optional | A posting or board URL on Ashby, Greenhouse, Lever, SmartRecruiters, or the speedrun talent network, read offline |
+| `provider` | `ashby`, `greenhouse`, `lever`, `smartrecruiters`, or `speedrun`, optional | With `slug`, in place of `url` |
+| `slug` | string, optional | With `provider`; on `speedrun`, [the list to read](./cli.md#fish-watchlist) |
 | `name` | string, optional | Display name; defaults to the slug |
 
 Pass `url`, or `provider` and `slug`; both or neither is `INVALID_COMPANY`. A
@@ -71,7 +71,8 @@ explicit windows that reconsider postings dropped for their date are CLI-only
 (`fish fetch --company`, `--days`, `--all`; see the [CLI](./cli.md#fish-fetch)).
 
 Output: `arrivals[]` (`company`, `title`, `comp`, `postingId`), `failures[]`
-(boards that could not be read, with the reason), `perCompany[]` (`name`,
+(boards that could not be read, and postings whose detail could not, with the
+reason), `perCompany[]` (`name`,
 `total`, `remote`, `written`, `drops: { notRemote, offTarget, thinText,
 outOfWindow }`), `firstRun`. Errors: `EMPTY_WATCHLIST`.
 

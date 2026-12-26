@@ -28,7 +28,7 @@ export const RECALL_STAGES = [
   'board-url', // names a board, not a posting
   'not-watched', // the board is not on the watchlist
   'unreadable', // the watched board could not be read just now
-  'not-listed', // the watched board does not list it now
+  'not-listed', // not in the list fish reads for the board now
   'not-remote', // listed, but not remote by the provider's own fields
   'off-target', // listed and remote, but its title is on the skip list
   'not-fetched', // listed and remote, but no poll has seen it yet

@@ -1,7 +1,7 @@
 {
   "source": {
     "recordedAt": "2026-10-03",
-    "note": "Real posting and board URLs from the 2026-10-03 research runs and HiringCafe coverage check, at least one per shape. careers.smartrecruiters.com and the bare Ashby board were checked live the same day. The parse is structural, so a posting that closes later keeps its case."
+    "note": "Real posting and board URLs from the 2026-10-03 research runs and HiringCafe coverage check, at least one per shape. careers.smartrecruiters.com and the bare Ashby board were checked live the same day. The speedrun talent network URLs were recorded from its listing on 2026-12-22. The parse is structural, so a posting that closes later keeps its case."
   },
   "cases": [
     {
@@ -448,6 +448,56 @@
       "shape": "Employer's own careers site",
       "url": "https://www.dfns.co/careers/head-of-delivery-new-york",
       "expect": { "kind": "unknown" }
+    },
+    {
+      "shape": "speedrun role, named by the first eight digits of its id",
+      "url": "https://speedrun-talent-network.com/jobs/forward-deployed-engineer-neon-244b2337",
+      "expect": {
+        "kind": "posting",
+        "provider": "speedrun",
+        "slug": "portfolio",
+        "jobId": "244b2337"
+      }
+    },
+    {
+      "shape": "speedrun role API",
+      "url": "https://speedrun-talent-network.com/api/v1/jobs/244b2337-7b43-4be7-9ef1-f7659ba7b0af",
+      "expect": {
+        "kind": "posting",
+        "provider": "speedrun",
+        "slug": "portfolio",
+        "jobId": "244b2337-7b43-4be7-9ef1-f7659ba7b0af"
+      }
+    },
+    {
+      "shape": "speedrun listing API",
+      "url": "https://speedrun-talent-network.com/api/v1/jobs?scope=speedrun",
+      "expect": { "kind": "board", "provider": "speedrun", "slug": "speedrun" }
+    },
+    {
+      "shape": "speedrun listing API, everywhere scope",
+      "url": "https://speedrun-talent-network.com/api/v1/jobs?scope=everywhere&remote=1",
+      "expect": { "kind": "board", "provider": "speedrun", "slug": "everywhere" }
+    },
+    {
+      "shape": "speedrun listing page, filtered by category",
+      "url": "https://speedrun-talent-network.com/jobs?fn=engineering&wp=remote&page=1",
+      "expect": { "kind": "board", "provider": "speedrun", "slug": "portfolio/engineering" }
+    },
+    {
+      "shape": "speedrun listing API with a scope it does not know, which it answers with portfolio",
+      "url": "https://speedrun-talent-network.com/api/v1/jobs?scope=not-a-scope",
+      "expect": { "kind": "board", "provider": "speedrun", "slug": "portfolio" }
+    },
+    {
+      "shape": "speedrun company page, which is on the network's one board",
+      "url": "https://speedrun-talent-network.com/companies/neon",
+      "expect": { "kind": "board", "provider": "speedrun", "slug": "portfolio" }
+    },
+    {
+      "shape": "speedrun home page",
+      "url": "https://speedrun-talent-network.com/",
+      "expect": { "kind": "board", "provider": "speedrun", "slug": "portfolio" }
     }
   ]
 }

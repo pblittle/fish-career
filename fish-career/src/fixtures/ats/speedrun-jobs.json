@@ -1,0 +1,85 @@
+{
+  "source": {
+    "url": "https://speedrun-talent-network.com/api/v1/jobs?scope=speedrun",
+    "fetchedAt": "2026-12-22",
+    "note": "Five real roles from the a16z speedrun talent network's public listing, trimmed to the fields the speedrun adapter reads: a remote role with posted pay, a hybrid role, an on-site role paid by the hour, a role whose workplace is spelled Onsite, and a role that states no workplace and carries a date-only published_at. total is cut from 241 to the five kept, and has_more and next_cursor are set so the adapter reads one page. Observed over the full listing the same day: 241 roles at 48 companies, 50 of them remote, and every role flagged remote stated the Remote workplace; none of the 28 roles with no workplace was flagged remote; each role's page URL ended in the first eight digits of its id, and the 241 endings were distinct; and a request for scope=not-a-scope came back labelled scope portfolio with a total of 18,662."
+  },
+  "body": {
+    "jobs": [
+      {
+        "id": "244b2337-7b43-4be7-9ef1-f7659ba7b0af",
+        "title": "Forward Deployed Engineer",
+        "company": "Neon",
+        "url": "https://speedrun-talent-network.com/jobs/forward-deployed-engineer-neon-244b2337",
+        "location": "Asia | South Korea",
+        "workplace_type": "Remote",
+        "remote": true,
+        "comp_min": 80000,
+        "comp_max": 125000,
+        "comp_currency": "USD",
+        "comp_period": null,
+        "published_at": "2026-07-29T16:09:27.158+00:00"
+      },
+      {
+        "id": "bd290f3e-03c9-4419-a569-53a17b1e75ac",
+        "title": "Dex - Founding Account Executive",
+        "company": "Dex",
+        "url": "https://speedrun-talent-network.com/jobs/dex-founding-account-executive-dex-bd290f3e",
+        "location": "London",
+        "workplace_type": "Hybrid",
+        "remote": false,
+        "comp_min": null,
+        "comp_max": null,
+        "comp_currency": null,
+        "comp_period": null,
+        "published_at": "2026-12-21T17:13:56.981+00:00"
+      },
+      {
+        "id": "faa45208-ce5a-47a2-bde0-a26322fdce99",
+        "title": "Social Media Creative (Contract)",
+        "company": "FLORA",
+        "url": "https://speedrun-talent-network.com/jobs/social-media-creative-contract-flora-faa45208",
+        "location": "New York City",
+        "workplace_type": "OnSite",
+        "remote": false,
+        "comp_min": 50,
+        "comp_max": 125,
+        "comp_currency": "USD",
+        "comp_period": "hour",
+        "published_at": "2026-09-14T03:54:41.197+00:00"
+      },
+      {
+        "id": "2201c1ba-997f-4939-b546-97eb2143c346",
+        "title": "Technical Staff (Backend)",
+        "company": "Darwin",
+        "url": "https://speedrun-talent-network.com/jobs/technical-staff-backend-darwin-2201c1ba",
+        "location": "San Francisco",
+        "workplace_type": "Onsite",
+        "remote": false,
+        "comp_min": 150000,
+        "comp_max": 500000,
+        "comp_currency": "USD",
+        "comp_period": null,
+        "published_at": "2026-12-13T16:35:21.745+00:00"
+      },
+      {
+        "id": "7361732d-41ce-bdfd-33a0-2305b8d903a5",
+        "title": "Electrical Engineer - Cooling Production",
+        "company": "Runware (Picfinder)",
+        "url": "https://speedrun-talent-network.com/jobs/electrical-engineer-cooling-production-runware-7361732d",
+        "location": "Bucharest, Bucharest, Romania",
+        "workplace_type": null,
+        "remote": false,
+        "comp_min": null,
+        "comp_max": null,
+        "comp_currency": null,
+        "comp_period": null,
+        "published_at": "2026-12-17"
+      }
+    ],
+    "total": 5,
+    "has_more": false,
+    "next_cursor": null,
+    "scope": "speedrun"
+  }
+}

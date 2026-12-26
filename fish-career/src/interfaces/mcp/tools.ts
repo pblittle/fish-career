@@ -27,15 +27,15 @@ import {
   watchlistRemoveOutput,
 } from './schemas.js';
 
-const providerEnum = z.enum(['ashby', 'greenhouse', 'lever', 'smartrecruiters']);
+const providerEnum = z.enum(['ashby', 'greenhouse', 'lever', 'smartrecruiters', 'speedrun']);
 
 export const registerTools = (server: McpServer, app: CareerApplication): void => {
   server.registerTool(
     'watchlist_probe',
     {
-      title: 'Probe the public ATS boards for a company',
+      title: 'Probe the public boards for a company',
       description:
-        'Checks all four public ATS APIs for a board slug and returns live posting counts plus sample titles. Read-only: nothing is written. Read a title or two before calling watchlist_add, because slugs collide (a "gamma" board might not be the company you mean).',
+        'Checks every provider fish reads for a board slug and returns live posting counts plus sample titles. Read-only: nothing is written. Read a title or two before calling watchlist_add, because slugs collide (a "gamma" board might not be the company you mean).',
       inputSchema: z.object({
         slug: z.string().describe('The board token to look for on each provider'),
       }),
@@ -73,15 +73,20 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     {
       title: 'Add a company to the watchlist',
       description:
-        "Writes a company's board to the watchlist. Pass either url, a posting or board URL on Ashby, Greenhouse, Lever, or SmartRecruiters (the provider and slug are read from it, offline), or provider and slug from watchlist_probe; a slug from a guess needs the probe's titles to confirm the board is the company you mean. name defaults to the slug. Adding a name or a board already on the watchlist is a no-op that returns the existing entry. A URL on another system or a job search site fails with INVALID_COMPANY and says why.",
+        "Writes a company's board to the watchlist. Pass either url, a posting or board URL on Ashby, Greenhouse, Lever, SmartRecruiters, or the speedrun talent network (the provider and slug are read from it, offline), or provider and slug from watchlist_probe; a slug from a guess needs the probe's titles to confirm the board is the company you mean. name defaults to the slug. Adding a name or a board already on the watchlist is a no-op that returns the existing entry. A URL on another system or a job search site fails with INVALID_COMPANY and says why.",
       inputSchema: z.object({
         url: z
           .string()
           .optional()
           .describe('A posting or board URL; use instead of provider and slug'),
         name: z.string().optional().describe('Company display name; defaults to the slug'),
-        provider: providerEnum.optional().describe('ATS provider, from the probe result'),
-        slug: z.string().optional().describe('The board token on that provider'),
+        provider: providerEnum.optional().describe('Provider, from the probe result'),
+        slug: z
+          .string()
+          .optional()
+          .describe(
+            'The board token on that provider; on speedrun, the list to read: speedrun, portfolio, or everywhere, and optionally a job category, as in portfolio/engineering',
+          ),
       }),
       outputSchema: watchlistAddOutput,
       annotations: {
@@ -151,7 +156,7 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     {
       title: 'Poll watchlist boards for new remote postings',
       description:
-        "Polls every watchlist company's public ATS board, keeps remote postings only, skips any whose title matches a phrase in the operator's skip-titles.txt, writes the ones never seen before into the postings cache, and returns the diff. Every remote posting it does not skip is marked seen, written or not, so later polls deliver arrivals only. First-ever poll writes only postings newer than 14 days; a company filter or a wider window, which also reconsiders postings dropped for their date, is the CLI's `fish fetch --company X --days N`. Compensation is the board's structured range where it has one, otherwise the first salary range the posting text states, otherwise \"not stated\".",
+        "Polls every watchlist board, keeps remote postings only, skips any whose title matches a phrase in the operator's skip-titles.txt, writes the ones never seen before into the postings cache, and returns the diff. Every remote posting it does not skip is marked seen, written or not, so later polls deliver arrivals only. First-ever poll writes only postings newer than 14 days; a company filter or a wider window, which also reconsiders postings dropped for their date, is the CLI's `fish fetch --company X --days N`. Compensation is the board's structured range where it has one, otherwise the first salary range the posting text states, otherwise \"not stated\".",
       inputSchema: z.object({}),
       outputSchema: fetchPostingsOutput,
       annotations: {
@@ -174,7 +179,7 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
             ...lines,
             `Dropped before writing: ${drops.notRemote} not remote, ${drops.offTarget} off target, ${drops.thinText} too thin to score, ${drops.outOfWindow} out of window.`,
             ...(outcome.failures.length > 0
-              ? ['', `Boards that failed: ${outcome.failures.join('; ')}`]
+              ? ['', `Could not read: ${outcome.failures.join('; ')}`]
               : []),
             ...(outcome.firstRun
               ? ['', 'First poll: only postings newer than 14 days were written.']

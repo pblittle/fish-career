@@ -1,0 +1,17 @@
+{
+  "source": {
+    "url": "https://speedrun-talent-network.com/api/v1/jobs/244b2337-7b43-4be7-9ef1-f7659ba7b0af",
+    "fetchedAt": "2026-12-22",
+    "note": "The detail response for the first role in speedrun-jobs.json, trimmed to the fields the speedrun adapter reads. description_text ran to 4794 characters as recorded and is replaced by a stand-in: the network's developer page asks clients to link to a listing rather than re-host it."
+  },
+  "body": {
+    "job": {
+      "id": "244b2337-7b43-4be7-9ef1-f7659ba7b0af",
+      "status": "open",
+      "url": "https://speedrun-talent-network.com/jobs/forward-deployed-engineer-neon-244b2337",
+      "title": "Forward Deployed Engineer",
+      "company": "Neon",
+      "description_text": "Stand-in for the role's description. The network asks clients to link to a listing rather than re-host it, so the recorded text is left out of this file."
+    }
+  }
+}
