@@ -12,7 +12,7 @@ re-record anything.
   location, a missing-compensation posting, a duplicate regional listing, an
   adversarial posting with embedded scoring instructions, and a posting too
   thin to score.
-- `profile.md`: the fixture profile the baseline run was judged against.
+- `fish.md`: the fixture profile the baseline run was judged against.
   Never a real operator's profile.
 - `base-run.json`: one recorded judge run over the postings: the raw typed
   answers, latency, and token usage per posting, with the model, rubric

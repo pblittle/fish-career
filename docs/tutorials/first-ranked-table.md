@@ -40,11 +40,11 @@ fish quality
 ```text
 ranking quality against 17 labeled postings (16 scored, k=5)
 
-pairwise accuracy  92.3%  ###############.
-kendall tau        73.7%  ##############..
-spearman rho       85.8%  ###############.
+pairwise accuracy  89.0%  ##############..
+kendall tau        67.9%  #############...
+spearman rho       84.1%  ###############.
 precision@5       100.0%  ################
-ndcg@5            98.4%  ################
+ndcg@5            95.4%  ###############.
 blockers below clean rows: yes
 ```
 
@@ -62,7 +62,7 @@ turn on the stand-in judge:
 export FISH_HOME="$HOME/fish-tutorial"
 mkdir -p "$FISH_HOME"
 echo "FISH_JUDGE=fake" > "$FISH_HOME/.env"
-fish profile set fish-career/eval/profile.md
+fish profile set fish-career/eval/fish.md
 fish profile get
 ```
 
@@ -123,13 +123,13 @@ fish triage
 ```
 
 ```text
-rank  posting                                        match  skills  level  loc    comp   domain  blocker
-  1  LangChain: <title>                              <n>%   <n>%   <n>%   <n>%   <n>%   <n>%   0.05
+rank  posting                                        match  skills  level  loc    comp   domain  track  blocker
+  1  LangChain: <title>                              <n>%   <n>%   <n>%   <n>%   <n>%   <n>%   <n>%   0.05
 ...
 Run <run id>.
 ```
 
-Each row is five scored dimensions, their weighted composite (`match`), and
+Each row is six scored dimensions, their weighted composite (`match`), and
 a separate hard-blocker check. The stand-in judge answers with keyword rules,
 so this table shows the pipeline working, not a real opinion of the
 postings. A `?` after a cell marks a dimension the judge answered with low

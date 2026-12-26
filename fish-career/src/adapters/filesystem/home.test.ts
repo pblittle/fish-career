@@ -24,6 +24,11 @@ describe('the fish home and git', () => {
     expect(top.size).toBeGreaterThan(5);
     expect([...top].filter((name) => !ignored.has(`/${name}`) && !ignored.has(name))).toEqual([]);
   });
+
+  it('keeps the profile in fish.md, and still ignores its former name', () => {
+    expect(relative(`${sep}home`, homePaths(`${sep}home`).profile)).toBe('fish.md');
+    expect(ignored.has('/profile.md')).toBe(true);
+  });
 });
 
 describe('isUsableApiKey', () => {

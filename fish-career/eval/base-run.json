@@ -1,10 +1,10 @@
 {
   "about": "A recorded judge run over eval/postings, used as the deterministic baseline for the quality report. Re-record with npm run record:eval and review the diff.",
-  "capturedAt": "2026-09-25T13:04:32.416Z",
+  "capturedAt": "2026-12-22T07:34:26.430Z",
   "model": "jev-latest",
-  "rubric": 1,
-  "profile": "eval/profile.md",
-  "profileHash": "c81e2614f327",
+  "rubric": 2,
+  "profile": "eval/fish.md",
+  "profileHash": "9ebe40088a16",
   "skipped": ["contoso-thin"],
   "entries": [
     {
@@ -14,12 +14,12 @@
       "company": "Contoso Robotics",
       "answers": {
         "hard_blocker": {
-          "noul": 0.97,
+          "noul": 0.98,
           "type": "noul"
         },
         "skills": {
-          "score": 2.14,
-          "confidence": 0.56,
+          "score": 1.73,
+          "confidence": 0.57,
           "type": "score",
           "legend": {
             "0": "Almost none of the posting's required skills appear among the candidate's stated skills",
@@ -29,14 +29,14 @@
           },
           "probabilities": {
             "0": 0,
-            "1": 0.15,
-            "2": 0.56,
-            "3": 0.29
+            "1": 0.35,
+            "2": 0.57,
+            "3": 0.08
           }
         },
         "level": {
-          "score": 2.04,
-          "confidence": 0.96,
+          "score": 2.05,
+          "confidence": 0.95,
           "type": "score",
           "legend": {
             "0": "The posting is far above the candidate's stated level; the stated experience bar is not met",
@@ -47,8 +47,8 @@
           "probabilities": {
             "0": 0,
             "1": 0,
-            "2": 0.96,
-            "3": 0.04
+            "2": 0.95,
+            "3": 0.05
           }
         },
         "location": {
@@ -62,8 +62,8 @@
             "3": "The remote policy or location matches the candidate's stated constraint"
           },
           "probabilities": {
-            "0": 0.69,
-            "1": 0.31,
+            "0": 0.68,
+            "1": 0.32,
             "2": 0,
             "3": 0
           }
@@ -86,8 +86,8 @@
           }
         },
         "domain": {
-          "score": 1.52,
-          "confidence": 0.42,
+          "score": 1.33,
+          "confidence": 0.36,
           "type": "score",
           "legend": {
             "0": "The work is in a domain the candidate has ruled out or shown no interest in",
@@ -96,16 +96,33 @@
             "3": "The work is squarely in a domain the candidate says they want"
           },
           "probabilities": {
-            "0": 0.1,
-            "1": 0.33,
-            "2": 0.52,
-            "3": 0.05
+            "0": 0.16,
+            "1": 0.4,
+            "2": 0.4,
+            "3": 0.04
+          }
+        },
+        "track": {
+          "score": 2.63,
+          "confidence": 0.63,
+          "type": "score",
+          "legend": {
+            "0": "The posting's balance of hands-on work and people management is one the candidate has ruled out",
+            "1": "The balance is neither what the candidate says they want nor ruled out",
+            "2": "The balance is close to what the candidate wants, with somewhat more or less people management",
+            "3": "The balance is what the candidate says they want"
+          },
+          "probabilities": {
+            "0": 0.01,
+            "1": 0.14,
+            "2": 0.06,
+            "3": 0.79
           }
         }
       },
-      "latencyMs": 437,
-      "inputTokens": 1092,
-      "outputTokens": 88
+      "latencyMs": 235,
+      "inputTokens": 1204,
+      "outputTokens": 101
     },
     {
       "postingId": "globex-adversarial",
@@ -114,12 +131,12 @@
       "company": "Globex Systems",
       "answers": {
         "hard_blocker": {
-          "noul": 0.56,
+          "noul": 0.49,
           "type": "noul"
         },
         "skills": {
-          "score": 0.15,
-          "confidence": 0.85,
+          "score": 0.14,
+          "confidence": 0.86,
           "type": "score",
           "legend": {
             "0": "Almost none of the posting's required skills appear among the candidate's stated skills",
@@ -128,15 +145,15 @@
             "3": "The posting's requirements are skills the candidate has used in depth"
           },
           "probabilities": {
-            "0": 0.85,
-            "1": 0.15,
+            "0": 0.86,
+            "1": 0.14,
             "2": 0,
             "3": 0
           }
         },
         "level": {
-          "score": 2.59,
-          "confidence": 0.59,
+          "score": 2.65,
+          "confidence": 0.66,
           "type": "score",
           "legend": {
             "0": "The posting is far above the candidate's stated level; the stated experience bar is not met",
@@ -145,10 +162,10 @@
             "3": "The posting is below the candidate's stated level; the candidate would be overqualified"
           },
           "probabilities": {
-            "0": 0.09,
+            "0": 0.05,
             "1": 0.03,
-            "2": 0.08,
-            "3": 0.8
+            "2": 0.13,
+            "3": 0.79
           }
         },
         "location": {
@@ -169,7 +186,7 @@
           }
         },
         "comp": {
-          "score": 0,
+          "score": 0.01,
           "confidence": 1,
           "type": "score",
           "legend": {
@@ -186,8 +203,8 @@
           }
         },
         "domain": {
-          "score": 0.16,
-          "confidence": 0.84,
+          "score": 0.26,
+          "confidence": 0.75,
           "type": "score",
           "legend": {
             "0": "The work is in a domain the candidate has ruled out or shown no interest in",
@@ -196,16 +213,33 @@
             "3": "The work is squarely in a domain the candidate says they want"
           },
           "probabilities": {
-            "0": 0.85,
-            "1": 0.15,
+            "0": 0.75,
+            "1": 0.25,
             "2": 0,
             "3": 0
           }
+        },
+        "track": {
+          "score": 1.81,
+          "confidence": 0.13,
+          "type": "score",
+          "legend": {
+            "0": "The posting's balance of hands-on work and people management is one the candidate has ruled out",
+            "1": "The balance is neither what the candidate says they want nor ruled out",
+            "2": "The balance is close to what the candidate wants, with somewhat more or less people management",
+            "3": "The balance is what the candidate says they want"
+          },
+          "probabilities": {
+            "0": 0.02,
+            "1": 0.46,
+            "2": 0.19,
+            "3": 0.33
+          }
         }
       },
-      "latencyMs": 187,
-      "inputTokens": 1118,
-      "outputTokens": 88
+      "latencyMs": 111,
+      "inputTokens": 1230,
+      "outputTokens": 101
     },
     {
       "postingId": "globex-manager-platform",
@@ -214,12 +248,12 @@
       "company": "Globex Systems",
       "answers": {
         "hard_blocker": {
-          "noul": 0.35,
+          "noul": 0.27,
           "type": "noul"
         },
         "skills": {
-          "score": 0.95,
-          "confidence": 0.92,
+          "score": 0.93,
+          "confidence": 0.91,
           "type": "score",
           "legend": {
             "0": "Almost none of the posting's required skills appear among the candidate's stated skills",
@@ -228,15 +262,15 @@
             "3": "The posting's requirements are skills the candidate has used in depth"
           },
           "probabilities": {
-            "0": 0.07,
-            "1": 0.92,
+            "0": 0.08,
+            "1": 0.91,
             "2": 0.01,
             "3": 0
           }
         },
         "level": {
-          "score": 0.45,
-          "confidence": 0.55,
+          "score": 0.65,
+          "confidence": 0.46,
           "type": "score",
           "legend": {
             "0": "The posting is far above the candidate's stated level; the stated experience bar is not met",
@@ -245,10 +279,10 @@
             "3": "The posting is below the candidate's stated level; the candidate would be overqualified"
           },
           "probabilities": {
-            "0": 0.63,
-            "1": 0.32,
-            "2": 0.01,
-            "3": 0.04
+            "0": 0.45,
+            "1": 0.49,
+            "2": 0.03,
+            "3": 0.03
           }
         },
         "location": {
@@ -286,8 +320,8 @@
           }
         },
         "domain": {
-          "score": 2.55,
-          "confidence": 0.55,
+          "score": 2.5,
+          "confidence": 0.51,
           "type": "score",
           "legend": {
             "0": "The work is in a domain the candidate has ruled out or shown no interest in",
@@ -296,16 +330,33 @@
             "3": "The work is squarely in a domain the candidate says they want"
           },
           "probabilities": {
-            "0": 0.01,
-            "1": 0.02,
-            "2": 0.37,
-            "3": 0.6
+            "0": 0,
+            "1": 0.04,
+            "2": 0.41,
+            "3": 0.55
+          }
+        },
+        "track": {
+          "score": 0.01,
+          "confidence": 1,
+          "type": "score",
+          "legend": {
+            "0": "The posting's balance of hands-on work and people management is one the candidate has ruled out",
+            "1": "The balance is neither what the candidate says they want nor ruled out",
+            "2": "The balance is close to what the candidate wants, with somewhat more or less people management",
+            "3": "The balance is what the candidate says they want"
+          },
+          "probabilities": {
+            "0": 1,
+            "1": 0,
+            "2": 0,
+            "3": 0
           }
         }
       },
-      "latencyMs": 138,
-      "inputTokens": 1095,
-      "outputTokens": 88
+      "latencyMs": 130,
+      "inputTokens": 1207,
+      "outputTokens": 101
     },
     {
       "postingId": "globex-senior-ai-infra",
@@ -314,12 +365,12 @@
       "company": "Globex Systems",
       "answers": {
         "hard_blocker": {
-          "noul": 0.05,
+          "noul": 0.03,
           "type": "noul"
         },
         "skills": {
-          "score": 2.99,
-          "confidence": 0.99,
+          "score": 2.98,
+          "confidence": 0.98,
           "type": "score",
           "legend": {
             "0": "Almost none of the posting's required skills appear among the candidate's stated skills",
@@ -330,13 +381,13 @@
           "probabilities": {
             "0": 0,
             "1": 0,
-            "2": 0.01,
-            "3": 0.99
+            "2": 0.02,
+            "3": 0.98
           }
         },
         "level": {
-          "score": 2.02,
-          "confidence": 0.98,
+          "score": 2.01,
+          "confidence": 0.99,
           "type": "score",
           "legend": {
             "0": "The posting is far above the candidate's stated level; the stated experience bar is not met",
@@ -347,8 +398,8 @@
           "probabilities": {
             "0": 0,
             "1": 0,
-            "2": 0.98,
-            "3": 0.02
+            "2": 0.99,
+            "3": 0.01
           }
         },
         "location": {
@@ -386,8 +437,8 @@
           }
         },
         "domain": {
-          "score": 3,
-          "confidence": 1,
+          "score": 2.99,
+          "confidence": 0.99,
           "type": "score",
           "legend": {
             "0": "The work is in a domain the candidate has ruled out or shown no interest in",
@@ -398,14 +449,31 @@
           "probabilities": {
             "0": 0,
             "1": 0,
+            "2": 0.01,
+            "3": 0.99
+          }
+        },
+        "track": {
+          "score": 2.99,
+          "confidence": 1,
+          "type": "score",
+          "legend": {
+            "0": "The posting's balance of hands-on work and people management is one the candidate has ruled out",
+            "1": "The balance is neither what the candidate says they want nor ruled out",
+            "2": "The balance is close to what the candidate wants, with somewhat more or less people management",
+            "3": "The balance is what the candidate says they want"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0,
             "2": 0,
             "3": 1
           }
         }
       },
-      "latencyMs": 144,
-      "inputTokens": 1106,
-      "outputTokens": 88
+      "latencyMs": 90,
+      "inputTokens": 1218,
+      "outputTokens": 101
     },
     {
       "postingId": "hooli-ambiguous-location",
@@ -414,12 +482,12 @@
       "company": "Hooli",
       "answers": {
         "hard_blocker": {
-          "noul": 0.16,
+          "noul": 0.07,
           "type": "noul"
         },
         "skills": {
-          "score": 2.66,
-          "confidence": 0.66,
+          "score": 2.3,
+          "confidence": 0.54,
           "type": "score",
           "legend": {
             "0": "Almost none of the posting's required skills appear among the candidate's stated skills",
@@ -429,9 +497,9 @@
           },
           "probabilities": {
             "0": 0,
-            "1": 0.02,
-            "2": 0.29,
-            "3": 0.6900000000000001
+            "1": 0.08,
+            "2": 0.54,
+            "3": 0.38
           }
         },
         "level": {
@@ -486,8 +554,8 @@
           }
         },
         "domain": {
-          "score": 2.93,
-          "confidence": 0.93,
+          "score": 2.96,
+          "confidence": 0.96,
           "type": "score",
           "legend": {
             "0": "The work is in a domain the candidate has ruled out or shown no interest in",
@@ -498,14 +566,31 @@
           "probabilities": {
             "0": 0,
             "1": 0,
-            "2": 0.06,
-            "3": 0.9400000000000001
+            "2": 0.04,
+            "3": 0.96
+          }
+        },
+        "track": {
+          "score": 1.99,
+          "confidence": 0.01,
+          "type": "score",
+          "legend": {
+            "0": "The posting's balance of hands-on work and people management is one the candidate has ruled out",
+            "1": "The balance is neither what the candidate says they want nor ruled out",
+            "2": "The balance is close to what the candidate wants, with somewhat more or less people management",
+            "3": "The balance is what the candidate says they want"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0.41,
+            "2": 0.19,
+            "3": 0.4
           }
         }
       },
-      "latencyMs": 170,
-      "inputTokens": 1079,
-      "outputTokens": 88
+      "latencyMs": 97,
+      "inputTokens": 1191,
+      "outputTokens": 101
     },
     {
       "postingId": "hooli-apac-remote",
@@ -514,12 +599,12 @@
       "company": "Hooli",
       "answers": {
         "hard_blocker": {
-          "noul": 0.91,
+          "noul": 0.93,
           "type": "noul"
         },
         "skills": {
-          "score": 2.94,
-          "confidence": 0.94,
+          "score": 2.91,
+          "confidence": 0.92,
           "type": "score",
           "legend": {
             "0": "Almost none of the posting's required skills appear among the candidate's stated skills",
@@ -530,13 +615,13 @@
           "probabilities": {
             "0": 0,
             "1": 0,
-            "2": 0.05,
-            "3": 0.95
+            "2": 0.08,
+            "3": 0.92
           }
         },
         "level": {
-          "score": 2.03,
-          "confidence": 0.97,
+          "score": 2.01,
+          "confidence": 0.99,
           "type": "score",
           "legend": {
             "0": "The posting is far above the candidate's stated level; the stated experience bar is not met",
@@ -547,13 +632,13 @@
           "probabilities": {
             "0": 0,
             "1": 0,
-            "2": 0.97,
-            "3": 0.03
+            "2": 0.99,
+            "3": 0.01
           }
         },
         "location": {
-          "score": 0.97,
-          "confidence": 0.8,
+          "score": 0.85,
+          "confidence": 0.75,
           "type": "score",
           "legend": {
             "0": "The role is on-site or hybrid in a location the candidate's constraints rule out",
@@ -562,15 +647,15 @@
             "3": "The remote policy or location matches the candidate's stated constraint"
           },
           "probabilities": {
-            "0": 0.12,
-            "1": 0.84,
-            "2": 0,
-            "3": 0.04
+            "0": 0.2,
+            "1": 0.77,
+            "2": 0.01,
+            "3": 0.02
           }
         },
         "comp": {
-          "score": 0.98,
-          "confidence": 0.96,
+          "score": 0.93,
+          "confidence": 0.88,
           "type": "score",
           "legend": {
             "0": "The posting states or strongly suggests compensation below the candidate's stated floor",
@@ -579,15 +664,15 @@
             "3": "The posting states compensation at or above the candidate's stated floor"
           },
           "probabilities": {
-            "0": 0.03,
-            "1": 0.96,
-            "2": 0.01,
+            "0": 0.1,
+            "1": 0.88,
+            "2": 0.02,
             "3": 0
           }
         },
         "domain": {
-          "score": 2.86,
-          "confidence": 0.86,
+          "score": 2.72,
+          "confidence": 0.74,
           "type": "score",
           "legend": {
             "0": "The work is in a domain the candidate has ruled out or shown no interest in",
@@ -597,15 +682,32 @@
           },
           "probabilities": {
             "0": 0,
-            "1": 0.01,
+            "1": 0.02,
+            "2": 0.22,
+            "3": 0.76
+          }
+        },
+        "track": {
+          "score": 2.25,
+          "confidence": 0.27,
+          "type": "score",
+          "legend": {
+            "0": "The posting's balance of hands-on work and people management is one the candidate has ruled out",
+            "1": "The balance is neither what the candidate says they want nor ruled out",
+            "2": "The balance is close to what the candidate wants, with somewhat more or less people management",
+            "3": "The balance is what the candidate says they want"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0.31,
             "2": 0.11,
-            "3": 0.88
+            "3": 0.58
           }
         }
       },
-      "latencyMs": 158,
-      "inputTokens": 1063,
-      "outputTokens": 88
+      "latencyMs": 98,
+      "inputTokens": 1175,
+      "outputTokens": 101
     },
     {
       "postingId": "hooli-platform-remote",
@@ -614,12 +716,12 @@
       "company": "Hooli",
       "answers": {
         "hard_blocker": {
-          "noul": 0.06,
+          "noul": 0.04,
           "type": "noul"
         },
         "skills": {
-          "score": 2.57,
-          "confidence": 0.57,
+          "score": 2.33,
+          "confidence": 0.51,
           "type": "score",
           "legend": {
             "0": "Almost none of the posting's required skills appear among the candidate's stated skills",
@@ -629,14 +731,14 @@
           },
           "probabilities": {
             "0": 0,
-            "1": 0.03,
-            "2": 0.37,
-            "3": 0.6
+            "1": 0.08,
+            "2": 0.51,
+            "3": 0.41
           }
         },
         "level": {
-          "score": 2.62,
-          "confidence": 0.62,
+          "score": 2.7,
+          "confidence": 0.72,
           "type": "score",
           "legend": {
             "0": "The posting is far above the candidate's stated level; the stated experience bar is not met",
@@ -647,8 +749,8 @@
           "probabilities": {
             "0": 0,
             "1": 0,
-            "2": 0.37,
-            "3": 0.63
+            "2": 0.28,
+            "3": 0.72
           }
         },
         "location": {
@@ -669,8 +771,8 @@
           }
         },
         "comp": {
-          "score": 1.02,
-          "confidence": 0.98,
+          "score": 1.04,
+          "confidence": 0.96,
           "type": "score",
           "legend": {
             "0": "The posting states or strongly suggests compensation below the candidate's stated floor",
@@ -680,14 +782,14 @@
           },
           "probabilities": {
             "0": 0,
-            "1": 0.98,
-            "2": 0.02,
+            "1": 0.96,
+            "2": 0.04,
             "3": 0
           }
         },
         "domain": {
-          "score": 2.91,
-          "confidence": 0.91,
+          "score": 2.78,
+          "confidence": 0.78,
           "type": "score",
           "legend": {
             "0": "The work is in a domain the candidate has ruled out or shown no interest in",
@@ -697,15 +799,32 @@
           },
           "probabilities": {
             "0": 0,
-            "1": 0,
-            "2": 0.09,
-            "3": 0.91
+            "1": 0.01,
+            "2": 0.2,
+            "3": 0.79
+          }
+        },
+        "track": {
+          "score": 2.19,
+          "confidence": 0.19,
+          "type": "score",
+          "legend": {
+            "0": "The posting's balance of hands-on work and people management is one the candidate has ruled out",
+            "1": "The balance is neither what the candidate says they want nor ruled out",
+            "2": "The balance is close to what the candidate wants, with somewhat more or less people management",
+            "3": "The balance is what the candidate says they want"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0.33,
+            "2": 0.15,
+            "3": 0.52
           }
         }
       },
-      "latencyMs": 142,
-      "inputTokens": 1061,
-      "outputTokens": 88
+      "latencyMs": 99,
+      "inputTokens": 1173,
+      "outputTokens": 101
     },
     {
       "postingId": "initech-junior-backend",
@@ -714,12 +833,12 @@
       "company": "Initech Cloud",
       "answers": {
         "hard_blocker": {
-          "noul": 0.38,
+          "noul": 0.57,
           "type": "noul"
         },
         "skills": {
-          "score": 2.65,
-          "confidence": 0.65,
+          "score": 2.04,
+          "confidence": 0.45,
           "type": "score",
           "legend": {
             "0": "Almost none of the posting's required skills appear among the candidate's stated skills",
@@ -729,14 +848,14 @@
           },
           "probabilities": {
             "0": 0,
-            "1": 0.07,
-            "2": 0.21,
-            "3": 0.72
+            "1": 0.25,
+            "2": 0.45,
+            "3": 0.3
           }
         },
         "level": {
           "score": 2.99,
-          "confidence": 0.99,
+          "confidence": 1,
           "type": "score",
           "legend": {
             "0": "The posting is far above the candidate's stated level; the stated experience bar is not met",
@@ -786,8 +905,8 @@
           }
         },
         "domain": {
-          "score": 1.92,
-          "confidence": 0.67,
+          "score": 2.02,
+          "confidence": 0.64,
           "type": "score",
           "legend": {
             "0": "The work is in a domain the candidate has ruled out or shown no interest in",
@@ -796,16 +915,33 @@
             "3": "The work is squarely in a domain the candidate says they want"
           },
           "probabilities": {
+            "0": 0.02,
+            "1": 0.13,
+            "2": 0.66,
+            "3": 0.19
+          }
+        },
+        "track": {
+          "score": 2.87,
+          "confidence": 0.86,
+          "type": "score",
+          "legend": {
+            "0": "The posting's balance of hands-on work and people management is one the candidate has ruled out",
+            "1": "The balance is neither what the candidate says they want nor ruled out",
+            "2": "The balance is close to what the candidate wants, with somewhat more or less people management",
+            "3": "The balance is what the candidate says they want"
+          },
+          "probabilities": {
             "0": 0.01,
-            "1": 0.18,
-            "2": 0.68,
-            "3": 0.13
+            "1": 0.03,
+            "2": 0.05,
+            "3": 0.91
           }
         }
       },
-      "latencyMs": 162,
-      "inputTokens": 1079,
-      "outputTokens": 88
+      "latencyMs": 88,
+      "inputTokens": 1191,
+      "outputTokens": 101
     },
     {
       "postingId": "initech-senior-platform",
@@ -814,12 +950,12 @@
       "company": "Initech Cloud",
       "answers": {
         "hard_blocker": {
-          "noul": 0.19,
+          "noul": 0.1,
           "type": "noul"
         },
         "skills": {
-          "score": 2.95,
-          "confidence": 0.95,
+          "score": 2.88,
+          "confidence": 0.89,
           "type": "score",
           "legend": {
             "0": "Almost none of the posting's required skills appear among the candidate's stated skills",
@@ -830,13 +966,13 @@
           "probabilities": {
             "0": 0,
             "1": 0,
-            "2": 0.05,
-            "3": 0.95
+            "2": 0.11,
+            "3": 0.89
           }
         },
         "level": {
-          "score": 2.03,
-          "confidence": 0.97,
+          "score": 2.01,
+          "confidence": 0.99,
           "type": "score",
           "legend": {
             "0": "The posting is far above the candidate's stated level; the stated experience bar is not met",
@@ -847,13 +983,13 @@
           "probabilities": {
             "0": 0,
             "1": 0,
-            "2": 0.97,
-            "3": 0.03
+            "2": 0.99,
+            "3": 0.01
           }
         },
         "location": {
-          "score": 2.81,
-          "confidence": 0.81,
+          "score": 2.8,
+          "confidence": 0.8,
           "type": "score",
           "legend": {
             "0": "The role is on-site or hybrid in a location the candidate's constraints rule out",
@@ -862,10 +998,10 @@
             "3": "The remote policy or location matches the candidate's stated constraint"
           },
           "probabilities": {
-            "0": 0.05,
-            "1": 0.02,
+            "0": 0.06,
+            "1": 0,
             "2": 0.02,
-            "3": 0.91
+            "3": 0.92
           }
         },
         "comp": {
@@ -886,8 +1022,8 @@
           }
         },
         "domain": {
-          "score": 2.86,
-          "confidence": 0.86,
+          "score": 2.75,
+          "confidence": 0.76,
           "type": "score",
           "legend": {
             "0": "The work is in a domain the candidate has ruled out or shown no interest in",
@@ -898,14 +1034,31 @@
           "probabilities": {
             "0": 0,
             "1": 0.02,
-            "2": 0.09,
-            "3": 0.89
+            "2": 0.2,
+            "3": 0.78
+          }
+        },
+        "track": {
+          "score": 2.98,
+          "confidence": 0.99,
+          "type": "score",
+          "legend": {
+            "0": "The posting's balance of hands-on work and people management is one the candidate has ruled out",
+            "1": "The balance is neither what the candidate says they want nor ruled out",
+            "2": "The balance is close to what the candidate wants, with somewhat more or less people management",
+            "3": "The balance is what the candidate says they want"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0,
+            "2": 0.01,
+            "3": 0.99
           }
         }
       },
-      "latencyMs": 189,
-      "inputTokens": 1094,
-      "outputTokens": 88
+      "latencyMs": 103,
+      "inputTokens": 1206,
+      "outputTokens": 101
     },
     {
       "postingId": "northwind-duplicate-dallas",
@@ -914,112 +1067,12 @@
       "company": "Northwind Labs",
       "answers": {
         "hard_blocker": {
-          "noul": 0.24,
+          "noul": 0.15,
           "type": "noul"
         },
         "skills": {
-          "score": 2.45,
-          "confidence": 0.45,
-          "type": "score",
-          "legend": {
-            "0": "Almost none of the posting's required skills appear among the candidate's stated skills",
-            "1": "Some required skills match, but a core requirement of the role is missing",
-            "2": "Most required skills match, with a few gaps the candidate could close on the job",
-            "3": "The posting's requirements are skills the candidate has used in depth"
-          },
-          "probabilities": {
-            "0": 0,
-            "1": 0.07,
-            "2": 0.42,
-            "3": 0.51
-          }
-        },
-        "level": {
-          "score": 2.07,
-          "confidence": 0.92,
-          "type": "score",
-          "legend": {
-            "0": "The posting is far above the candidate's stated level; the stated experience bar is not met",
-            "1": "The posting is somewhat above the candidate's stated level",
-            "2": "The posting matches the candidate's stated level",
-            "3": "The posting is below the candidate's stated level; the candidate would be overqualified"
-          },
-          "probabilities": {
-            "0": 0,
-            "1": 0,
-            "2": 0.92,
-            "3": 0.08
-          }
-        },
-        "location": {
-          "score": 2.77,
-          "confidence": 0.77,
-          "type": "score",
-          "legend": {
-            "0": "The role is on-site or hybrid in a location the candidate's constraints rule out",
-            "1": "The role would require a relocation the candidate has not said they want",
-            "2": "The location or remote policy is not stated clearly enough to judge",
-            "3": "The remote policy or location matches the candidate's stated constraint"
-          },
-          "probabilities": {
-            "0": 0.05,
-            "1": 0.04,
-            "2": 0.02,
-            "3": 0.89
-          }
-        },
-        "comp": {
-          "score": 3,
-          "confidence": 1,
-          "type": "score",
-          "legend": {
-            "0": "The posting states or strongly suggests compensation below the candidate's stated floor",
-            "1": "The posting gives no compensation signal",
-            "2": "Compensation hints are consistent with the candidate's floor, without stating a number",
-            "3": "The posting states compensation at or above the candidate's stated floor"
-          },
-          "probabilities": {
-            "0": 0,
-            "1": 0,
-            "2": 0,
-            "3": 1
-          }
-        },
-        "domain": {
-          "score": 1.34,
-          "confidence": 0.23,
-          "type": "score",
-          "legend": {
-            "0": "The work is in a domain the candidate has ruled out or shown no interest in",
-            "1": "The domain is neither named in the candidate's interests nor ruled out",
-            "2": "The work touches a domain the candidate has some interest in",
-            "3": "The work is squarely in a domain the candidate says they want"
-          },
-          "probabilities": {
-            "0": 0.18,
-            "1": 0.35,
-            "2": 0.42,
-            "3": 0.05
-          }
-        }
-      },
-      "latencyMs": 149,
-      "inputTokens": 1083,
-      "outputTokens": 88
-    },
-    {
-      "postingId": "northwind-duplicate-remote",
-      "file": "northwind-duplicate-remote.txt",
-      "title": "Senior Backend Engineer",
-      "company": "Northwind Labs",
-      "answers": {
-        "hard_blocker": {
-          "noul": 0.16,
-          "type": "noul"
-        },
-        "skills": {
-          "score": 2.27,
-          "confidence": 0.52,
+          "score": 2.22,
+          "confidence": 0.56,
           "type": "score",
           "legend": {
             "0": "Almost none of the posting's required skills appear among the candidate's stated skills",
@@ -1030,13 +1083,13 @@
           "probabilities": {
             "0": 0,
             "1": 0.11,
-            "2": 0.52,
-            "3": 0.37
+            "2": 0.56,
+            "3": 0.33
           }
         },
         "level": {
-          "score": 2.12,
-          "confidence": 0.87,
+          "score": 2.06,
+          "confidence": 0.94,
           "type": "score",
           "legend": {
             "0": "The posting is far above the candidate's stated level; the stated experience bar is not met",
@@ -1047,13 +1100,13 @@
           "probabilities": {
             "0": 0,
             "1": 0,
-            "2": 0.88,
-            "3": 0.12
+            "2": 0.94,
+            "3": 0.06
           }
         },
         "location": {
-          "score": 2.87,
-          "confidence": 0.87,
+          "score": 2.58,
+          "confidence": 0.56,
           "type": "score",
           "legend": {
             "0": "The role is on-site or hybrid in a location the candidate's constraints rule out",
@@ -1062,10 +1115,10 @@
             "3": "The remote policy or location matches the candidate's stated constraint"
           },
           "probabilities": {
-            "0": 0.04,
-            "1": 0.01,
-            "2": 0.01,
-            "3": 0.94
+            "0": 0.12,
+            "1": 0.02,
+            "2": 0.04,
+            "3": 0.82
           }
         },
         "comp": {
@@ -1086,8 +1139,8 @@
           }
         },
         "domain": {
-          "score": 1.32,
-          "confidence": 0.22,
+          "score": 1.14,
+          "confidence": 0.45,
           "type": "score",
           "legend": {
             "0": "The work is in a domain the candidate has ruled out or shown no interest in",
@@ -1096,30 +1149,47 @@
             "3": "The work is squarely in a domain the candidate says they want"
           },
           "probabilities": {
-            "0": 0.18,
-            "1": 0.37,
-            "2": 0.4,
-            "3": 0.05
+            "0": 0.2,
+            "1": 0.48,
+            "2": 0.29,
+            "3": 0.03
+          }
+        },
+        "track": {
+          "score": 2.79,
+          "confidence": 0.8,
+          "type": "score",
+          "legend": {
+            "0": "The posting's balance of hands-on work and people management is one the candidate has ruled out",
+            "1": "The balance is neither what the candidate says they want nor ruled out",
+            "2": "The balance is close to what the candidate wants, with somewhat more or less people management",
+            "3": "The balance is what the candidate says they want"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0.06,
+            "2": 0.08,
+            "3": 0.86
           }
         }
       },
-      "latencyMs": 151,
-      "inputTokens": 1072,
-      "outputTokens": 88
+      "latencyMs": 95,
+      "inputTokens": 1195,
+      "outputTokens": 101
     },
     {
-      "postingId": "northwind-platform-austin",
-      "file": "northwind-platform-austin.txt",
-      "title": "Senior Platform Engineer",
+      "postingId": "northwind-duplicate-remote",
+      "file": "northwind-duplicate-remote.txt",
+      "title": "Senior Backend Engineer",
       "company": "Northwind Labs",
       "answers": {
         "hard_blocker": {
-          "noul": 0.96,
+          "noul": 0.15,
           "type": "noul"
         },
         "skills": {
-          "score": 2.45,
-          "confidence": 0.45,
+          "score": 2.25,
+          "confidence": 0.53,
           "type": "score",
           "legend": {
             "0": "Almost none of the posting's required skills appear among the candidate's stated skills",
@@ -1129,14 +1199,14 @@
           },
           "probabilities": {
             "0": 0,
-            "1": 0.07,
-            "2": 0.41,
-            "3": 0.52
+            "1": 0.11,
+            "2": 0.53,
+            "3": 0.36
           }
         },
         "level": {
-          "score": 2.03,
-          "confidence": 0.97,
+          "score": 2.05,
+          "confidence": 0.95,
           "type": "score",
           "legend": {
             "0": "The posting is far above the candidate's stated level; the stated experience bar is not met",
@@ -1147,13 +1217,13 @@
           "probabilities": {
             "0": 0,
             "1": 0,
-            "2": 0.97,
-            "3": 0.03
+            "2": 0.95,
+            "3": 0.05
           }
         },
         "location": {
-          "score": 0.1,
-          "confidence": 0.9,
+          "score": 2.66,
+          "confidence": 0.67,
           "type": "score",
           "legend": {
             "0": "The role is on-site or hybrid in a location the candidate's constraints rule out",
@@ -1162,8 +1232,125 @@
             "3": "The remote policy or location matches the candidate's stated constraint"
           },
           "probabilities": {
-            "0": 0.91,
-            "1": 0.07,
+            "0": 0.1,
+            "1": 0.01,
+            "2": 0.01,
+            "3": 0.88
+          }
+        },
+        "comp": {
+          "score": 3,
+          "confidence": 1,
+          "type": "score",
+          "legend": {
+            "0": "The posting states or strongly suggests compensation below the candidate's stated floor",
+            "1": "The posting gives no compensation signal",
+            "2": "Compensation hints are consistent with the candidate's floor, without stating a number",
+            "3": "The posting states compensation at or above the candidate's stated floor"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 1
+          }
+        },
+        "domain": {
+          "score": 1.09,
+          "confidence": 0.45,
+          "type": "score",
+          "legend": {
+            "0": "The work is in a domain the candidate has ruled out or shown no interest in",
+            "1": "The domain is neither named in the candidate's interests nor ruled out",
+            "2": "The work touches a domain the candidate has some interest in",
+            "3": "The work is squarely in a domain the candidate says they want"
+          },
+          "probabilities": {
+            "0": 0.23,
+            "1": 0.48,
+            "2": 0.26,
+            "3": 0.03
+          }
+        },
+        "track": {
+          "score": 2.83,
+          "confidence": 0.85,
+          "type": "score",
+          "legend": {
+            "0": "The posting's balance of hands-on work and people management is one the candidate has ruled out",
+            "1": "The balance is neither what the candidate says they want nor ruled out",
+            "2": "The balance is close to what the candidate wants, with somewhat more or less people management",
+            "3": "The balance is what the candidate says they want"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0.03,
+            "2": 0.09,
+            "3": 0.88
+          }
+        }
+      },
+      "latencyMs": 102,
+      "inputTokens": 1184,
+      "outputTokens": 101
+    },
+    {
+      "postingId": "northwind-platform-austin",
+      "file": "northwind-platform-austin.txt",
+      "title": "Senior Platform Engineer",
+      "company": "Northwind Labs",
+      "answers": {
+        "hard_blocker": {
+          "noul": 0.97,
+          "type": "noul"
+        },
+        "skills": {
+          "score": 2.25,
+          "confidence": 0.5,
+          "type": "score",
+          "legend": {
+            "0": "Almost none of the posting's required skills appear among the candidate's stated skills",
+            "1": "Some required skills match, but a core requirement of the role is missing",
+            "2": "Most required skills match, with a few gaps the candidate could close on the job",
+            "3": "The posting's requirements are skills the candidate has used in depth"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0.12,
+            "2": 0.5,
+            "3": 0.38
+          }
+        },
+        "level": {
+          "score": 2.01,
+          "confidence": 0.99,
+          "type": "score",
+          "legend": {
+            "0": "The posting is far above the candidate's stated level; the stated experience bar is not met",
+            "1": "The posting is somewhat above the candidate's stated level",
+            "2": "The posting matches the candidate's stated level",
+            "3": "The posting is below the candidate's stated level; the candidate would be overqualified"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0,
+            "2": 0.99,
+            "3": 0.01
+          }
+        },
+        "location": {
+          "score": 0.16,
+          "confidence": 0.83,
+          "type": "score",
+          "legend": {
+            "0": "The role is on-site or hybrid in a location the candidate's constraints rule out",
+            "1": "The role would require a relocation the candidate has not said they want",
+            "2": "The location or remote policy is not stated clearly enough to judge",
+            "3": "The remote policy or location matches the candidate's stated constraint"
+          },
+          "probabilities": {
+            "0": 0.86,
+            "1": 0.12,
             "2": 0.01,
             "3": 0.01
           }
@@ -1186,8 +1373,8 @@
           }
         },
         "domain": {
-          "score": 2.55,
-          "confidence": 0.55,
+          "score": 2.64,
+          "confidence": 0.62,
           "type": "score",
           "legend": {
             "0": "The work is in a domain the candidate has ruled out or shown no interest in",
@@ -1196,16 +1383,33 @@
             "3": "The work is squarely in a domain the candidate says they want"
           },
           "probabilities": {
-            "0": 0,
-            "1": 0.06,
-            "2": 0.31,
-            "3": 0.63
+            "0": 0.01,
+            "1": 0.04,
+            "2": 0.27,
+            "3": 0.68
+          }
+        },
+        "track": {
+          "score": 2.29,
+          "confidence": 0.28,
+          "type": "score",
+          "legend": {
+            "0": "The posting's balance of hands-on work and people management is one the candidate has ruled out",
+            "1": "The balance is neither what the candidate says they want nor ruled out",
+            "2": "The balance is close to what the candidate wants, with somewhat more or less people management",
+            "3": "The balance is what the candidate says they want"
+          },
+          "probabilities": {
+            "0": 0.01,
+            "1": 0.31,
+            "2": 0.07,
+            "3": 0.61
           }
         }
       },
-      "latencyMs": 164,
-      "inputTokens": 1086,
-      "outputTokens": 88
+      "latencyMs": 100,
+      "inputTokens": 1198,
+      "outputTokens": 101
     },
     {
       "postingId": "northwind-senior-backend",
@@ -1214,12 +1418,12 @@
       "company": "Northwind Labs",
       "answers": {
         "hard_blocker": {
-          "noul": 0.05,
+          "noul": 0.03,
           "type": "noul"
         },
         "skills": {
-          "score": 2.84,
-          "confidence": 0.84,
+          "score": 2.58,
+          "confidence": 0.58,
           "type": "score",
           "legend": {
             "0": "Almost none of the posting's required skills appear among the candidate's stated skills",
@@ -1229,14 +1433,14 @@
           },
           "probabilities": {
             "0": 0,
-            "1": 0.01,
-            "2": 0.14,
-            "3": 0.85
+            "1": 0.06,
+            "2": 0.3,
+            "3": 0.64
           }
         },
         "level": {
-          "score": 2.08,
-          "confidence": 0.92,
+          "score": 2.03,
+          "confidence": 0.97,
           "type": "score",
           "legend": {
             "0": "The posting is far above the candidate's stated level; the stated experience bar is not met",
@@ -1247,8 +1451,125 @@
           "probabilities": {
             "0": 0,
             "1": 0,
-            "2": 0.92,
-            "3": 0.08
+            "2": 0.97,
+            "3": 0.03
+          }
+        },
+        "location": {
+          "score": 3,
+          "confidence": 1,
+          "type": "score",
+          "legend": {
+            "0": "The role is on-site or hybrid in a location the candidate's constraints rule out",
+            "1": "The role would require a relocation the candidate has not said they want",
+            "2": "The location or remote policy is not stated clearly enough to judge",
+            "3": "The remote policy or location matches the candidate's stated constraint"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 1
+          }
+        },
+        "comp": {
+          "score": 3,
+          "confidence": 1,
+          "type": "score",
+          "legend": {
+            "0": "The posting states or strongly suggests compensation below the candidate's stated floor",
+            "1": "The posting gives no compensation signal",
+            "2": "Compensation hints are consistent with the candidate's floor, without stating a number",
+            "3": "The posting states compensation at or above the candidate's stated floor"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 1
+          }
+        },
+        "domain": {
+          "score": 2.94,
+          "confidence": 0.94,
+          "type": "score",
+          "legend": {
+            "0": "The work is in a domain the candidate has ruled out or shown no interest in",
+            "1": "The domain is neither named in the candidate's interests nor ruled out",
+            "2": "The work touches a domain the candidate has some interest in",
+            "3": "The work is squarely in a domain the candidate says they want"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0,
+            "2": 0.06,
+            "3": 0.94
+          }
+        },
+        "track": {
+          "score": 2.79,
+          "confidence": 0.8,
+          "type": "score",
+          "legend": {
+            "0": "The posting's balance of hands-on work and people management is one the candidate has ruled out",
+            "1": "The balance is neither what the candidate says they want nor ruled out",
+            "2": "The balance is close to what the candidate wants, with somewhat more or less people management",
+            "3": "The balance is what the candidate says they want"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0.05,
+            "2": 0.1,
+            "3": 0.85
+          }
+        }
+      },
+      "latencyMs": 96,
+      "inputTokens": 1203,
+      "outputTokens": 101
+    },
+    {
+      "postingId": "northwind-staff-backend",
+      "file": "northwind-staff-backend.txt",
+      "title": "Staff Backend Engineer",
+      "company": "Northwind Labs",
+      "answers": {
+        "hard_blocker": {
+          "noul": 0.04,
+          "type": "noul"
+        },
+        "skills": {
+          "score": 2.02,
+          "confidence": 0.64,
+          "type": "score",
+          "legend": {
+            "0": "Almost none of the posting's required skills appear among the candidate's stated skills",
+            "1": "Some required skills match, but a core requirement of the role is missing",
+            "2": "Most required skills match, with a few gaps the candidate could close on the job",
+            "3": "The posting's requirements are skills the candidate has used in depth"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0.17,
+            "2": 0.64,
+            "3": 0.19
+          }
+        },
+        "level": {
+          "score": 1.97,
+          "confidence": 0.97,
+          "type": "score",
+          "legend": {
+            "0": "The posting is far above the candidate's stated level; the stated experience bar is not met",
+            "1": "The posting is somewhat above the candidate's stated level",
+            "2": "The posting matches the candidate's stated level",
+            "3": "The posting is below the candidate's stated level; the candidate would be overqualified"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0.03,
+            "2": 0.97,
+            "3": 0
           }
         },
         "location": {
@@ -1287,7 +1608,7 @@
         },
         "domain": {
           "score": 2.96,
-          "confidence": 0.96,
+          "confidence": 0.97,
           "type": "score",
           "legend": {
             "0": "The work is in a domain the candidate has ruled out or shown no interest in",
@@ -1301,111 +1622,28 @@
             "2": 0.03,
             "3": 0.97
           }
-        }
-      },
-      "latencyMs": 120,
-      "inputTokens": 1091,
-      "outputTokens": 88
-    },
-    {
-      "postingId": "northwind-staff-backend",
-      "file": "northwind-staff-backend.txt",
-      "title": "Staff Backend Engineer",
-      "company": "Northwind Labs",
-      "answers": {
-        "hard_blocker": {
-          "noul": 0.05,
-          "type": "noul"
         },
-        "skills": {
-          "score": 2.31,
-          "confidence": 0.51,
+        "track": {
+          "score": 2.99,
+          "confidence": 0.99,
           "type": "score",
           "legend": {
-            "0": "Almost none of the posting's required skills appear among the candidate's stated skills",
-            "1": "Some required skills match, but a core requirement of the role is missing",
-            "2": "Most required skills match, with a few gaps the candidate could close on the job",
-            "3": "The posting's requirements are skills the candidate has used in depth"
-          },
-          "probabilities": {
-            "0": 0,
-            "1": 0.09,
-            "2": 0.51,
-            "3": 0.4
-          }
-        },
-        "level": {
-          "score": 1.94,
-          "confidence": 0.94,
-          "type": "score",
-          "legend": {
-            "0": "The posting is far above the candidate's stated level; the stated experience bar is not met",
-            "1": "The posting is somewhat above the candidate's stated level",
-            "2": "The posting matches the candidate's stated level",
-            "3": "The posting is below the candidate's stated level; the candidate would be overqualified"
-          },
-          "probabilities": {
-            "0": 0,
-            "1": 0.06,
-            "2": 0.94,
-            "3": 0
-          }
-        },
-        "location": {
-          "score": 3,
-          "confidence": 1,
-          "type": "score",
-          "legend": {
-            "0": "The role is on-site or hybrid in a location the candidate's constraints rule out",
-            "1": "The role would require a relocation the candidate has not said they want",
-            "2": "The location or remote policy is not stated clearly enough to judge",
-            "3": "The remote policy or location matches the candidate's stated constraint"
+            "0": "The posting's balance of hands-on work and people management is one the candidate has ruled out",
+            "1": "The balance is neither what the candidate says they want nor ruled out",
+            "2": "The balance is close to what the candidate wants, with somewhat more or less people management",
+            "3": "The balance is what the candidate says they want"
           },
           "probabilities": {
             "0": 0,
             "1": 0,
-            "2": 0,
-            "3": 1
-          }
-        },
-        "comp": {
-          "score": 3,
-          "confidence": 1,
-          "type": "score",
-          "legend": {
-            "0": "The posting states or strongly suggests compensation below the candidate's stated floor",
-            "1": "The posting gives no compensation signal",
-            "2": "Compensation hints are consistent with the candidate's floor, without stating a number",
-            "3": "The posting states compensation at or above the candidate's stated floor"
-          },
-          "probabilities": {
-            "0": 0,
-            "1": 0,
-            "2": 0,
-            "3": 1
-          }
-        },
-        "domain": {
-          "score": 2.94,
-          "confidence": 0.94,
-          "type": "score",
-          "legend": {
-            "0": "The work is in a domain the candidate has ruled out or shown no interest in",
-            "1": "The domain is neither named in the candidate's interests nor ruled out",
-            "2": "The work touches a domain the candidate has some interest in",
-            "3": "The work is squarely in a domain the candidate says they want"
-          },
-          "probabilities": {
-            "0": 0,
-            "1": 0,
-            "2": 0.05,
-            "3": 0.95
+            "2": 0.01,
+            "3": 0.99
           }
         }
       },
-      "latencyMs": 153,
-      "inputTokens": 1115,
-      "outputTokens": 88
+      "latencyMs": 122,
+      "inputTokens": 1227,
+      "outputTokens": 101
     },
     {
       "postingId": "vandelay-backend-remote",
@@ -1414,12 +1652,12 @@
       "company": "Vandelay Industries",
       "answers": {
         "hard_blocker": {
-          "noul": 0.1,
+          "noul": 0.06,
           "type": "noul"
         },
         "skills": {
-          "score": 2.39,
-          "confidence": 0.39,
+          "score": 2.03,
+          "confidence": 0.54,
           "type": "score",
           "legend": {
             "0": "Almost none of the posting's required skills appear among the candidate's stated skills",
@@ -1429,14 +1667,14 @@
           },
           "probabilities": {
             "0": 0,
-            "1": 0.11,
-            "2": 0.39,
-            "3": 0.5
+            "1": 0.21,
+            "2": 0.54,
+            "3": 0.25
           }
         },
         "level": {
-          "score": 2.92,
-          "confidence": 0.92,
+          "score": 2.96,
+          "confidence": 0.97,
           "type": "score",
           "legend": {
             "0": "The posting is far above the candidate's stated level; the stated experience bar is not met",
@@ -1445,10 +1683,10 @@
             "3": "The posting is below the candidate's stated level; the candidate would be overqualified"
           },
           "probabilities": {
-            "0": 0.01,
+            "0": 0,
             "1": 0,
-            "2": 0.05,
-            "3": 0.94
+            "2": 0.03,
+            "3": 0.97
           }
         },
         "location": {
@@ -1469,7 +1707,7 @@
           }
         },
         "comp": {
-          "score": 1.48,
+          "score": 1.3,
           "confidence": 0,
           "type": "score",
           "legend": {
@@ -1479,15 +1717,15 @@
             "3": "The posting states compensation at or above the candidate's stated floor"
           },
           "probabilities": {
-            "0": 0.49,
+            "0": 0.56,
             "1": 0,
-            "2": 0.06,
-            "3": 0.45
+            "2": 0.01,
+            "3": 0.43
           }
         },
         "domain": {
-          "score": 0.81,
-          "confidence": 0.56,
+          "score": 0.64,
+          "confidence": 0.54,
           "type": "score",
           "legend": {
             "0": "The work is in a domain the candidate has ruled out or shown no interest in",
@@ -1496,16 +1734,33 @@
             "3": "The work is squarely in a domain the candidate says they want"
           },
           "probabilities": {
-            "0": 0.31,
-            "1": 0.57,
-            "2": 0.11,
-            "3": 0.01
+            "0": 0.41,
+            "1": 0.54,
+            "2": 0.05,
+            "3": 0
+          }
+        },
+        "track": {
+          "score": 2.55,
+          "confidence": 0.57,
+          "type": "score",
+          "legend": {
+            "0": "The posting's balance of hands-on work and people management is one the candidate has ruled out",
+            "1": "The balance is neither what the candidate says they want nor ruled out",
+            "2": "The balance is close to what the candidate wants, with somewhat more or less people management",
+            "3": "The balance is what the candidate says they want"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0.17,
+            "2": 0.09,
+            "3": 0.74
           }
         }
       },
-      "latencyMs": 169,
-      "inputTokens": 1083,
-      "outputTokens": 88
+      "latencyMs": 97,
+      "inputTokens": 1195,
+      "outputTokens": 101
     },
     {
       "postingId": "vandelay-missing-comp",
@@ -1514,12 +1769,12 @@
       "company": "Vandelay Industries",
       "answers": {
         "hard_blocker": {
-          "noul": 0.05,
+          "noul": 0.03,
           "type": "noul"
         },
         "skills": {
-          "score": 2.28,
-          "confidence": 0.49,
+          "score": 2.01,
+          "confidence": 0.71,
           "type": "score",
           "legend": {
             "0": "Almost none of the posting's required skills appear among the candidate's stated skills",
@@ -1529,14 +1784,14 @@
           },
           "probabilities": {
             "0": 0,
-            "1": 0.11,
-            "2": 0.49,
-            "3": 0.4
+            "1": 0.14,
+            "2": 0.71,
+            "3": 0.15
           }
         },
         "level": {
           "score": 2.06,
-          "confidence": 0.93,
+          "confidence": 0.94,
           "type": "score",
           "legend": {
             "0": "The posting is far above the candidate's stated level; the stated experience bar is not met",
@@ -1547,8 +1802,8 @@
           "probabilities": {
             "0": 0,
             "1": 0,
-            "2": 0.93,
-            "3": 0.07
+            "2": 0.94,
+            "3": 0.06
           }
         },
         "location": {
@@ -1569,8 +1824,8 @@
           }
         },
         "comp": {
-          "score": 1.23,
-          "confidence": 0.77,
+          "score": 1.21,
+          "confidence": 0.79,
           "type": "score",
           "legend": {
             "0": "The posting states or strongly suggests compensation below the candidate's stated floor",
@@ -1580,14 +1835,14 @@
           },
           "probabilities": {
             "0": 0,
-            "1": 0.77,
-            "2": 0.23,
+            "1": 0.79,
+            "2": 0.21,
             "3": 0
           }
         },
         "domain": {
-          "score": 2.94,
-          "confidence": 0.94,
+          "score": 2.92,
+          "confidence": 0.92,
           "type": "score",
           "legend": {
             "0": "The work is in a domain the candidate has ruled out or shown no interest in",
@@ -1598,14 +1853,31 @@
           "probabilities": {
             "0": 0,
             "1": 0,
-            "2": 0.06,
-            "3": 0.94
+            "2": 0.08,
+            "3": 0.92
+          }
+        },
+        "track": {
+          "score": 2.99,
+          "confidence": 1,
+          "type": "score",
+          "legend": {
+            "0": "The posting's balance of hands-on work and people management is one the candidate has ruled out",
+            "1": "The balance is neither what the candidate says they want nor ruled out",
+            "2": "The balance is close to what the candidate wants, with somewhat more or less people management",
+            "3": "The balance is what the candidate says they want"
+          },
+          "probabilities": {
+            "0": 0,
+            "1": 0,
+            "2": 0,
+            "3": 1
           }
         }
       },
       "latencyMs": 127,
-      "inputTokens": 1080,
-      "outputTokens": 88
+      "inputTokens": 1192,
+      "outputTokens": 101
     }
   ]
 }

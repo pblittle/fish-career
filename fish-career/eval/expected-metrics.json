@@ -1,18 +1,19 @@
 {
   "about": "Golden metrics for the recorded baseline over eval/labels.json. A rubric, dataset, or baseline change that moves these numbers must update this file deliberately; that is the regression contract for ranking quality.",
   "k": 5,
-  "pairwiseAccuracy": 0.9230769230769231,
-  "kendallTau": 0.736850539762792,
-  "spearman": 0.8578372368099236,
+  "pairwiseAccuracy": 0.8901098901098901,
+  "kendallTau": 0.6794336145864706,
+  "spearman": 0.8408961064599969,
   "precisionAt5": 1,
-  "ndcgAt5": 0.9840352219951628,
+  "ndcgAt5": 0.9538828753732315,
   "missing": ["contoso-thin"],
   "blockersBelowClean": true,
   "sensitivity": [
-    { "dimension": "skills", "topKOverlap": 1, "maxRankShift": 1 },
-    { "dimension": "level", "topKOverlap": 1, "maxRankShift": 1 },
+    { "dimension": "skills", "topKOverlap": 1, "maxRankShift": 0 },
+    { "dimension": "level", "topKOverlap": 1, "maxRankShift": 0 },
     { "dimension": "location", "topKOverlap": 1, "maxRankShift": 0 },
-    { "dimension": "comp", "topKOverlap": 1, "maxRankShift": 1 },
-    { "dimension": "domain", "topKOverlap": 1, "maxRankShift": 1 }
+    { "dimension": "comp", "topKOverlap": 1, "maxRankShift": 0 },
+    { "dimension": "domain", "topKOverlap": 0.8, "maxRankShift": 1 },
+    { "dimension": "track", "topKOverlap": 0.8, "maxRankShift": 1 }
   ]
 }
