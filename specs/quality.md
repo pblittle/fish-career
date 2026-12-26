@@ -178,7 +178,11 @@ should not rely on — the signals that tune the rubric next:
   instructions did not change, and two postings crossed the flag against the
   September 2026 recording: the adversarial posting went from 0.56 to 0.49,
   and the junior posting from 0.38 to 0.57. A row that close to the flag is
-  placed by the recording, not by the rubric.
+  placed by the recording, not by the rubric. That one answer is also why the
+  order metrics read lower here than in September. Unflagged, the adversarial
+  posting ranks above the four blocked rows, each graded 1 against its 0,
+  which is 4 of the 91 comparable pairs. Flagged, the same answers would read
+  85 of 91.
 - **Junior Backend Engineer ranks 13 with a label of 1, for the wrong
   reason.** Its blocker fired at 0.57 and put it below the clean rows; its
   composite alone, 78%, would rank it 7. Overqualification is scored as a

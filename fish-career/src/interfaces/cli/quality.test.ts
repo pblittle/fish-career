@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -99,6 +100,23 @@ describe('the recorded quality baseline', () => {
     // near the flag and has recorded on both sides of it.
     const unblocked = report.ranked.filter((e) => !e.missing && e.blocker < BLOCKER_FLAG);
     expect(unblocked.at(-1)?.postingId).toBe('globex-adversarial');
+  });
+
+  it('loses four pairs to the adversarial posting recording just under the blocker flag', async () => {
+    // specs/quality.md states this figure. Unflagged, the posting ranks above
+    // the four blocked rows graded 1; flagged, the same answers read 85 of 91.
+    const baseline = JSON.parse(readFileSync(join(evalDir, 'base-run.json'), 'utf8')) as {
+      entries: { postingId: string; answers: { hard_blocker: { noul: number } } }[];
+    };
+    const adversarial = baseline.entries.find((e) => e.postingId === 'globex-adversarial');
+    expect(adversarial?.answers.hard_blocker.noul).toBeLessThan(BLOCKER_FLAG);
+    if (adversarial) adversarial.answers.hard_blocker.noul = BLOCKER_FLAG;
+    const dir = mkdtempSync(join(tmpdir(), 'fish-quality-'));
+    writeFileSync(join(dir, 'base-run.json'), JSON.stringify(baseline));
+    copyFileSync(join(evalDir, 'labels.json'), join(dir, 'labels.json'));
+    const { report } = await runQuality({ dir, k: expected.k });
+    expect(expected.pairwiseAccuracy).toBeCloseTo(81 / 91, 6);
+    expect(report.pairwiseAccuracy).toBeCloseTo(85 / 91, 6);
   });
 
   it('collapses the duplicate region listing rather than double-counting it', async () => {
