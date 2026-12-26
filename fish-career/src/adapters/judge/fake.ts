@@ -5,7 +5,8 @@
 // It is NOT Jev and does not pretend to be. It reads the same state string a
 // real judge receives and answers the same typed questions with simple,
 // inspectable rules: keyword overlap for skills and domain, a stated floor
-// for compensation, title words for level, and explicit on-site or
+// for compensation, title words for level, title words against the profile's
+// stated preference for track, and explicit on-site or
 // relocation language for the hard blocker. A real judge answers these
 // questions with judgment; this one answers them with string matching, so a
 // ranking it produces is a demonstration of the pipeline, never a claim
@@ -86,6 +87,14 @@ const levelScore = (title: string): number => {
   return 2;
 };
 
+// The preference is the profile's, not the judge's: a manager seat is ruled
+// out only for a profile that says so, and a profile that states no
+// preference gets the "neither wanted nor ruled out" rung for every title.
+const trackScore = (profile: string, title: string): number => {
+  if (!/(no people management|individual contributor)/i.test(profile)) return 1;
+  return /(manager|director|head of|vp|chief)/i.test(title) ? 0 : 3;
+};
+
 const locationScore = (location: string, body: string): { score: number; confidence: number } => {
   const text = `${location}\n${body}`.toLowerCase();
   const loc = location.toLowerCase();
@@ -136,6 +145,7 @@ export const fakeAnswers = (state: string): JevAnswers => {
     location: { score: loc.score, confidence: loc.confidence },
     comp: { score: compScore(profile, posting), confidence: 0.8 },
     domain: { score: domainScore(profile, posting), confidence: 0.7 },
+    track: { score: trackScore(profile, title), confidence: 0.8 },
   };
 };
 
