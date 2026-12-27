@@ -68,7 +68,12 @@ Every metric returns null rather than a guess when its inputs are too thin.
 - The store is `state/verdicts.json` under `FISH_HOME`: tolerant parse,
   `ok:false` on corruption, atomic write. A corrupt store is never
   overwritten. Recording refuses with `VERDICTS_UNREADABLE`, because a
-  verdict cannot be recomputed by paying for another judge run.
+  verdict cannot be recomputed by paying for another judge run, and with
+  `NO_PROFILE`, because a grade stamped with an empty profile cannot say what
+  it was made against.
+- `listArrivals()` returns each posting's `label` and `gradedAt`. Both are null
+  before a grade, and `gradedAt` is also null for a grade stored without its
+  time.
 
 ### The arrivals metric
 

@@ -85,7 +85,7 @@ outOfWindow }`), `firstRun`. Errors: `EMPTY_WATCHLIST`.
 
 Latest-wins: a second grade replaces the first and no history is kept. Output:
 `postingId`, `label`, `profileHash`, `rubric`, `at`, `replaced`, `graded`,
-`pending`. Errors: `POSTING_NOT_FOUND`, `INVALID_GRADE`,
+`pending`. Errors: `POSTING_NOT_FOUND`, `INVALID_GRADE`, `NO_PROFILE`,
 `VERDICTS_UNREADABLE`.
 
 ### `triage_postings`
@@ -184,7 +184,7 @@ people and may change.
 | Code | Raised by | Hint |
 |---|---|---|
 | `NO_JUDGE` | scoring tools | Put a TypeSafe API key in `FISH_HOME/.env`, or set `FISH_JUDGE=fake` |
-| `NO_PROFILE` | scoring tools, `profile_update` | Write one with `profile_update` first |
+| `NO_PROFILE` | scoring tools, `verdict_record`, `profile_update` | Write one with `profile_update` first |
 | `EMPTY_WATCHLIST` | `fetch_postings` | Probe and add a company first |
 | `NOTHING_TO_SCORE` | `triage_postings`, `calibration_start` | Fetch new postings, or rescore |
 | `NO_PREFERENCES` | `evaluate_ranking` | Create `FISH_HOME/preferences.json` |
@@ -197,6 +197,7 @@ people and may change.
 | `LEDGER_UNREADABLE` | `triage_postings` | Fix or remove `state/scored.json`; triage by posting ID still works |
 | `VERDICTS_UNREADABLE` | `verdict_record` | Check `state/verdicts.json` |
 | `SEEN_UNREADABLE` | `fetch_postings`, `recall` | Fix or remove `state/seen.json` |
+| `TRACES_UNREADABLE` | `savedRanking()`, in process only | Check `state/traces.jsonl` |
 
 Any other thrown error arrives with code `UNKNOWN`. An argument that fails
 its input schema (a `label` of 5, say) is rejected by the SDK before fish

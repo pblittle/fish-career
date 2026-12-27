@@ -12,7 +12,7 @@
 // ranking it produces is a demonstration of the pipeline, never a claim
 // about a posting.
 
-import type { JevAnswers } from '../../domain/answers.js';
+import { FAKE_JUDGE_MODEL, type JevAnswers } from '../../domain/answers.js';
 import type { Judge, JudgeAnswer } from '../../ports/judge.js';
 
 const between = (state: string): { profile: string; posting: string } => {
@@ -148,8 +148,6 @@ export const fakeAnswers = (state: string): JevAnswers => {
     track: { score: trackScore(profile, title), confidence: 0.8 },
   };
 };
-
-export const FAKE_JUDGE_MODEL = 'fake-judge';
 
 export const fakeJudgeCall = async (state: string): Promise<JudgeAnswer> => ({
   answers: fakeAnswers(state),

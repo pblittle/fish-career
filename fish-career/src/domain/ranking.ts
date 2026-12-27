@@ -32,22 +32,25 @@ export const roleKey = (title: string): string =>
 
 const regionLabelled = (title: string): boolean => /\([^)]*\)\s*$/.test(title);
 
-export const collapseVariants = (rows: TriageRow[]): TriageRow[] => {
+export const variantGroups = (rows: TriageRow[]): TriageRow[][] => {
   const groups = new Map<string, TriageRow[]>();
   for (const r of rankRows(rows)) {
     const key = `${r.company.toLowerCase()}::${roleKey(r.title)}${regionLabelled(r.title) ? '' : '::bare'}`;
     groups.set(key, [...(groups.get(key) ?? []), r]);
   }
-  return [...groups.values()].map((group) => {
-    const [primary, ...rest] = group;
-    return rest.length === 0
-      ? primary
-      : {
-          ...primary,
-          variants: rest.map((r) => r.title.match(/\(([^)]*)\)\s*$/)?.[1] ?? r.title),
-        };
-  });
+  return [...groups.values()];
 };
+
+export const collapseGroup = ([primary, ...rest]: TriageRow[]): TriageRow =>
+  rest.length === 0
+    ? primary
+    : {
+        ...primary,
+        variants: rest.map((r) => r.title.match(/\(([^)]*)\)\s*$/)?.[1] ?? r.title),
+      };
+
+export const collapseVariants = (rows: TriageRow[]): TriageRow[] =>
+  variantGroups(rows).map(collapseGroup);
 
 // Renders the ranked result as text a host shows the operator. Deliberately
 // the same table the CLI prints, so both surfaces read identically.

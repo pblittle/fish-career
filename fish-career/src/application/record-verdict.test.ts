@@ -129,6 +129,15 @@ describe('recordVerdict', () => {
     ).rejects.toMatchObject({ code: 'VERDICTS_UNREADABLE' });
     expect(saved).toBe(0);
   });
+
+  it('refuses to save a grade while there is no profile to stamp it with', async () => {
+    const h = harness({ profile: memoryProfileStore('') });
+    await h.app.fetchPostings();
+    await expect(h.app.recordVerdict({ postingId: 'acme-1', label: 3 })).rejects.toMatchObject({
+      code: 'NO_PROFILE',
+    });
+    expect((await h.deps.verdicts.read()).verdicts).toEqual({});
+  });
 });
 
 describe('listArrivals and verdictSummary', () => {
@@ -158,6 +167,20 @@ describe('listArrivals and verdictSummary', () => {
     expect(summary.precision.belowFloor).toBe(true);
     expect(summary.precision.value).toBeNull();
     expect(summary.precision.wilson).toBeNull();
+  });
+
+  it('says when each posting was graded, and null where that is not known', async () => {
+    const undated = { postingId: 'acme-2', label: 1 as const, profileHash: '', rubric: 0, at: '' };
+    const h = harness({ verdicts: memoryVerdictStore({ 'acme-2': undated }) });
+    await h.app.fetchPostings();
+    const gradedAt = async () =>
+      Object.fromEntries(
+        (await h.app.listArrivals()).arrivals.map((a) => [a.postingId, a.gradedAt]),
+      );
+    expect(await gradedAt()).toEqual({ 'acme-1': null, 'acme-2': null });
+
+    await h.app.recordVerdict({ postingId: 'acme-1', label: 2 });
+    expect(await gradedAt()).toEqual({ 'acme-1': '2026-09-27T12:00:00.000Z', 'acme-2': null });
   });
 
   it('refuses to measure when the store is unreadable', async () => {
