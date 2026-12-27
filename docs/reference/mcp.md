@@ -85,7 +85,7 @@ outOfWindow }`), `firstRun`. Errors: `EMPTY_WATCHLIST`.
 
 Latest-wins: a second grade replaces the first and no history is kept. Output:
 `postingId`, `label`, `profileHash`, `rubric`, `at`, `replaced`, `graded`,
-`pending`. Errors: `POSTING_NOT_FOUND`, `INVALID_GRADE`,
+`pending`. Errors: `POSTING_NOT_FOUND`, `INVALID_GRADE`, `NO_PROFILE`,
 `VERDICTS_UNREADABLE`.
 
 ### `triage_postings`
