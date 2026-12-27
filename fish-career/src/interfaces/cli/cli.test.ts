@@ -136,6 +136,7 @@ describe('runCli', () => {
             comp: '',
             published: '',
             label: null,
+            gradedAt: null,
           },
           {
             postingId: 'acme-2',
@@ -144,6 +145,7 @@ describe('runCli', () => {
             comp: '',
             published: '',
             label: 2 as const,
+            gradedAt: '2026-09-27T12:00:00.000Z',
           },
         ],
         graded: 1,

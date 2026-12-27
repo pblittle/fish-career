@@ -169,6 +169,20 @@ describe('listArrivals and verdictSummary', () => {
     expect(summary.precision.wilson).toBeNull();
   });
 
+  it('says when each posting was graded, and null where that is not known', async () => {
+    const undated = { postingId: 'acme-2', label: 1 as const, profileHash: '', rubric: 0, at: '' };
+    const h = harness({ verdicts: memoryVerdictStore({ 'acme-2': undated }) });
+    await h.app.fetchPostings();
+    const gradedAt = async () =>
+      Object.fromEntries(
+        (await h.app.listArrivals()).arrivals.map((a) => [a.postingId, a.gradedAt]),
+      );
+    expect(await gradedAt()).toEqual({ 'acme-1': null, 'acme-2': null });
+
+    await h.app.recordVerdict({ postingId: 'acme-1', label: 2 });
+    expect(await gradedAt()).toEqual({ 'acme-1': '2026-09-27T12:00:00.000Z', 'acme-2': null });
+  });
+
   it('refuses to measure when the store is unreadable', async () => {
     const h = harness({
       verdicts: {

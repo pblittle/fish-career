@@ -15,6 +15,8 @@ export interface ArrivalRow {
   comp: string;
   published: string;
   label: Grade | null;
+  // Null when ungraded, and for a grade stored without its time.
+  gradedAt: string | null;
 }
 
 export interface ArrivalListing {
@@ -36,6 +38,7 @@ export const listArrivals = (deps: CareerDependencies) => async (): Promise<Arri
       comp: r.compensation,
       published: r.published,
       label: verdicts[r.id]?.label ?? null,
+      gradedAt: verdicts[r.id]?.at || null,
     }))
     .sort((a, b) => a.company.localeCompare(b.company) || a.title.localeCompare(b.title));
   const graded = arrivals.filter((a) => a.label !== null).length;

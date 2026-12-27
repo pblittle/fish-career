@@ -71,6 +71,9 @@ Every metric returns null rather than a guess when its inputs are too thin.
   verdict cannot be recomputed by paying for another judge run, and with
   `NO_PROFILE`, because a grade stamped with an empty profile cannot say what
   it was made against.
+- `listArrivals()` returns each posting's `label` and `gradedAt`. Both are null
+  before a grade, and `gradedAt` is also null for a grade stored without its
+  time.
 
 ### The arrivals metric
 
