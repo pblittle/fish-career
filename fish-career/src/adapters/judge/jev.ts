@@ -105,13 +105,16 @@ export async function callJev(state: string, opts: JevOptions = {}): Promise<Jev
       const body = (await res.json()) as {
         answers?: unknown;
         usage?: { input_tokens?: number; output_tokens?: number };
+        model?: unknown;
       };
       return {
         answers: validateAnswers(body.answers),
         latencyMs: Date.now() - started,
         inputTokens: body.usage?.input_tokens ?? 0,
         outputTokens: body.usage?.output_tokens ?? 0,
-        model,
+        // `jev-latest` is an alias TypeSafe can repoint, so the record keeps
+        // the version the response names, or the name asked for without one.
+        model: typeof body.model === 'string' && body.model ? body.model : model,
         attempts: attempt,
       };
     }
