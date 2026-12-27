@@ -17,6 +17,7 @@ export type ErrorCode =
   | 'INVALID_GRADE'
   | 'VERDICTS_UNREADABLE'
   | 'SEEN_UNREADABLE'
+  | 'TRACES_UNREADABLE'
   | 'UNKNOWN';
 
 // Two use cases refuse without a judge; they must say the same thing.

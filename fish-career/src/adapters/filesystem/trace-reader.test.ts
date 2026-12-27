@@ -51,6 +51,30 @@ describe('jsonlTraceReader', () => {
     expect(latest?.records.map((r) => r.postingId)).toEqual(['c']);
   });
 
+  it('reads the whole file, skipping a line that is not a record', async () => {
+    const reader = jsonlTraceReader(
+      file([
+        JSON.stringify(record('r1', 'a')),
+        'null',
+        JSON.stringify(record('r2', 'b')),
+        '{"at":"2026-09-2',
+      ]),
+    );
+    const { ok, records } = await reader.read();
+    expect(ok).toBe(true);
+    expect(records.map((r) => r.postingId)).toEqual(['a', 'b']);
+  });
+
+  it('calls only a missing or empty file empty; anything else is unreadable', async () => {
+    const empty = { ok: true, records: [] };
+    expect(await jsonlTraceReader('/nope/traces.jsonl').read()).toEqual(empty);
+    expect(await jsonlTraceReader(file([])).read()).toEqual(empty);
+
+    const unreadable = { ok: false, records: [] };
+    expect(await jsonlTraceReader(tmpdir()).read()).toEqual(unreadable);
+    expect(await jsonlTraceReader(file(['not json', 'null'])).read()).toEqual(unreadable);
+  });
+
   it('returns null for the latest run when there are no traces', async () => {
     expect(await jsonlTraceReader(file([])).latestRun()).toBeNull();
   });

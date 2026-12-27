@@ -129,6 +129,15 @@ describe('recordVerdict', () => {
     ).rejects.toMatchObject({ code: 'VERDICTS_UNREADABLE' });
     expect(saved).toBe(0);
   });
+
+  it('refuses to save a grade while there is no profile to stamp it with', async () => {
+    const h = harness({ profile: memoryProfileStore('') });
+    await h.app.fetchPostings();
+    await expect(h.app.recordVerdict({ postingId: 'acme-1', label: 3 })).rejects.toMatchObject({
+      code: 'NO_PROFILE',
+    });
+    expect((await h.deps.verdicts.read()).verdicts).toEqual({});
+  });
 });
 
 describe('listArrivals and verdictSummary', () => {

@@ -135,6 +135,25 @@ boundary below are the answer.
   whether the cache is empty or every posting is already scored under the
   current profile and rubric, because the two call for different next steps.
 
+### saved ranking: the last judgment, read back
+
+- `savedRanking()` rebuilds the ranked, collapsed rows from the answers in
+  `state/traces.jsonl`. It asks no judge, needs no key, and writes nothing.
+- Each cached posting uses its newest answer from the current rubric version,
+  whichever run asked for it. A failed call, another rubric's answer, and the
+  stand-in judge's answer (`fake-judge`) are passed over, so none of them
+  replaces a real one.
+- `stale` marks a row whose answer was made under another profile. The row
+  stays, because an old score still orders the list; a reader says it is old.
+- `foldedIds` names the postings a row stands for besides its own, so a grade
+  on any of them can be found. `triage_postings` does not return it.
+- `unanswered` counts the cached postings with no answer to build a row from,
+  and `offTarget` those set aside by the skip list, as in triage.
+- No profile refuses with `NO_PROFILE`. A trace file that exists and cannot be
+  read, or that holds no readable record, refuses with `TRACES_UNREADABLE`
+  rather than reading as an empty ranking. A broken line beside good ones is
+  skipped, because a run cut off mid-write leaves one.
+
 ### evaluate and calibrate: the measurements
 
 - `evaluate`: pairwise preferences in `preferences.json`, each quoting the
@@ -166,7 +185,7 @@ src/bootstrap     createApplicationFromHome, createServerFromHome
 ### Use cases
 
 - `fetchPostings({ companies?, days? })`
-- `rankPostings({ postingIds?, rescore? })`
+- `rankPostings({ postingIds?, rescore? })`, `savedRanking()`
 - `evaluateRanking()`
 - `startCalibration({ count?, seed? })`, `submitCalibration({ ranking })`,
   `rescoreCalibration()`
@@ -280,7 +299,8 @@ explain), so every trace can be read back as a run. The run ID is returned by
 ### Trace readers
 
 `TraceReader` exposes `recent(limit)`, `byRun(runId)`, and `latestRun()`, so a
-resource can read a run without knowing the storage format.
+resource can read a run without knowing the storage format, and `read()`, the
+whole file with `ok: false` when it cannot be read.
 
 ### Trace sinks
 
@@ -337,8 +357,8 @@ protocol-level not-found.
   included.
 - Trace acceptance: `score-postings` tests assert one run ID across a run's
   traces and the presence of `postingHash`, `attempts`, `version`, and the
-  model; reader tests cover `recent`, `byRun`, `latestRun`, malformed lines,
-  and an empty file; sink tests assert the LangSmith request shape and that a
+  model; reader tests cover `read`, `recent`, `byRun`, `latestRun`, malformed
+  lines, an empty file, and an unreadable one; sink tests assert the LangSmith request shape and that a
   network failure or non-2xx is reported and swallowed; the protocol test
   reads `fish://runs/{runId}` from the run ID the triage returned and rejects
   an unknown run.

@@ -193,6 +193,8 @@ const HINTS: Partial<Record<ErrorCode, string>> = {
     'Check FISH_HOME/state/verdicts.json; nothing is recorded or measured until it parses.',
   SEEN_UNREADABLE:
     'Fix or remove FISH_HOME/state/seen.json; nothing is fetched, marked seen, or recalled over it.',
+  TRACES_UNREADABLE:
+    'Check FISH_HOME/state/traces.jsonl; no saved ranking is built until it can be read.',
 };
 
 // An expected failure is a result, not a thrown error: the client gets a

@@ -70,7 +70,9 @@ fish arrivals summary
 ```
 
 A grade is the operator's verdict: 3 act on it now, 2 worth a look, 1 a miss,
-0 should not surface. Any other token is refused before anything is written.
+0 should not surface. Any other token is refused before anything is written,
+and so is a grade made before there is a profile, since a grade records the
+profile it was made under.
 A second grade replaces the first. `summary` prints coverage (graded over
 cached) and precision@arrival (the share of graded postings at 2 or above)
 with a Wilson 95% interval, or `no read` below 45 graded.

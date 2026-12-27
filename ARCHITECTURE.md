@@ -22,8 +22,8 @@ src/domain        pure policy: posting, posting URLs, rubric, answers,
                   ranking, preferences, calibration, ledger, admission,
                   skip titles, verdicts, random, errors
 src/ports         the interfaces the application may use
-src/application   use cases: fetchPostings, rankPostings, evaluateRanking,
-                  calibrateRanking, verdicts and arrivals, recall,
+src/application   use cases: fetchPostings, rankPostings, savedRanking,
+                  evaluateRanking, calibrateRanking, verdicts and arrivals, recall,
                   watchlist, postings, rubric summary
 src/adapters      ats (five boards), judge (Jev, fake), filesystem, fake (in-memory), trace (JSONL, LangSmith)
 src/interfaces    mcp (server, tools, resources, prompts), cli (commands)

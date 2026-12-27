@@ -222,6 +222,9 @@ export const memoryTraceReader = (
   records: TraceRecord[] = [],
 ): TraceReader & { records: TraceRecord[] } => ({
   records,
+  async read() {
+    return { ok: true, records: [...records] };
+  },
   async recent(limit: number) {
     if (limit <= 0) return [];
     return records.slice(-limit);

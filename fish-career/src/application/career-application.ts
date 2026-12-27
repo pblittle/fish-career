@@ -15,6 +15,7 @@ import { rankPostings } from './rank-postings.js';
 import { recallPostings } from './recall.js';
 import { recordVerdict } from './record-verdict.js';
 import { type RubricSummary, rubricSummary } from './rubric-summary.js';
+import { savedRanking } from './saved-ranking.js';
 import {
   addCompany,
   addCompanyFromUrl,
@@ -30,6 +31,7 @@ export interface CareerApplication {
   verdictSummary: ReturnType<typeof verdictSummary>;
   recallPostings: ReturnType<typeof recallPostings>;
   rankPostings: ReturnType<typeof rankPostings>;
+  savedRanking: ReturnType<typeof savedRanking>;
   evaluateRanking: ReturnType<typeof evaluateRanking>;
   startCalibration: ReturnType<typeof startCalibration>;
   submitCalibration: ReturnType<typeof submitCalibration>;
@@ -60,6 +62,7 @@ export const createApplication = (deps: CareerDependencies): CareerApplication =
   verdictSummary: verdictSummary(deps),
   recallPostings: recallPostings(deps),
   rankPostings: rankPostings(deps),
+  savedRanking: savedRanking(deps),
   evaluateRanking: evaluateRanking(deps),
   startCalibration: startCalibration(deps),
   submitCalibration: submitCalibration(deps),

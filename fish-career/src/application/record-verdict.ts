@@ -46,7 +46,15 @@ export const recordVerdict =
       );
     }
     const verdicts = await requireVerdicts(deps);
+    // A grade outlives the profile it was made under, so one stamped with an
+    // empty profile could never say what it was made against.
     const profile = await deps.profile.read();
+    if (!profile.trim()) {
+      throw new ApplicationError(
+        'NO_PROFILE',
+        'No profile yet. Write one first: every grade records the profile it was made under. Nothing was recorded.',
+      );
+    }
     const verdict: Verdict = {
       postingId,
       label: input.label,

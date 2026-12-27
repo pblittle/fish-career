@@ -24,6 +24,9 @@ export interface TriageRow {
   variants?: string[];
 }
 
+// The model the stand-in judge names, so its answers can be told from real ones.
+export const FAKE_JUDGE_MODEL = 'fake-judge';
+
 const finite = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
 export const normalized = (answers: JevAnswers, id: string): number => {
