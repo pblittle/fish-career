@@ -2,10 +2,10 @@
 
 In about fifteen minutes you will build fish.career from source, read its
 quality report, and run the whole loop on a real job board: watch a company,
-fetch its postings, rank them, grade one, and measure the ranking against
-your own order. You need no API key; a deterministic stand-in judge answers
-the scoring questions, and everything happens in a practice directory you
-delete at the end.
+fetch its postings, rank them, push down what you do not want, grade one, and
+measure the ranking against your own order. You need no API key; a
+deterministic stand-in judge answers the scoring questions, and everything
+happens in a practice directory you delete at the end.
 
 ## What you'll need
 
@@ -135,7 +135,38 @@ so this table shows the pipeline working, not a real opinion of the
 postings. A `?` after a cell marks a dimension the judge answered with low
 confidence.
 
-## Step 7: Grade an arrival
+## Step 7: Say what you do not want
+
+A posting can match everything you can do and still be a job you would not
+want. List those things under a `## Don't want` heading in your profile, and
+fish asks the judge about each one.
+
+The stand-in judge only looks for the words themselves, so for practice use a
+few words from the title at the top of your table:
+
+```bash
+cp fish-career/eval/fish.md "$FISH_HOME/draft.md"
+printf '%s\n' '' "## Don't want" '' "- <words from the top title>" >> "$FISH_HOME/draft.md"
+fish profile set "$FISH_HOME/draft.md"
+fish triage
+```
+
+```text
+rank  posting                                        match  skills  level  loc    comp   domain  track  blocker
+...
+  <n>  LangChain: <title>                            <n>%   <n>%   <n>%   <n>%   <n>%   <n>%   <n>%   0.05  <- check this one
+...
+LangChain: <title> likely includes what you don't want: <words> (90%).
+```
+
+The posting that was first is now below every posting with nothing against it.
+Its match has not changed; only its place has. Every posting was scored again,
+because a score belongs to the profile it was judged against.
+
+The real judge reads for meaning, so in your own profile write what you mean,
+such as "Frequent travel" or "Weekend shifts".
+
+## Step 8: Grade an arrival
 
 Your own grade is the measurement that matters most. List what is ungraded
 and grade one:
@@ -150,7 +181,7 @@ The scale is 3 act on it now, 2 worth a look, 1 a miss, 0 should not
 surface. `summary` reports `no read` until you have graded 45, rather than
 a precision figure from too few grades.
 
-## Step 8: Measure the ranking against your order
+## Step 9: Measure the ranking against your order
 
 Draw a small slice and rank it yourself before looking at any scores:
 
@@ -163,7 +194,7 @@ Pass the four IDs in your order, best first. fish scores the same slice and
 prints the Spearman agreement between your order and the judge's, plus the
 postings you disagree on most and the dimensions that drove each.
 
-## Step 9: Clean up
+## Step 10: Clean up
 
 ```bash
 rm -rf "$HOME/fish-tutorial"
@@ -173,8 +204,8 @@ unset FISH_HOME
 ## What you built
 
 You ran the loop fish is built around: watch boards, fetch the diff, rank it
-against a profile, and check the ranking against your own judgment. To run
-it for real:
+against a profile and what you do not want, and check the ranking against your
+own judgment. To run it for real:
 
 - Write your own profile and point fish at a home of your own
   ([configuration](../reference/configuration.md)).
