@@ -1,8 +1,8 @@
 # How to tune the ranking
 
 Find where the ranking disagrees with your judgment and fix the cause: a
-vague profile line, a title you never want, or a pair the ranking keeps
-getting backwards.
+vague profile line, a kind of work you do not want, a title you never want, or
+a pair the ranking keeps getting backwards.
 
 ## Prerequisites
 
@@ -59,7 +59,22 @@ getting backwards.
    Then run `fish evaluate` after every profile change. It reports how many
    pairs hold and quotes the source line of each that does not.
 
-5. **Skip titles you never want.** Add phrases to
+5. **Say what you do not want, even where you can do it.** Give the profile a
+   `## Don't want` heading with one thing per list item:
+
+   ```markdown
+   ## Don't want
+
+   - Frequent travel
+   - Weekend shifts
+   ```
+
+   The judge is asked about each item on its own, and a job that likely
+   includes one ranks below every job that does not, with the item named under
+   the table. Changing the list makes every score stale, as any profile edit
+   does. A job you want despite an item is a reason to reword the item.
+
+6. **Skip titles you never want.** Add phrases to
    `$FISH_HOME/skip-titles.txt`, one per line:
 
    ```text

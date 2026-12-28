@@ -25,6 +25,7 @@ import { fakeJudge } from '../../adapters/judge/fake.js';
 import { type CareerApplication, createApplication } from '../../application/career-application.js';
 import type { CareerDependencies } from '../../application/dependencies.js';
 import type { Posting } from '../../domain/posting.js';
+import { dontWant } from '../../domain/rubric.js';
 import { createServer } from './server.js';
 
 const PROFILE = [
@@ -241,6 +242,17 @@ describe('the MCP contract', () => {
     expect((result.content as { text: string }[])[0]?.text).toContain('rank  posting');
   });
 
+  it('triage_postings names what a posting includes that the profile does not want', async () => {
+    await application.updateProfile(`${PROFILE}\n\n## Don't want\n- Zeppelin piloting`);
+    await client.callTool({ name: 'fetch_postings', arguments: {} });
+    const result = await client.callTool({ name: 'triage_postings', arguments: {} });
+    const rows = structured(result).rows as { dontWant: unknown }[];
+    expect(rows[0]?.dontWant).toEqual([{ item: 'Zeppelin piloting', probability: 0.05 }]);
+    const { tools } = await client.listTools();
+    const declared = tools.find((t) => t.name === 'triage_postings')?.outputSchema;
+    expect(JSON.stringify(declared)).toContain('"dontWant"');
+  });
+
   it('triage_postings counts the cached postings the skip list set aside', async () => {
     await client.callTool({ name: 'fetch_postings', arguments: {} });
     skip.phrases.push('junior');
@@ -404,6 +416,16 @@ describe('the MCP contract', () => {
     expect(parsed.runId).toBe(runId);
     expect(parsed.records.length).toBeGreaterThan(0);
     await expect(client.readResource({ uri: 'fish://runs/nope' })).rejects.toThrow();
+  });
+
+  it('asks for what the person does not want, under the heading the judge reads', async () => {
+    const result = await client.getPrompt({ name: 'career-search-onboarding' });
+    const first = result.messages[0];
+    const text = first?.content.type === 'text' ? first.content.text : '';
+    const heading = text.match(/"(## [^"]+)"/)?.[1];
+    expect(dontWant(`${heading}\n- Frequent travel`)).toEqual(['Frequent travel']);
+    const rubric = JSON.parse(textOf(await client.readResource({ uri: 'fish://rubric/current' })));
+    expect(rubric.dontWantInstructions).toContain('do not want');
   });
 
   it('serves a prompt with its arguments rendered', async () => {

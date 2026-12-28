@@ -59,6 +59,21 @@ describe('langSmithTraceSink', () => {
     });
   });
 
+  it('never sends the profile lines the judge was asked about', async () => {
+    let body = '';
+    const sink = langSmithTraceSink({
+      apiKey: 'ls-test',
+      fetchImpl: (async (_url: string, init: RequestInit) => {
+        body = String(init.body);
+        return { ok: true, status: 202, text: async () => '' } as unknown as Response;
+      }) as unknown as typeof fetch,
+    });
+    const answers = { hard_blocker: { noul: 0 }, dont_want_1: { noul: 0.9 } };
+    await sink.write(record({ answers, dontWant: ['Frequent travel'] }));
+    expect(body).toContain('dont_want_1');
+    expect(body).not.toMatch(/travel/i);
+  });
+
   it('reports a failure and swallows it, so telemetry never breaks a run', async () => {
     const onError = vi.fn();
     const sink = langSmithTraceSink({

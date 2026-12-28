@@ -89,7 +89,8 @@ export const registerResources = (server: McpServer, app: CareerApplication): vo
     'fish://rubric/current',
     {
       title: 'Rubric',
-      description: 'The dimensions, weights, criteria, and blocker instructions, with the version.',
+      description:
+        'The dimensions, weights, criteria, and the blocker and "Don\'t want" instructions, with the version.',
       mimeType: 'application/json',
     },
     async (uri) => json(uri.href, app.rubric()),

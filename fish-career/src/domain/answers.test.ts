@@ -24,6 +24,29 @@ describe('rowFromAnswers', () => {
     expect(row.dims.domain?.confidence).toBe(0.5);
   });
 
+  it('names each thing the profile does not want beside its chance, clamped', () => {
+    const answers = {
+      hard_blocker: { noul: 0 },
+      dont_want_1: { noul: 0.8 },
+      dont_want_2: { noul: 7 },
+    };
+    const meta = { title: 'T', company: 'C' };
+    expect(
+      rowFromAnswers('x', answers, { ...meta, dontWant: ['Frequent travel', 'Weekend shifts'] })
+        .dontWant,
+    ).toEqual([
+      { item: 'Frequent travel', probability: 0.8 },
+      { item: 'Weekend shifts', probability: 1 },
+    ]);
+  });
+
+  it('says nothing about a list the judge was not asked about', () => {
+    const answers = { hard_blocker: { noul: 0 } };
+    const meta = { title: 'T', company: 'C' };
+    expect(rowFromAnswers('x', answers, meta)).not.toHaveProperty('dontWant');
+    expect(rowFromAnswers('x', answers, { ...meta, dontWant: [] })).not.toHaveProperty('dontWant');
+  });
+
   it('carries the stable posting ID, not a filename', () => {
     const row = rowFromAnswers(
       'acme-123',

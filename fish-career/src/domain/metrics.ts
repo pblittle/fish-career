@@ -5,7 +5,7 @@
 
 import type { TriageRow } from './answers.js';
 import type { PostingId } from './posting.js';
-import { BLOCKER_FLAG } from './rubric.js';
+import { demoted } from './ranking.js';
 
 export type Labels = Record<PostingId, number>;
 
@@ -112,7 +112,7 @@ const orderWithWeights = (rows: TriageRow[], weights: Record<string, number>): P
   [...rows]
     .sort(
       (a, b) =>
-        Number(a.blocker >= BLOCKER_FLAG) - Number(b.blocker >= BLOCKER_FLAG) ||
+        Number(demoted(a)) - Number(demoted(b)) ||
         compositeWithWeights(b, weights) - compositeWithWeights(a, weights),
     )
     .map((r) => r.postingId);

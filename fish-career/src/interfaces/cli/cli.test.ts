@@ -416,6 +416,30 @@ describe('runCli', () => {
     expect(text).toContain('cost: 10 in / 2 out tokens');
   });
 
+  it("postings explain says which line of the don't want list each answer is about", async () => {
+    const app = stubApp({
+      explainPosting: vi.fn(async () => ({
+        row: {
+          postingId: 'acme-1',
+          title: 'Role',
+          company: 'Acme',
+          composite: 0.5,
+          dims: {},
+          blocker: 0,
+          dontWant: [{ item: 'Frequent travel', probability: 0.2 }],
+        },
+        answers: { hard_blocker: { noul: 0 }, dont_want_1: { noul: 0.2 } },
+        model: 'fake-judge',
+        latencyMs: 5,
+        inputTokens: 10,
+        outputTokens: 2,
+      })),
+    });
+    const sink = io();
+    expect(await runCli(['postings', 'explain', 'acme-1'], { app, io: sink.io })).toBe(0);
+    expect(sink.out.join('\n')).toContain('dont_want_1: Frequent travel');
+  });
+
   it('calibrate reuse redraws the recorded slice, and fails cleanly with none', async () => {
     const noPending = stubApp();
     const sinkA = io();

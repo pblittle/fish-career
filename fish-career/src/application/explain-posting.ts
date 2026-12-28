@@ -7,7 +7,14 @@ import { type JevAnswers, rowFromAnswers, type TriageRow } from '../domain/answe
 import { ApplicationError, NO_JUDGE_MESSAGE } from '../domain/errors.js';
 import type { PostingId } from '../domain/posting.js';
 import { postingHash, postingIdFromFile } from '../domain/posting.js';
-import { profileHash, questions, RUBRIC_VERSION, stateFor } from '../domain/rubric.js';
+import {
+  dontWant,
+  profileHash,
+  type Question,
+  questionsFor,
+  RUBRIC_VERSION,
+  stateFor,
+} from '../domain/rubric.js';
 import type { CareerDependencies } from './dependencies.js';
 
 export interface Explanation {
@@ -22,7 +29,7 @@ export interface Explanation {
 export interface Preview {
   state: string;
   model: string;
-  questions: typeof questions;
+  questions: Record<string, Question>;
 }
 
 const requireProfileAndRecord = async (deps: CareerDependencies, postingIdInput: PostingId) => {
@@ -51,7 +58,8 @@ export const explainPosting =
     }
     const runId = randomUUID();
     const textHash = postingHash(record.text);
-    const call = await judge.ask(stateFor(profile, record.text)).catch(async (err) => {
+    const state = stateFor(profile, record.text);
+    const call = await judge.ask(state, questionsFor(profile)).catch(async (err) => {
       // Every judge call leaves a trace, successes and failures alike.
       await deps.traces.write({
         at: deps.clock.now().toISOString(),
@@ -69,9 +77,11 @@ export const explainPosting =
       });
       throw err;
     });
+    const unwanted = dontWant(profile);
     const row = rowFromAnswers(record.id, call.answers, {
       title: record.title,
       company: record.company,
+      dontWant: unwanted,
     });
     await deps.traces.write({
       at: deps.clock.now().toISOString(),
@@ -88,6 +98,7 @@ export const explainPosting =
       rubric: RUBRIC_VERSION,
       version: deps.version,
       answers: call.answers,
+      dontWant: unwanted,
     });
     return {
       row,
@@ -106,6 +117,6 @@ export const previewPosting =
     return {
       state: stateFor(profile, record.text),
       model: 'jev-latest',
-      questions,
+      questions: questionsFor(profile),
     };
   };

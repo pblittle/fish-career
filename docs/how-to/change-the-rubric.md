@@ -1,23 +1,25 @@
 # How to change the rubric
 
-Change a weight, a criterion, or the blocker instructions, and land it with
+Change a weight, a criterion, or the blocker or "Don't want" instructions, and
+land it with
 the measurement that shows what the change did to ranking quality.
 
 ## Prerequisites
 
 - A checkout with dependencies (`npm ci --prefix fish-career`).
 - For a change to what the judge is asked (a dimension's instructions or
-  criteria, or the blocker instructions): a TypeSafe key, because the
-  recorded judge run must be re-recorded, which spends real credits.
+  criteria, or the blocker or "Don't want" instructions): a TypeSafe key,
+  because the recorded judge run must be re-recorded, which spends real
+  credits.
 
 ## Steps
 
-1. Edit `DIMENSIONS` or `BLOCKER_INSTRUCTIONS` in
+1. Edit `DIMENSIONS`, `BLOCKER_INSTRUCTIONS`, or `DONT_WANT_INSTRUCTIONS` in
    `fish-career/src/domain/rubric.ts`. Weights must still sum to 1; the
    `weights sum to 1` test fails otherwise.
 
 2. Bump `RUBRIC_VERSION` in the same file when a dimension, a criterion, or
-   the blocker instructions change meaning. Nothing enforces the bump. Stored
+   either set of instructions changes meaning. Nothing enforces the bump. Stored
    scores go stale either way, because the profile hash every ledger entry
    carries covers the whole rubric; the version is what records name.
 

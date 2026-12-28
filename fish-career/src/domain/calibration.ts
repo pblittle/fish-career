@@ -6,6 +6,7 @@
 
 import type { TriageRow } from './answers.js';
 import type { PostingId } from './posting.js';
+import { unwantedIn } from './ranking.js';
 
 const averageRanks = (values: number[]): number[] => {
   const indexed = values.map((v, i) => [v, i] as const).sort((a, b) => a[0] - b[0]);
@@ -101,8 +102,9 @@ export const renderCalibration = (
             `${dimId} ${Math.round(c.value * 100)}% (conf ${c.confidence.toFixed(2)})`,
         )
         .join(', ');
+      const unwanted = unwantedIn(row);
       lines.push(
-        `  you ${humanRank(id)}, jev ${judgeRank(id)}: ${row.company}: ${row.title} | ${cells} | blocker ${row.blocker.toFixed(2)}`,
+        `  you ${humanRank(id)}, jev ${judgeRank(id)}: ${row.company}: ${row.title} | ${cells} | blocker ${row.blocker.toFixed(2)}${unwanted && ` | don't want: ${unwanted}`}`,
       );
     }
   }

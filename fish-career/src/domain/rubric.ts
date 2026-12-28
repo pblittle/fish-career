@@ -1,6 +1,7 @@
 // The rubric: the operator's judgment, stated as data. One judge request per
-// posting asks six Score dimensions plus one Noul hard-blocker check, and
-// the weights are combined here in code. Change a dimension and the version
+// posting asks six Score dimensions, one Noul hard-blocker check, and one
+// Noul for each line of the profile's own "Don't want" list, and the weights
+// are combined here in code. Change a dimension and the version
 // below must move with it, because every stored score names the rubric that
 // produced it.
 
@@ -86,30 +87,70 @@ export const BLOCKER_FLAG = 0.5;
 export const BLOCKER_INSTRUCTIONS =
   "The posting states a hard requirement the candidate explicitly cannot meet, such as work authorization, a required certification, a required location or relocation, or an experience bar far beyond the candidate's. Requirements the candidate could plausibly satisfy do not count.";
 
+export const DONT_WANT_INSTRUCTIONS =
+  'The posting says or clearly implies that the job includes the thing named below, which the candidate says they do not want. A posting that does not mention it, or rules it out, does not count.';
+
+const DONT_WANT_HEADING = /^#+\s.*\b(?:don['\u2019]?t|do not) want\b/i;
+
+// The items under the profile's "Don't want" heading. Being able to do a thing
+// is not wanting to, so each is asked about on its own instead of being left
+// for a dimension to notice.
+export const dontWant = (profile: string): string[] => {
+  const items: string[] = [];
+  let listed = false;
+  for (const line of profile.split(/\r?\n/)) {
+    const item = line.match(/^\s*(?:[-*+]|\d+[.)])\s+(.+)/)?.[1];
+    if (/^#+\s/.test(line)) listed = DONT_WANT_HEADING.test(line);
+    else if (listed && item) items.push(item.trim());
+    // An indented line carries on the item above it.
+    else if (listed && items.length > 0 && /^\s+\S/.test(line))
+      items.push(`${items.pop()} ${line.trim()}`);
+  }
+  return [...new Set(items)];
+};
+
 // Bump when the dimensions, criteria or blocker instructions change meaning,
 // so a ledger entry can say which rubric produced it and a later run can tell
 // the score is no longer the current judgment.
 export const RUBRIC_VERSION = 2;
 
 // Everything a stored score is a judgment against: the profile text and the
-// rubric itself. Change either and old numbers stop being current.
+// rubric itself. Change either and old numbers stop being current. A profile
+// with no "Don't want" list is asked what it always was, so its hash is too.
 export const profileHash = (profile: string): string =>
   createHash('sha256')
     .update(profile)
     .update('\n')
     .update(JSON.stringify(DIMENSIONS))
     .update(BLOCKER_INSTRUCTIONS)
+    .update(dontWant(profile).length > 0 ? DONT_WANT_INSTRUCTIONS : '')
     .digest('hex')
     .slice(0, 12);
 
+export type Question =
+  | { type: 'noul'; instructions: string }
+  | { type: 'score'; instructions: string; criteria: readonly string[] };
+
+// The ID the judge answers a "Don't want" item under. The item itself is
+// profile text, so it stays out of the answers, which may be mirrored.
+export const dontWantId = (index: number): string => `dont_want_${index + 1}`;
+
 // One judge call's questions, as the API expects them.
-export const questions = Object.fromEntries([
-  ['hard_blocker', { type: 'noul', instructions: BLOCKER_INSTRUCTIONS }],
-  ...DIMENSIONS.map((d) => [
-    d.id,
-    { type: 'score', instructions: d.instructions, criteria: d.criteria },
-  ]),
-]);
+export const questionsFor = (profile: string): Record<string, Question> => ({
+  hard_blocker: { type: 'noul', instructions: BLOCKER_INSTRUCTIONS },
+  ...Object.fromEntries(
+    DIMENSIONS.map((d) => [
+      d.id,
+      { type: 'score', instructions: d.instructions, criteria: d.criteria } as const,
+    ]),
+  ),
+  ...Object.fromEntries(
+    dontWant(profile).map((item, i) => [
+      dontWantId(i),
+      { type: 'noul', instructions: `${DONT_WANT_INSTRUCTIONS}\n\n${item}` } as const,
+    ]),
+  ),
+});
 
 export const stateFor = (profile: string, posting: string): string =>
   `CANDIDATE PROFILE:\n${profile}\n\nJOB POSTING:\n${posting}`;

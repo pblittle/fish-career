@@ -59,7 +59,9 @@ profile and rubric, setting aside titles on the skip list. Named IDs are
 scored whatever their title, and the ledger is neither read nor written.
 `--rescore` scores every cached posting again. A `?` marks a dimension the
 judge answered below 0.5 confidence; a blocker at 0.5 or above sorts the row
-below every clean row and prints `<- check this one`.
+below every clean row and prints `<- check this one`. So does anything on the
+profile's "Don't want" list the job likely includes, at 0.5 or above; a note
+under the table names it.
 
 ## `fish arrivals`
 

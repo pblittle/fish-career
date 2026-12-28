@@ -19,6 +19,9 @@ export interface TraceRecord {
   rubric: number;
   version?: string;
   answers?: JevAnswers;
+  // The profile's "Don't want" items as asked, in question order. They are
+  // profile text, so a sink that sends records off the machine leaves them out.
+  dontWant?: string[];
   error?: string;
 }
 

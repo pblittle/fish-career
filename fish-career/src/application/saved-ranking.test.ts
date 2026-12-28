@@ -95,6 +95,41 @@ const ids = (ranking: { rows: { postingId: string }[] }): string[] =>
   ranking.rows.map((r) => r.postingId);
 
 describe('savedRanking', () => {
+  it('keeps the words a job was judged by when the list changes afterwards', async () => {
+    const profile = memoryProfileStore(
+      `${PROFILE}\n\n## Don't want\n- Frequent travel\n- Weekend shifts`,
+    );
+    const judge: Judge = {
+      ask: async (state) => ({ ...(await fakeJudge.ask(state)), model: 'jev-1.0.0' }),
+    };
+    const app = await harness(
+      [
+        posting(
+          '1',
+          'Platform Engineer',
+          'TypeScript, Node.js, AWS. Frequent travel to customers.',
+        ),
+        posting('2', 'Copywriter', 'Copywriting and spreadsheets.'),
+      ],
+      [],
+      { judge, profile },
+    );
+    const { rows } = await app.rankPostings();
+    // The better match goes last, because it includes something the profile does not want.
+    expect(rows.map((r) => [r.postingId, r.dontWant?.map((w) => w.probability >= 0.5)])).toEqual([
+      ['acme-2', [false, false]],
+      ['acme-1', [true, false]],
+    ]);
+
+    await profile.write(`${PROFILE}\n\n## Don't want\n- Weekend shifts`);
+    const saved = await app.savedRanking();
+    expect(saved.rows.at(-1)).toMatchObject({
+      postingId: 'acme-1',
+      stale: true,
+      dontWant: [{ item: 'Frequent travel' }, { item: 'Weekend shifts' }],
+    });
+  });
+
   it('rebuilds the rows the triage printed', async () => {
     const judge: Judge = {
       ask: async (state) => ({ ...(await fakeJudge.ask(state)), model: 'jev-1.0.0' }),

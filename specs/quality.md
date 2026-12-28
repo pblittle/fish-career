@@ -206,6 +206,9 @@ should not rely on — the signals that tune the rubric next:
   postings.
 - **The duplicate pair ranks 8 and 9.** Both listings are measured; the
   table's collapse rule presents them as one row with the other office named.
+- **The "Don't want" questions are not measured.** The fixture profile has no
+  such list, so no recorded answer or metric covers them. How often a real
+  judge answers one wrongly is unknown.
 - **Contoso's thin posting is deliberately missing.** Fetch drops a body
   under `MIN_SCORABLE_TEXT` as thin text, so it never reaches the judge; the
   report shows it as unscored rather than silently dropping it.

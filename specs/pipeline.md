@@ -113,19 +113,27 @@ boundary below are the answer.
   current profile and rubric (`--rescore`: all of them), setting aside any
   whose title is on the skip list, counted as off target. A posting named by
   ID is scored whatever its title.
-- One judge call per posting: six Score dimensions plus one Noul
-  hard-blocker. Weights, criteria, and blocker instructions are data in
-  `DIMENSIONS` in `src/domain/rubric.ts`, versioned by `RUBRIC_VERSION`, where
-  they can be argued with.
+- One judge call per posting: six Score dimensions, one Noul hard-blocker,
+  and one Noul for each item of the profile's "Don't want" list. Weights,
+  criteria, and the blocker and "Don't want" instructions are data in
+  `src/domain/rubric.ts`, versioned by `RUBRIC_VERSION`, where they can be
+  argued with.
+- The "Don't want" list is what the operator does not want to do, whether or
+  not they can. `dontWant()` reads it from the list items under a heading that
+  says "don't want" or "do not want", up to the next heading. Each item is
+  its own question, so a yes names the item. A profile without the list is
+  asked what it was before the list existed, and its hash is the same.
 - Judge calls retry with backoff on 429, 5xx, and dropped connections; a 4xx
   throws at once. Every call writes a trace: latency, token usage, raw
-  answers, profile hash, rubric version.
+  answers, the "Don't want" items as asked, profile hash, rubric version.
 - Every row a whole-cache run scores checkpoints to the ledger immediately; a
   crash loses at most the row in flight. A run over named postings is a spot
   check: it scores and traces but leaves the ledger alone, so it neither
   settles nor refreshes those entries.
 - Ranking: a blocker at 0.5 or above demotes a row below every clean row,
-  regardless of composite. Region-labelled variants of one vacancy collapse
+  regardless of composite, and so does a "Don't want" item at 0.5 or above.
+  The table names each such item. Neither changes the composite.
+  Region-labelled variants of one vacancy collapse
   to one row that names the other offices; a bare base title stays its own
   row, because hiding a distinct posting is worse than showing a duplicate.
 - The ledger records score plus provenance (profile hash, rubric version). A
@@ -145,6 +153,9 @@ boundary below are the answer.
   replaces a real one.
 - `stale` marks a row whose answer was made under another profile. The row
   stays, because an old score still orders the list; a reader says it is old.
+- A row names its "Don't want" items as they were when it was judged, not as
+  the profile lists them now. An answer from before the list was asked about
+  has no `dontWant`: not asked is not a no.
 - `foldedIds` names the postings a row stands for besides its own, so a grade
   on any of them can be found. `triage_postings` does not return it.
 - `unanswered` counts the cached postings with no answer to build a row from,
@@ -241,10 +252,11 @@ watched.
 
 ### Boundaries validated at runtime
 
-- Judge responses: a runtime schema requires the hard blocker and every
-  dimension with a score on that dimension's criteria ladder (0 to the last
-  rung) and a confidence in 0..1. A malformed answer fails that posting loudly
-  rather than being clamped.
+- Judge responses: a runtime schema requires an answer to every question that
+  was asked: a probability in 0..1 for the hard blocker and each "Don't want"
+  item, and for each dimension a score on that dimension's criteria ladder (0
+  to the last rung) and a confidence in 0..1. A malformed answer fails that
+  posting loudly rather than being clamped.
 - Watchlist entries and preferences: invalid entries are dropped on read, not
   trusted. The watchlist store never writes over a file that holds entries it
   dropped or could not parse; an add or remove refuses until the file is fixed.

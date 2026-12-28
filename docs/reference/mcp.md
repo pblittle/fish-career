@@ -99,8 +99,9 @@ With neither, it scores the cached postings not yet scored under the current
 profile and rubric, setting aside titles on the skip list. Output: `runId`
 (readable at `fish://runs/{runId}`), `rows[]` (`postingId`, `title`,
 `company`, `composite`, `dims` of `{ value, confidence }` per dimension,
-`blocker`, optional `variants`), `errors[]`, `scored[]`, `skipped`,
-`offTarget`. Errors: `NO_JUDGE`, `NO_PROFILE`, `NOTHING_TO_SCORE`,
+`blocker`, optional `dontWant` of `{ item, probability }` per line of the
+profile's "Don't want" list, optional `variants`), `errors[]`, `scored[]`,
+`skipped`, `offTarget`. Errors: `NO_JUDGE`, `NO_PROFILE`, `NOTHING_TO_SCORE`,
 `POSTING_NOT_FOUND`, `LEDGER_UNREADABLE`.
 
 ### `evaluate_ranking`
@@ -157,7 +158,7 @@ The profile is sent verbatim to the judge on every scoring call. Output:
 | `fish://watchlist` | `application/json` | `[{ name, provider, slug }]` |
 | `fish://postings` | `application/json` | `[{ postingId, title, company, location, compensation, url, published }]`, sorted by ID |
 | `fish://postings/{postingId}` | `text/plain` | One posting's cached text, header included |
-| `fish://rubric/current` | `application/json` | `{ version, dimensions[], blockerInstructions }` |
+| `fish://rubric/current` | `application/json` | `{ version, dimensions[], blockerInstructions, dontWantInstructions }` |
 | `fish://calibrations/latest` | `application/json` | The latest calibration record, or `{ note }` |
 | `fish://runs/latest` | `application/json` | `{ runId, records[] }` for the latest scoring run, or `{ note }` |
 | `fish://runs/{runId}` | `application/json` | `{ runId, records[] }` for one run |

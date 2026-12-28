@@ -27,6 +27,10 @@ export const triageRowSchema = z.object({
   composite: z.number().min(0).max(1),
   dims: z.record(z.string(), dimensionSchema),
   blocker: z.number().min(0).max(1),
+  dontWant: z
+    .array(z.object({ item: z.string(), probability: z.number().min(0).max(1) }))
+    .optional()
+    .describe('Each line of the profile\'s "Don\'t want" list, and how likely the job includes it'),
   variants: z.array(z.string()).optional(),
 });
 

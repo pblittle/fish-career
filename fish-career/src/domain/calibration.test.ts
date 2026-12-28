@@ -84,6 +84,20 @@ describe('renderCalibration', () => {
     expect(out).toContain('blocker 0.10');
   });
 
+  it('says when something unwanted, not the dimensions, put a job last', () => {
+    const last = {
+      ...row('a', 'Alpha', 'Role A', 0.9),
+      dontWant: [
+        { item: 'Frequent travel', probability: 0.92 },
+        { item: 'Weekend shifts', probability: 0.1 },
+      ],
+    };
+    const others = [row('c', 'C', 'Role C', 0.8), row('b', 'Beta', 'Role B', 0.7)];
+    const out = renderCalibration(['a', 'b', 'c'], [...others, last], 0.5);
+    expect(out).toContain("blocker 0.10 | don't want: Frequent travel (92%)");
+    expect(out).not.toContain('Weekend shifts');
+  });
+
   it('skips postings the rows do not contain', () => {
     const out = renderCalibration(['b', 'missing'], rows, null);
     expect(out).toContain('Beta: Role B');

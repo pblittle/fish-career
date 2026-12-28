@@ -28,11 +28,11 @@ export const registerPrompts = (server: McpServer): void => {
         [
           'Set up this fish.career workspace with me, in order, asking before anything destructive:',
           '',
-          '1. Read the profile at fish://profile/current. If it is empty or thin, interview me briefly and write one with profile_update. It needs target roles, level, location and remote constraint, compensation floor, core skills, domains I want, and hard constraints. No contact details.',
-          '2. Read the rubric at fish://rubric/current and tell me in one paragraph what the dimensions and the blocker check will judge.',
+          '1. Read the profile at fish://profile/current. If it is empty or thin, interview me briefly and write one with profile_update. It needs target roles, level, location and remote constraint, compensation floor, core skills, domains I want, and hard constraints. Then ask what I do not want to do, even where I can do it, and write one bullet for each under the heading "## Don\'t want": the judge asks about every bullet, and a job that likely includes one ranks below the rest. No contact details.',
+          '2. Read the rubric at fish://rubric/current and tell me in one paragraph what the dimensions, the blocker check, and my "Don\'t want" list will judge.',
           '3. Ask which companies I want watched. If I give a posting or board URL, call watchlist_add with it, and if it is refused, tell me why. For a company name, call watchlist_probe, show me the sample titles so we verify the board identity, then call watchlist_add.',
           '4. Call fetch_postings and summarize the arrivals.',
-          '5. Call triage_postings and read me the top five with the reasons, flagging low-confidence cells and any blocker.',
+          '5. Call triage_postings and read me the top five with the reasons, flagging low-confidence cells, any blocker, and anything I said I do not want.',
           '6. Call calibration_start and hand me the slice to rank blind, best first, before showing me any scores. Then call calibration_submit with my order and explain the agreement.',
         ].join('\n'),
       ),
@@ -56,7 +56,7 @@ export const registerPrompts = (server: McpServer): void => {
     ({ count }) =>
       prompt(
         [
-          `Fetch new postings and triage them. Report the top ${count} rows with: company and title, the composite, the two dimensions that drove it, and any blocker or low-confidence flag.`,
+          `Fetch new postings and triage them. Report the top ${count} rows with: company and title, the composite, the two dimensions that drove it, and any blocker, low-confidence flag, or thing I said I do not want.`,
           '',
           'For each row, read the posting itself at fish://postings/{postingId} before you characterize it, and say plainly when the rubric cannot see something that matters (team, stage, red flags in the language). Do not sell me on a posting; if it is weak, say why.',
         ].join('\n'),
@@ -75,7 +75,7 @@ export const registerPrompts = (server: McpServer): void => {
     ({ postingId }) =>
       prompt(
         postingId
-          ? `Explain why ${postingId} ranked where it did. Read it at fish://postings/${postingId}, then walk through each dimension: the value, the confidence, the criteria rung it landed on, and the blocker probability. Say which profile lines the judge read, and where the profile is too vague for a confident answer.`
+          ? `Explain why ${postingId} ranked where it did. Read it at fish://postings/${postingId}, then walk through each dimension: the value, the confidence, the criteria rung it landed on, the blocker probability, and anything it likely includes that I do not want. Say which profile lines the judge read, and where the profile is too vague for a confident answer.`
           : 'Explain the top rows of the last triage. For each, walk through the dimension cells that drove its place, name the profile lines the judge read, and flag the low-confidence cells. End with the single profile or weight change that would most change this ranking.',
       ),
   );

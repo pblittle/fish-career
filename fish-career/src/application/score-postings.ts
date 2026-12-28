@@ -11,7 +11,7 @@ import { rowFromAnswers, type TriageRow } from '../domain/answers.js';
 import { ApplicationError, NO_JUDGE_MESSAGE } from '../domain/errors.js';
 import { type PostingRecord, postingHash } from '../domain/posting.js';
 import { rankRows } from '../domain/ranking.js';
-import { profileHash, RUBRIC_VERSION, stateFor } from '../domain/rubric.js';
+import { dontWant, profileHash, questionsFor, RUBRIC_VERSION, stateFor } from '../domain/rubric.js';
 import type { CareerDependencies } from './dependencies.js';
 
 export interface ScoreOptions {
@@ -34,6 +34,8 @@ export const scorePostings =
       throw new ApplicationError('NO_JUDGE', NO_JUDGE_MESSAGE);
     }
     const hash = profileHash(opts.profile);
+    const questions = questionsFor(opts.profile);
+    const unwanted = dontWant(opts.profile);
     const provenance = { profileHash: hash, rubric: RUBRIC_VERSION };
     // One run ID per scoring call, so every trace can be read back as a run.
     const runId = opts.runId ?? randomUUID();
@@ -43,10 +45,11 @@ export const scorePostings =
       const started = Date.now();
       const textHash = postingHash(record.text);
       try {
-        const call = await judge.ask(stateFor(opts.profile, record.text));
+        const call = await judge.ask(stateFor(opts.profile, record.text), questions);
         const row = rowFromAnswers(record.id, call.answers, {
           title: record.title,
           company: record.company,
+          dontWant: unwanted,
         });
         rows.push(row);
         if (opts.markLedger) {
@@ -67,6 +70,7 @@ export const scorePostings =
           rubric: RUBRIC_VERSION,
           version: deps.version,
           answers: call.answers,
+          dontWant: unwanted,
         });
       } catch (err) {
         errors.push(`${record.id}: ${String((err as Error).message ?? err)}`);

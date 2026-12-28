@@ -15,7 +15,7 @@ until a command writes it.
 
 | Path | Written by | Format |
 |---|---|---|
-| `fish.md` | `profile set`, `profile_update` | Markdown, sent verbatim to the judge |
+| `fish.md` | `profile set`, `profile_update` | Markdown, sent verbatim to the judge, which is also asked about each item under a `## Don't want` heading |
 | `watchlist.json` | `watchlist add` and `remove` | `{ "companies": [{ "name", "provider", "slug" }] }` |
 | `preferences.json` | you | `{ "preferences": [{ "better", "worse", "source" }] }`, posting IDs and the profile line each pair comes from |
 | `skip-titles.txt` | you | One title phrase per line; `#` starts a comment |
@@ -75,10 +75,11 @@ PUBLISHED: <first publication time>
   that does not parse is never overwritten.
 - **`traces.jsonl`** records `at`, `runId`, `postingId`, `postingHash`,
   `status`, `latencyMs`, `attempts`, `inputTokens`, `outputTokens`, `model`,
-  `profileHash`, `rubric`, `version`, and `answers` or `error`. One `runId`
-  joins the calls of one scoring run. `model` is the version that answered
-  when the judge's response names one, otherwise the name the request asked
-  for. This file is the source of truth for every score.
+  `profileHash`, `rubric`, `version`, and `answers` with `dontWant` (the
+  profile's "Don't want" items as asked), or `error`. One `runId` joins the
+  calls of one scoring run. `model` is the version that answered when the
+  judge's response names one, otherwise the name the request asked for. This
+  file is the source of truth for every score.
 - **`verdicts.json`** maps a posting ID to `{ postingId, label, profileHash,
   rubric, at }`. A verdict never goes stale. A file that does not parse
   refuses every new verdict rather than being overwritten.

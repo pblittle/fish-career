@@ -18,6 +18,7 @@ import {
 import { memoryProvider } from '../adapters/fake/providers.js';
 import { fakeJudge } from '../adapters/judge/fake.js';
 import type { Posting } from '../domain/posting.js';
+import type { Judge } from '../ports/judge.js';
 import { type CareerApplication, createApplication } from './career-application.js';
 import type { CareerDependencies } from './dependencies.js';
 
@@ -354,6 +355,31 @@ describe('the complete workflow over in-memory ports', () => {
     const preview = await h.app.previewPosting({ postingId: 'acme-1' });
     expect(preview.state).toContain('JOB POSTING:');
     expect(preview.questions.hard_blocker).toBeDefined();
+  });
+
+  it("asks about the don't want list when it scores, explains, and previews", async () => {
+    const traces = memoryTraceSink();
+    const profile = memoryProfileStore("Senior engineer.\n\n## Don't want\n- Frequent travel");
+    const asked: string[] = [];
+    const judge: Judge = {
+      ask: async (state, questions) => {
+        asked.push(String(questions.dont_want_1?.instructions));
+        return fakeJudge.ask(state);
+      },
+    };
+    const h = harness({ traces, profile, judge });
+    await h.app.fetchPostings();
+    await h.app.rankPostings({ postingIds: ['acme-1'] });
+    const { row } = await h.app.explainPosting({ postingId: 'acme-1' });
+    expect(row.dontWant).toMatchObject([{ item: 'Frequent travel' }]);
+    expect(traces.records.map((r) => r.dontWant)).toEqual([
+      ['Frequent travel'],
+      ['Frequent travel'],
+    ]);
+    const preview = await h.app.previewPosting({ postingId: 'acme-1' });
+    expect([...asked, preview.questions.dont_want_1?.instructions]).toEqual(
+      Array(3).fill(expect.stringContaining('Frequent travel')),
+    );
   });
 
   it('reports the pending calibration so a slice can be redrawn', async () => {

@@ -50,10 +50,18 @@ export const savedRanking = (deps: CareerDependencies) => async (): Promise<Save
   // The file is append-only, so the last answer for a posting is its newest.
   // A failed call has no answers, another rubric asked other questions, and
   // the stand-in judge is not a judgment; none of them replaces a real answer.
-  const newest = new Map<PostingId, { answers: JevAnswers; profileHash: string }>();
+  const newest = new Map<
+    PostingId,
+    { answers: JevAnswers; dontWant?: string[]; profileHash: string }
+  >();
   for (const { answers, ...record } of records) {
     if (!answers || record.rubric !== RUBRIC_VERSION || record.model === FAKE_JUDGE_MODEL) continue;
-    newest.set(record.postingId, { answers, profileHash: record.profileHash });
+    newest.set(record.postingId, {
+      answers,
+      // Named by the list as it was asked: the profile may have changed since.
+      dontWant: record.dontWant,
+      profileHash: record.profileHash,
+    });
   }
 
   const phrases = (await deps.skipTitles?.read()) ?? [];
@@ -61,7 +69,7 @@ export const savedRanking = (deps: CareerDependencies) => async (): Promise<Save
   const onTarget = cached.filter((r) => !offTargetPhrase(r.title, phrases));
   const answered = onTarget.flatMap((r) => {
     const saved = newest.get(r.id);
-    return saved ? [rowFromAnswers(r.id, saved.answers, r)] : [];
+    return saved ? [rowFromAnswers(r.id, saved.answers, { ...r, dontWant: saved.dontWant })] : [];
   });
 
   const current = profileHash(profile);
