@@ -69,10 +69,10 @@ a pair the ranking keeps getting backwards.
    - Weekend shifts
    ```
 
-   The judge is asked about each item on its own, and a job that likely
-   includes one ranks below every job that does not, with the item named under
-   the table. Changing the list makes every score stale, as any profile edit
-   does. A job you want despite an item is a reason to reword the item.
+   The judge is asked about each item on its own, and a job that likely includes
+   one ranks below every job with nothing against it, with the item named
+   under the table. Changing the list makes every score stale, as any profile
+   edit does. A job you want despite an item is a reason to reword the item.
 
 6. **Skip titles you never want.** Add phrases to
    `$FISH_HOME/skip-titles.txt`, one per line:

@@ -2,7 +2,8 @@
 
 Local-first job search: an MCP server and CLI that rank postings against your
 profile, explain every score, and measure the ranking against your own
-judgment.
+judgment. Your profile can also list what you do not want, and a job that likely
+includes it ranks below the rest.
 
 This is the package README. The documentation lives in the repository:
 **<https://github.com/pblittle/fish-career#documentation>**

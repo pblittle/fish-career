@@ -12,6 +12,14 @@ fish.career turns that stream into a small ranked table with the reasons
 attached, and proves measurably that the ordering tracks your judgment rather
 than a model's taste.
 
+It also asks what you want, because being able to do a job is not the same as
+wanting it. List what you do not want in your profile, such as frequent travel,
+and the judge is asked about each item on its own. A job that likely includes
+one ranks below every job with nothing against it, however well it matches, and
+the item is named under the table.
+[Tune the ranking](./docs/how-to/tune-the-ranking.md) shows how to write the
+list.
+
 ## Proof
 
 The ranking is measured, not asserted. [`fish-career/eval/`](./fish-career/eval)
@@ -76,6 +84,8 @@ holds the gate, the boundaries, and the commit rules.
 - Ashby compensation ranges arrive as written by the employer, unverified.
 - The judge's calibration on job postings is unknown until the first
   calibration run; treat early rankings as a measurement, not a verdict.
+- The "Don't want" questions are not part of the measured quality yet: the
+  labeled dataset's profile has no such list.
 - One profile per `FISH_HOME`. No auto-applying, no authenticated scraping,
   no LinkedIn.
 
