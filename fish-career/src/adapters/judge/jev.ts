@@ -10,7 +10,7 @@
 
 import { z } from 'zod';
 import type { JevAnswers } from '../../domain/answers.js';
-import { DIMENSIONS, questions } from '../../domain/rubric.js';
+import { type Question, questionsFor } from '../../domain/rubric.js';
 import type { Judge, JudgeAnswer } from '../../ports/judge.js';
 
 const JEV_URL = 'https://api.typesafe.ai/v1/systemone';
@@ -18,22 +18,28 @@ const JEV_TIMEOUT_MS = 30_000;
 const MAX_ATTEMPTS = 3;
 const RETRY_BASE_MS = 500;
 
-// A score is a position on the dimension's criteria ladder, 0 to the last
-// rung, so each dimension validates against its own last rung.
-const dimensionSchema = (lastRung: number) =>
+// Every question asked needs its answer: a probability for a yes or no, and
+// for a score a position on its own criteria ladder, 0 to the last rung.
+const answersSchema = (questions: Record<string, Question>) =>
   z
-    .object({
-      score: z.number().min(0).max(lastRung),
-      confidence: z.number().min(0).max(1),
-    })
+    .object(
+      Object.fromEntries(
+        Object.entries(questions).map(([id, q]) => [
+          id,
+          (q.type === 'noul'
+            ? z.object({ noul: z.number().min(0).max(1) })
+            : z.object({
+                score: z
+                  .number()
+                  .min(0)
+                  .max(q.criteria.length - 1),
+                confidence: z.number().min(0).max(1),
+              })
+          ).catchall(z.unknown()),
+        ]),
+      ),
+    )
     .catchall(z.unknown());
-
-const answersSchema = z
-  .object({
-    hard_blocker: z.object({ noul: z.number().min(0).max(1) }).catchall(z.unknown()),
-    ...Object.fromEntries(DIMENSIONS.map((d) => [d.id, dimensionSchema(d.criteria.length - 1)])),
-  })
-  .catchall(z.unknown());
 
 export class JudgeResponseError extends Error {
   constructor(message: string) {
@@ -42,8 +48,8 @@ export class JudgeResponseError extends Error {
   }
 }
 
-export const validateAnswers = (value: unknown): JevAnswers => {
-  const parsed = answersSchema.safeParse(value);
+export const validateAnswers = (value: unknown, questions = questionsFor('')): JevAnswers => {
+  const parsed = answersSchema(questions).safeParse(value);
   if (!parsed.success) {
     const detail = parsed.error.issues
       .slice(0, 3)
@@ -73,7 +79,11 @@ export interface JevOptions {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export async function callJev(state: string, opts: JevOptions = {}): Promise<JevCall> {
+export async function callJev(
+  state: string,
+  opts: JevOptions = {},
+  questions = questionsFor(''),
+): Promise<JevCall> {
   const doFetch = opts.fetchImpl ?? fetch;
   const base = opts.retryBaseMs ?? RETRY_BASE_MS;
   const timeout = opts.timeoutMs ?? JEV_TIMEOUT_MS;
@@ -108,7 +118,7 @@ export async function callJev(state: string, opts: JevOptions = {}): Promise<Jev
         model?: unknown;
       };
       return {
-        answers: validateAnswers(body.answers),
+        answers: validateAnswers(body.answers, questions),
         latencyMs: Date.now() - started,
         inputTokens: body.usage?.input_tokens ?? 0,
         outputTokens: body.usage?.output_tokens ?? 0,
@@ -135,8 +145,8 @@ export class JevJudge implements Judge {
     this.opts = opts;
   }
 
-  async ask(state: string): Promise<JudgeAnswer> {
-    const call = await callJev(state, this.opts);
+  async ask(state: string, questions: Record<string, Question>): Promise<JudgeAnswer> {
+    const call = await callJev(state, this.opts, questions);
     return {
       answers: call.answers,
       latencyMs: call.latencyMs,

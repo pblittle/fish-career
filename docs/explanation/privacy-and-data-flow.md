@@ -30,11 +30,12 @@ out of any public tree, and lets two worktrees keep separate state.
    there is no judge call at all.
 3. **Optional trace mirror.** With `FISH_TRACE=langsmith` and
    `LANGSMITH_API_KEY` set, each judge call is also POSTed to
-   `api.smith.langchain.com/runs`. The mirror carries posting IDs, posting
-   and profile hashes, the model, attempts, token counts, the application
-   version, and the typed answers, never the posting text or the profile
-   text. The local `state/traces.jsonl` is always written and stays the
-   source of truth; a failing mirror never fails a scoring run.
+   `api.smith.langchain.com/runs`. The mirror carries posting IDs, posting and
+   profile hashes, the model, attempts, token counts, the application version,
+   and the typed answers, never the posting text or the profile text. An
+   answer about your "Don't want" list goes under its number (`dont_want_1`),
+   without the words. The local `state/traces.jsonl` is always written and
+   stays the source of truth; a failing mirror never fails a scoring run.
 
 There is no telemetry, no analytics, no crash reporting, and no update check.
 A host app you connect fish to (and any other server it runs, such as a web

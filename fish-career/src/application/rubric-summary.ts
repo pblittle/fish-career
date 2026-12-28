@@ -1,4 +1,9 @@
-import { BLOCKER_INSTRUCTIONS, DIMENSIONS, RUBRIC_VERSION } from '../domain/rubric.js';
+import {
+  BLOCKER_INSTRUCTIONS,
+  DIMENSIONS,
+  DONT_WANT_INSTRUCTIONS,
+  RUBRIC_VERSION,
+} from '../domain/rubric.js';
 
 export interface RubricSummary {
   version: number;
@@ -9,6 +14,8 @@ export interface RubricSummary {
     criteria: readonly string[];
   }[];
   blockerInstructions: string;
+  // Asked once for each line of the profile's "Don't want" list.
+  dontWantInstructions: string;
 }
 
 // The rubric as data, for a resource or an explanation. Read-only by design:
@@ -23,4 +30,5 @@ export const rubricSummary = (): RubricSummary => ({
     criteria: d.criteria,
   })),
   blockerInstructions: BLOCKER_INSTRUCTIONS,
+  dontWantInstructions: DONT_WANT_INSTRUCTIONS,
 });

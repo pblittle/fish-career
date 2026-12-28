@@ -96,6 +96,22 @@ describe('weightSensitivity', () => {
     expect(domain?.maxRankShift).toBe(0);
   });
 
+  it('ranks a job with something unwanted last, as the table does', () => {
+    const unwanted = {
+      ...row('unwanted', 1, 0.9),
+      dontWant: [{ item: 'Frequent travel', probability: 0.9 }],
+    };
+    // With the demotion the top two are a and b under any weights, so no weight changes them.
+    for (const report of weightSensitivity(
+      [...rows, unwanted],
+      { skills: 0.5, domain: 0.5 },
+      { k: 2 },
+    )) {
+      expect(report.topKOverlap).toBe(1);
+      expect(report.maxRankShift).toBeLessThanOrEqual(1);
+    }
+  });
+
   it('keeps blockers demoted whatever the weights do', () => {
     const blocked = [...rows, { ...row('blocked', 1, 1), blocker: 0.9 }];
     for (const report of weightSensitivity(blocked, { skills: 0.5, domain: 0.5 }, { k: 3 })) {

@@ -19,6 +19,7 @@ export interface BaselineFile {
   capturedAt: string;
   model: string;
   rubric: number;
+  dontWant?: string[];
   entries: {
     postingId: string;
     file: string;
@@ -45,7 +46,11 @@ export const runQuality = async (
     labelsFile.postings.map((p) => [p.postingId, p.relevance]),
   );
   const rows = baseline.entries.map((e) =>
-    rowFromAnswers(postingIdFromFile(e.file), e.answers, { title: e.title, company: e.company }),
+    rowFromAnswers(postingIdFromFile(e.file), e.answers, {
+      title: e.title,
+      company: e.company,
+      dontWant: baseline.dontWant,
+    }),
   );
   const report = qualityReport(rows, labels, { k: opts.k ?? 5 });
   const text = opts.json

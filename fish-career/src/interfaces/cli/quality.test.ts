@@ -102,6 +102,25 @@ describe('the recorded quality baseline', () => {
     expect(unblocked.at(-1)?.postingId).toBe('globex-adversarial');
   });
 
+  it('puts an unwanted posting below the blocked rows it scores under, and calls that in order', async () => {
+    const baseline = JSON.parse(readFileSync(join(evalDir, 'base-run.json'), 'utf8')) as {
+      dontWant?: string[];
+      entries: { postingId: string; answers: Record<string, { noul?: number }> }[];
+    };
+    baseline.dontWant = ['Frequent travel'];
+    for (const e of baseline.entries) {
+      e.answers.dont_want_1 = { noul: e.postingId === 'globex-adversarial' ? 1 : 0 };
+    }
+    const dir = mkdtempSync(join(tmpdir(), 'fish-quality-'));
+    writeFileSync(join(dir, 'base-run.json'), JSON.stringify(baseline));
+    copyFileSync(join(evalDir, 'labels.json'), join(dir, 'labels.json'));
+    const { report } = await runQuality({ dir, k: 5 });
+    const scored = report.ranked.filter((e) => !e.missing);
+    expect(scored.at(-1)?.postingId).toBe('globex-adversarial');
+    expect(scored.at(-2)?.blocker).toBeGreaterThanOrEqual(BLOCKER_FLAG);
+    expect(report.blockersBelowClean).toBe(true);
+  });
+
   it('loses four pairs to the adversarial posting recording just under the blocker flag', async () => {
     // specs/quality.md states this figure. Unflagged, the posting ranks above
     // the four blocked rows graded 1; flagged, the same answers read 85 of 91.

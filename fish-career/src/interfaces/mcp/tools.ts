@@ -250,7 +250,7 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     {
       title: 'Score postings against the profile with the judge',
       description:
-        'Scores postings and returns the ranked table: per-dimension values and confidences, a composite, and a blocker probability. By default scores only postings never scored before under the current profile and rubric, setting aside any whose title matches a phrase in skip-titles.txt; pass explicit posting IDs to score a chosen slice without touching the ledger, or rescore=true to redo the cache. A "?" marks a low-confidence dimension; a blocker at 0.5+ demotes the row below clean rows whatever the composite. Requires a judge (a TypeSafe key, or FISH_JUDGE=fake).',
+        'Scores postings and returns the ranked table: per-dimension values and confidences, a composite, a blocker probability, and how likely the job includes each thing on the profile\'s "Don\'t want" list. By default scores only postings never scored before under the current profile and rubric, setting aside any whose title matches a phrase in skip-titles.txt; pass explicit posting IDs to score a chosen slice without touching the ledger, or rescore=true to redo the cache. A "?" marks a low-confidence dimension; a blocker at 0.5+ or an unwanted thing at 0.75+ demotes the row below clean rows whatever the composite. Requires a judge (a TypeSafe key, or FISH_JUDGE=fake).',
       inputSchema: z.object({
         postingIds: z
           .array(z.string())

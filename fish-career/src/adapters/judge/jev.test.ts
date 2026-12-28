@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DIMENSIONS } from '../../domain/rubric.js';
-import { callJev, JudgeResponseError, validateAnswers } from './jev.js';
+import { DIMENSIONS, questionsFor } from '../../domain/rubric.js';
+import { callJev, JevJudge, JudgeResponseError, validateAnswers } from './jev.js';
 
 const fullAnswers = (): Record<string, unknown> => ({
   hard_blocker: { noul: 0 },
@@ -52,6 +52,35 @@ describe('validateAnswers', () => {
     const answers = fullAnswers();
     delete answers.hard_blocker;
     expect(() => validateAnswers(answers)).toThrow(/hard_blocker/);
+  });
+});
+
+describe("a profile with a don't want list", () => {
+  const asked = questionsFor("## Don't want\n- Frequent travel");
+
+  it('rejects an answer set that skips a line of the list, naming no profile text', () => {
+    expect(() => validateAnswers(fullAnswers(), asked)).toThrow(/dont_want_1/);
+    expect(() => validateAnswers(fullAnswers(), asked)).not.toThrow(/travel/);
+    const full = { ...fullAnswers(), dont_want_1: { noul: 0.7 } };
+    expect(validateAnswers(full, asked).dont_want_1?.noul).toBe(0.7);
+    expect(() => validateAnswers({ ...full, dont_want_1: { noul: 1.2 } }, asked)).toThrow(
+      /dont_want_1/,
+    );
+  });
+
+  it('sends the questions it is given, and holds the answer to them', async () => {
+    let sent: { questions?: unknown } = {};
+    let answers = { ...fullAnswers(), dont_want_1: { noul: 0.7 } } as Record<string, unknown>;
+    const judge = new JevJudge({
+      fetchImpl: (async (_url: string, init: RequestInit) => {
+        sent = JSON.parse(String(init.body));
+        return { ok: true, status: 200, json: async () => ({ answers }) } as unknown as Response;
+      }) as unknown as typeof fetch,
+    });
+    await judge.ask('state', asked);
+    expect(sent.questions).toEqual(asked);
+    answers = fullAnswers();
+    await expect(judge.ask('state', asked)).rejects.toThrow(/dont_want_1/);
   });
 });
 

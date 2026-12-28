@@ -7,12 +7,14 @@
 // inspectable rules: keyword overlap for skills and domain, a stated floor
 // for compensation, title words for level, title words against the profile's
 // stated preference for track, and explicit on-site or
-// relocation language for the hard blocker. A real judge answers these
+// relocation language for the hard blocker, and the item's own words for
+// each line of the "Don't want" list. A real judge answers these
 // questions with judgment; this one answers them with string matching, so a
 // ranking it produces is a demonstration of the pipeline, never a claim
 // about a posting.
 
 import { FAKE_JUDGE_MODEL, type JevAnswers } from '../../domain/answers.js';
+import { dontWant, dontWantId } from '../../domain/rubric.js';
 import type { Judge, JudgeAnswer } from '../../ports/judge.js';
 
 const between = (state: string): { profile: string; posting: string } => {
@@ -146,6 +148,12 @@ export const fakeAnswers = (state: string): JevAnswers => {
     comp: { score: compScore(profile, posting), confidence: 0.8 },
     domain: { score: domainScore(profile, posting), confidence: 0.7 },
     track: { score: trackScore(profile, title), confidence: 0.8 },
+    ...Object.fromEntries(
+      dontWant(profile).map((item, i) => [
+        dontWantId(i),
+        { noul: posting.toLowerCase().includes(item.toLowerCase()) ? 0.9 : 0.05 },
+      ]),
+    ),
   };
 };
 
@@ -158,4 +166,4 @@ export const fakeJudgeCall = async (state: string): Promise<JudgeAnswer> => ({
   attempts: 1,
 });
 
-export const fakeJudge: Judge = { ask: fakeJudgeCall };
+export const fakeJudge = { ask: fakeJudgeCall } satisfies Judge;

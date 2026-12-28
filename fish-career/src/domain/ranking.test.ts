@@ -28,6 +28,21 @@ describe('rankRows', () => {
     expect(rows.map((r) => r.postingId)).toEqual(['clean', 'blocked']);
   });
 
+  it('demotes a job that likely includes something the profile does not want', () => {
+    const travel = (probability: number) => ({
+      dontWant: [
+        { item: 'Weekend shifts', probability: 0.1 },
+        { item: 'Frequent travel', probability },
+      ],
+    });
+    const rows = rankRows([
+      tableRow('travels', 0.99, 0, travel(0.75)),
+      tableRow('stays', 0.6, 0, travel(0.74)),
+      tableRow('clean', 0.5),
+    ]);
+    expect(rows.map((r) => r.postingId)).toEqual(['stays', 'clean', 'travels']);
+  });
+
   it('sorts within the blocker class by composite', () => {
     const rows = rankRows([tableRow('bad-low', 0.3, 0.6), tableRow('bad-high', 0.8, 0.6)]);
     expect(rows.map((r) => r.postingId)).toEqual(['bad-high', 'bad-low']);
@@ -85,6 +100,24 @@ describe('renderTable', () => {
     expect(out).toContain('100% ');
     expect(out).toContain('0.55  <- check this one');
     expect(out).toContain('81%');
+  });
+
+  it('names what a job likely includes that the profile does not want', () => {
+    const out = renderTable([
+      {
+        ...row,
+        blocker: 0.1,
+        dontWant: [
+          { item: 'Frequent travel', probability: 0.92 },
+          { item: 'Weekend shifts', probability: 0.2 },
+        ],
+      },
+    ]);
+    expect(out).toContain('0.10  <- check this one');
+    expect(out).toContain(
+      "Acme: Platform Lead likely includes what you don't want: Frequent travel (92%).",
+    );
+    expect(out).not.toContain('Weekend shifts');
   });
 
   it('renders every scored dimension in the header', () => {

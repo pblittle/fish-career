@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { composite, type JevAnswers } from './answers.js';
-import { DIMENSIONS, profileHash, stateFor } from './rubric.js';
+import { DIMENSIONS, dontWant, profileHash, questionsFor, stateFor } from './rubric.js';
 
 const answers = (scores: Record<string, number>, blocker = 0, confidence = 0.9): JevAnswers => ({
   hard_blocker: { noul: blocker },
@@ -61,7 +62,70 @@ describe('stateFor', () => {
   });
 });
 
+describe('dontWant', () => {
+  it('reads each line of the list, wrapped or numbered, and stops at the next heading', () => {
+    const profile = [
+      '# Me',
+      '- Remote work',
+      "## Don't want",
+      '',
+      '- Frequent travel',
+      '* Weekend shifts, including',
+      '  24/7 rotas  ',
+      '2. Frequent travel',
+      '',
+      '## Notes',
+      '- Early mornings are fine',
+    ].join('\r\n');
+    expect(dontWant(profile)).toEqual(['Frequent travel', 'Weekend shifts, including 24/7 rotas']);
+  });
+
+  it('knows the heading by any of its spellings', () => {
+    for (const heading of [
+      '## What I do not want',
+      '## Don\u2019t want',
+      '### do not want',
+      '# DONT WANT:',
+    ]) {
+      expect(dontWant(`${heading}\n- Frequent travel`)).toEqual(['Frequent travel']);
+    }
+  });
+
+  it('is empty for a profile without the list', () => {
+    expect(dontWant("I don't want much.\n- Remote work")).toEqual([]);
+    expect(dontWant("## Don't want\n\n## Notes\n- Remote work")).toEqual([]);
+  });
+});
+
+describe('questionsFor', () => {
+  it('asks the blocker and the dimensions, and nothing else, without a list', () => {
+    expect(Object.keys(questionsFor('Senior engineer.'))).toEqual([
+      'hard_blocker',
+      ...DIMENSIONS.map((d) => d.id),
+    ]);
+  });
+
+  it('asks one yes or no question for each line of the list', () => {
+    const asked = questionsFor("## Don't want\n- Frequent travel\n- Weekend shifts");
+    expect(Object.keys(asked).slice(-2)).toEqual(['dont_want_1', 'dont_want_2']);
+    expect(asked.dont_want_1).toMatchObject({ type: 'noul' });
+    expect(asked.dont_want_1?.instructions).toContain('Frequent travel');
+    expect(asked.dont_want_2?.instructions).toContain('Weekend shifts');
+  });
+});
+
 describe('profileHash', () => {
+  it('leaves scores current for a profile without a list, which is asked nothing new', () => {
+    const read = (name: string) =>
+      readFileSync(new URL(`../../eval/${name}`, import.meta.url), 'utf8');
+    expect(profileHash(read('fish.md'))).toBe(JSON.parse(read('base-run.json')).profileHash);
+  });
+
+  it('makes scores from before the list was asked about stale', () => {
+    // The hash this profile had when nothing asked about its list.
+    expect(profileHash("## Don't want\n- Frequent travel")).not.toBe('bf36a47c92c6');
+  });
+
   it('is stable for the same profile and rubric', () => {
     expect(profileHash('same')).toBe(profileHash('same'));
   });

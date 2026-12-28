@@ -11,6 +11,7 @@ import { ApplicationError } from '../../domain/errors.js';
 import { postingIdFromFile } from '../../domain/posting.js';
 import { renderEval } from '../../domain/preferences.js';
 import { collapseVariants, renderTable } from '../../domain/ranking.js';
+import { dontWantId } from '../../domain/rubric.js';
 import { runQuality } from './quality.js';
 import { renderRecall } from './recall.js';
 
@@ -396,6 +397,9 @@ export const runCli = async (argv: string[], deps: CliDeps): Promise<number> => 
           io.out(renderTable([explanation.row]));
           io.out(`\nFull answers for ${postingId}:`);
           io.out(JSON.stringify(explanation.answers, null, 2));
+          explanation.row.dontWant?.forEach((w, i) => {
+            io.out(`${dontWantId(i)}: ${w.item}`);
+          });
           io.out(
             `\ncost: ${explanation.inputTokens} in / ${explanation.outputTokens} out tokens, ${explanation.latencyMs}ms (${explanation.model})`,
           );

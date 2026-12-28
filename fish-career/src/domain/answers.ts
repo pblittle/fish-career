@@ -3,7 +3,7 @@
 // this boundary before it can reach the composite, the ledger, or the table.
 
 import type { PostingId } from './posting.js';
-import { DIMENSIONS } from './rubric.js';
+import { DIMENSIONS, dontWantId } from './rubric.js';
 
 export interface JevAnswers {
   hard_blocker: { noul: number };
@@ -21,6 +21,9 @@ export interface TriageRow {
   composite: number;
   dims: Record<string, { value: number; confidence: number }>;
   blocker: number;
+  // How likely the job includes each thing the profile does not want. Absent
+  // when the judge was not asked, which is not the same as a no.
+  dontWant?: { item: string; probability: number }[];
   variants?: string[];
 }
 
@@ -28,6 +31,8 @@ export interface TriageRow {
 export const FAKE_JUDGE_MODEL = 'fake-judge';
 
 const finite = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+
+const probability = (v: unknown): number => Math.min(1, Math.max(0, finite(v)));
 
 export const normalized = (answers: JevAnswers, id: string): number => {
   const dim = DIMENSIONS.find((d) => d.id === id);
@@ -44,7 +49,7 @@ export const composite = (answers: JevAnswers): number =>
 export const rowFromAnswers = (
   postingId: PostingId,
   answers: JevAnswers,
-  meta: { title: string; company: string },
+  meta: { title: string; company: string; dontWant?: string[] },
 ): TriageRow => {
   const dims: TriageRow['dims'] = {};
   for (const d of DIMENSIONS) {
@@ -59,6 +64,12 @@ export const rowFromAnswers = (
     company: meta.company,
     composite: composite(answers),
     dims,
-    blocker: Math.min(1, Math.max(0, answers.hard_blocker?.noul ?? 0)),
+    blocker: probability(answers.hard_blocker?.noul),
+    ...(meta.dontWant?.length && {
+      dontWant: meta.dontWant.map((item, i) => ({
+        item,
+        probability: probability(answers[dontWantId(i)]?.noul),
+      })),
+    }),
   };
 };

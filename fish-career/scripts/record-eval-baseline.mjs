@@ -14,7 +14,13 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JevJudge } from '../dist/adapters/judge/jev.js';
 import { MIN_SCORABLE_TEXT, postingIdFromFile } from '../dist/domain/posting.js';
-import { profileHash, RUBRIC_VERSION, stateFor } from '../dist/domain/rubric.js';
+import {
+  dontWant,
+  profileHash,
+  questionsFor,
+  RUBRIC_VERSION,
+  stateFor,
+} from '../dist/domain/rubric.js';
 
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const evalDir = join(packageRoot, 'eval');
@@ -53,7 +59,7 @@ for (const file of readdirSync(postingsDir)
   }
   const title = field(raw, 'TITLE');
   const company = field(raw, 'COMPANY');
-  const call = await judge.ask(stateFor(profile, raw));
+  const call = await judge.ask(stateFor(profile, raw), questionsFor(profile));
   models.add(call.model);
   entries.push({
     postingId,
@@ -81,6 +87,7 @@ writeFileSync(
       rubric: RUBRIC_VERSION,
       profile: 'eval/fish.md',
       profileHash: profileHash(profile),
+      dontWant: dontWant(profile),
       skipped,
       entries,
     },

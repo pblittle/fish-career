@@ -14,8 +14,8 @@ import {
   weightSensitivity,
 } from './metrics.js';
 import type { PostingId } from './posting.js';
-import { rankRows } from './ranking.js';
-import { BLOCKER_FLAG, DIMENSIONS } from './rubric.js';
+import { demoted, rankRows } from './ranking.js';
+import { DIMENSIONS } from './rubric.js';
 
 export interface QualityEntry {
   postingId: PostingId;
@@ -75,9 +75,8 @@ export const qualityReport = (
 
   const labeledIds = predicted.filter((id) => labels[id] !== undefined);
   const weights = Object.fromEntries(DIMENSIONS.map((d) => [d.id, d.weight]));
-  const firstBlocker = rankedRows.findIndex((r) => r.blocker >= BLOCKER_FLAG);
-  const blockersBelowClean =
-    firstBlocker === -1 || rankedRows.slice(firstBlocker).every((r) => r.blocker >= BLOCKER_FLAG);
+  const firstDemoted = rankedRows.findIndex(demoted);
+  const blockersBelowClean = firstDemoted === -1 || rankedRows.slice(firstDemoted).every(demoted);
 
   return {
     labeled: Object.keys(labels).length,

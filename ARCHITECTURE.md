@@ -76,9 +76,10 @@ reproducible runs and a gitignore you can read in one glance.
 ## The judge is untrusted
 
 The judge is a port. The Jev adapter asks **typed questions, not a generated
-paragraph**: six Score dimensions plus one Noul hard-blocker check in a single
-request. The output is a structured answer per dimension, validated with a
-runtime schema at the adapter boundary, not prose to be parsed for sentiment.
+paragraph**: six Score dimensions, one Noul hard-blocker check, and one Noul
+for each line of the profile's "Don't want" list, in a single request. The
+output is a structured answer per dimension, validated with a runtime schema
+at the adapter boundary, not prose to be parsed for sentiment.
 
 **Why:** prose scoring forces you to extract a number from a paragraph the
 model wrote, and that extraction is where the dishonesty lives. A typed answer
@@ -87,7 +88,12 @@ dimension or carrying a score off its criteria ladder fails that posting
 loudly instead of being clamped into a score nobody can explain. A `?` in the
 table means the model was not confident; that is surfaced, not smoothed over.
 A blocker at 0.5+ demotes a row below every clean row whatever the composite
-says, because an unmet hard requirement is not a matter of taste.
+says, because an unmet hard requirement is not a matter of taste. A
+"Don't want" item at 0.75+ demotes a row the same way, because being able to do
+a job is not wanting it, and a composite would let strong skills hide the
+difference. Its bar is higher than the blocker's: in a live run over 39
+postings, the answers between 0.5 and 0.75 had weak support in the posting
+or none.
 
 ## The protocol surface is typed
 
@@ -106,8 +112,8 @@ what to run needs to know what a call will do before it runs it.
 
 ## Judgment is data
 
-Weights, level descriptions, and blocker instructions live in `DIMENSIONS` in
-`src/domain/rubric.ts` with a `RUBRIC_VERSION`. They are not scattered across
+Weights, level descriptions, and the blocker and "Don't want" instructions live
+in `src/domain/rubric.ts` with a `RUBRIC_VERSION`. They are not scattered across
 prompt strings or buried in a config nobody reads.
 
 **Why:** a rubric you cannot argue with is a rubric you cannot fix. Putting it
