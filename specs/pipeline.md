@@ -131,7 +131,7 @@ boundary below are the answer.
   check: it scores and traces but leaves the ledger alone, so it neither
   settles nor refreshes those entries.
 - Ranking: a blocker at 0.5 or above demotes a row below every clean row,
-  regardless of composite, and so does a "Don't want" item at 0.5 or above.
+  regardless of composite, and so does a "Don't want" item at 0.75 or above.
   The table names each such item. Neither changes the composite.
   Region-labelled variants of one vacancy collapse
   to one row that names the other offices; a bare base title stays its own

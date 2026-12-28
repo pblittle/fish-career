@@ -83,6 +83,9 @@ export const DIMENSIONS = [
 
 export const LOW_CONFIDENCE = 0.5;
 export const BLOCKER_FLAG = 0.5;
+// shortcut: set from one live run over 39 postings, where clear answers started
+// at 0.77 and weak or wrong ones reached 0.71; revisit with more postings.
+export const DONT_WANT_FLAG = 0.75;
 
 export const BLOCKER_INSTRUCTIONS =
   "The posting states a hard requirement the candidate explicitly cannot meet, such as work authorization, a required certification, a required location or relocation, or an experience bar far beyond the candidate's. Requirements the candidate could plausibly satisfy do not count.";

@@ -88,9 +88,12 @@ dimension or carrying a score off its criteria ladder fails that posting
 loudly instead of being clamped into a score nobody can explain. A `?` in the
 table means the model was not confident; that is surfaced, not smoothed over.
 A blocker at 0.5+ demotes a row below every clean row whatever the composite
-says, because an unmet hard requirement is not a matter of taste. A likely
-"Don't want" item demotes a row the same way, because being able to do a job is
-not wanting it, and a composite would let strong skills hide the difference.
+says, because an unmet hard requirement is not a matter of taste. A
+"Don't want" item at 0.75+ demotes a row the same way, because being able to do
+a job is not wanting it, and a composite would let strong skills hide the
+difference. Its bar is higher than the blocker's: in a live run over 39
+postings, the answers between 0.5 and 0.75 had weak support in the posting
+or none.
 
 ## The protocol surface is typed
 

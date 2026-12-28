@@ -3,13 +3,13 @@
 // collapse to one row.
 
 import type { TriageRow } from './answers.js';
-import { BLOCKER_FLAG, LOW_CONFIDENCE } from './rubric.js';
+import { BLOCKER_FLAG, DONT_WANT_FLAG, LOW_CONFIDENCE } from './rubric.js';
 
 // What the job likely includes that the profile does not want, as text; empty
 // when there is nothing.
 export const unwantedIn = (row: TriageRow): string =>
   (row.dontWant ?? [])
-    .filter((w) => w.probability >= BLOCKER_FLAG)
+    .filter((w) => w.probability >= DONT_WANT_FLAG)
     .map((w) => `${w.item} (${Math.round(w.probability * 100)}%)`)
     .join(', ');
 

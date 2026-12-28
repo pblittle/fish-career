@@ -36,8 +36,8 @@ describe('rankRows', () => {
       ],
     });
     const rows = rankRows([
-      tableRow('travels', 0.99, 0, travel(0.5)),
-      tableRow('stays', 0.6, 0, travel(0.49)),
+      tableRow('travels', 0.99, 0, travel(0.75)),
+      tableRow('stays', 0.6, 0, travel(0.74)),
       tableRow('clean', 0.5),
     ]);
     expect(rows.map((r) => r.postingId)).toEqual(['stays', 'clean', 'travels']);
