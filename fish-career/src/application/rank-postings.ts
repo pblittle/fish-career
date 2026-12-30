@@ -12,6 +12,8 @@ export interface RankInput {
   postingIds?: PostingId[];
   rescore?: boolean;
   signal?: AbortSignal;
+  // Told how many postings are about to be judged, before the first call.
+  onStart?: (count: number) => void;
 }
 
 export interface RankOutcome {
@@ -98,6 +100,7 @@ export const rankPostings =
     }
 
     const markLedger = input.postingIds === undefined;
+    input.onStart?.(candidates.length);
     const { rows, errors, runId, model } = await scorePostings(deps)(candidates, {
       profile,
       markLedger,

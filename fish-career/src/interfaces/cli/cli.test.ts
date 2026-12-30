@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import type { CareerApplication } from '../../application/career-application.js';
 import { ApplicationError } from '../../domain/errors.js';
+import { USAGE } from './args.js';
 import { runCli } from './cli.js';
 
 // The CLI is a rendering layer; these tests pin that each command calls the
@@ -54,7 +55,7 @@ const stubApp = (over: Partial<CareerApplication> = {}): CareerApplication =>
     submitCalibration: vi.fn(),
     rescoreCalibration: vi.fn(),
     pendingCalibration: vi.fn(async () => null),
-    probeCompany: vi.fn(async () => ({ slug: 'acme', counts: {}, samples: [] })),
+    probeCompany: vi.fn(async () => ({ slug: 'acme', counts: {}, samples: [], misses: {} })),
     addCompany: vi.fn(async () => ({
       added: true,
       entry: { name: 'A', provider: 'ashby', slug: 'a' },
@@ -134,8 +135,8 @@ describe('runCli', () => {
             postingId: 'acme-1',
             company: 'Acme',
             title: 'Senior Backend Engineer',
-            comp: '',
-            published: '',
+            comp: '$200,000',
+            published: '2026-09-20T08:00:00.000Z',
             location: '',
             url: '',
             label: null,
@@ -162,7 +163,8 @@ describe('runCli', () => {
     const code = await runCli(['arrivals'], { app, io: sink.io });
     expect(code).toBe(0);
     const text = sink.out.join('\n');
-    expect(text).toContain('Acme: Senior Backend Engineer   [acme-1]');
+    expect(text).toContain('Acme: Senior Backend Engineer, $200,000, 2026-09-20   [acme-1]');
+    expect(text).toContain('fish arrivals grade <postingId> <0-3>. 3: act on it now;');
     expect(text).not.toContain('acme-2');
     expect(text).toContain('1 ungraded arrival.');
   });
@@ -205,7 +207,7 @@ describe('runCli', () => {
     expect(await runCli(['arrivals', 'summary'], { app, io: sink.io })).toBe(0);
     const text = sink.out.join('\n');
     expect(text).toContain('12 graded of 10 written (coverage 120.0%)');
-    expect(text).toContain('precision@arrival   no read (n=12 below the floor)');
+    expect(text).toContain('precision@arrival   no read: 12 graded, needs 45');
   });
 
   it('arrivals summary reports precision and the Wilson interval above the floor', async () => {
@@ -250,8 +252,12 @@ describe('runCli', () => {
     expect(app.rankPostings).toHaveBeenCalledWith({
       postingIds: ['acme-1', 'acme-2'],
       rescore: false,
+      onStart: expect.any(Function),
     });
-    expect(sink.out.join('\n')).toContain('Skipped 2 already-scored postings');
+    expect(sink.out.join('\n')).toContain(
+      'Skipped 2 already-scored postings from earlier runs. The whole ranking so far: fish triage --saved.',
+    );
+    expect(sink.out.join('\n')).not.toContain('run-1');
     expect(sink.out.join('\n')).not.toContain('skip-titles.txt');
   });
 
@@ -291,7 +297,7 @@ describe('runCli', () => {
     const sink = io();
     const code = await runCli(['triage'], { app, io: sink.io });
     expect(code).toBe(1);
-    expect(sink.err.join('\n')).toContain('No profile yet.');
+    expect(sink.err).toEqual(['No profile yet.', 'Write one: fish profile set <path>']);
   });
 
   it('exits non-zero when every posting failed to score', async () => {
@@ -519,5 +525,215 @@ describe('runCli', () => {
     const text = sink.out.join('\n');
     expect(text).toContain('ranking quality against 17 labeled postings');
     expect(text).toContain('precision@3');
+  });
+
+  // Every command that would act, asked for wrongly: none may run.
+  it('runs nothing for --help, an unknown flag, a missing value, or a word left over', async () => {
+    for (const args of [
+      ['triage', '--help'],
+      ['fetch', '-h'],
+      ['calibrate', 'start', '--help'],
+      ['watchlist', 'add', '--help'],
+      ['help'],
+    ]) {
+      const app = stubApp();
+      const sink = io();
+      expect(await runCli(args, { app, io: sink.io }), args.join(' ')).toBe(0);
+      expect(sink.out).toEqual([USAGE]);
+      expect(app.rankPostings).not.toHaveBeenCalled();
+      expect(app.fetchPostings).not.toHaveBeenCalled();
+      expect(app.startCalibration).not.toHaveBeenCalled();
+    }
+    for (const [args, said] of [
+      [['triage', '--rescor'], "Unknown option '--rescor'."],
+      [['postings', 'explain', 'acme-1', '--dryrun'], "Unknown option '--dryrun'."],
+      [['fetch', '--days'], 'argument missing'],
+      [['fetch', 'Beta'], 'Unexpected: Beta.'],
+      [['evaluate', 'now'], 'Unexpected: now.'],
+      [['calibrate', 'start', '--seed', '-5'], '--seed=-XYZ'],
+      [['calibrate'], 'fish calibrate start'],
+      [['calibrate', 'again'], 'Unknown command: calibrate again.'],
+      [['explain', 'acme-1'], 'Unknown command: explain.'],
+      [['watchlist', '--dry-run'], "Unknown option '--dry-run'."],
+      [['triage', '--saved', '--rescore'], '--saved prints every saved row'],
+    ] as const) {
+      const app = stubApp();
+      const sink = io();
+      expect(await runCli([...args], { app, io: sink.io }), args.join(' ')).toBe(1);
+      expect(sink.err.join('\n')).toContain(said);
+      expect(sink.out).toEqual([]);
+      for (const use of Object.values(app)) {
+        if (vi.isMockFunction(use)) expect(use).not.toHaveBeenCalled();
+      }
+    }
+  });
+
+  it('takes flags in any position, --flag=value, and a negative seed', async () => {
+    const app = stubApp({
+      previewPosting: vi.fn(async () => ({ state: '', model: '', questions: {} })),
+    });
+    const sink = io();
+    await runCli(['fetch', '--company=Acme', '--company', 'Beta', '--days=3'], {
+      app,
+      io: sink.io,
+    });
+    expect(app.fetchPostings).toHaveBeenCalledWith({ companies: ['Acme', 'Beta'], days: 3 });
+    await runCli(['calibrate', 'start', '--seed=-5'], { app, io: sink.io });
+    expect(app.startCalibration).toHaveBeenCalledWith({ seed: -5 });
+    await runCli(['postings', 'explain', '--dry-run', 'acme-1'], { app, io: sink.io });
+    expect(app.previewPosting).toHaveBeenCalledWith({ postingId: 'acme-1' });
+    expect(await runCli(['calibrate', 'start', '--seed', ''], { app, io: sink.io })).toBe(1);
+  });
+
+  it('reads a company name of several words without quotes', async () => {
+    const app = stubApp();
+    const sink = io();
+    const run = (...args: string[]) => runCli(['watchlist', ...args], { app, io: sink.io });
+    await run('remove', 'Scale', 'AI');
+    expect(app.removeCompany).toHaveBeenCalledWith({ name: 'Scale AI' });
+    const url = 'https://boards.greenhouse.io/openai';
+    await run('add', url, 'Open', 'AI');
+    expect(app.addCompanyFromUrl).toHaveBeenCalledWith({ url, name: 'Open AI' });
+    await run('add', 'Scale', 'AI', 'greenhouse', 'scaleai');
+    expect(app.addCompany).toHaveBeenCalledWith({
+      name: 'Scale AI',
+      provider: 'greenhouse',
+      slug: 'scaleai',
+    });
+    await run('add', 'Fish.co', 'ashby', 'fish');
+    expect(app.addCompany).toHaveBeenCalledWith({
+      name: 'Fish.co',
+      provider: 'ashby',
+      slug: 'fish',
+    });
+  });
+
+  it('fetch names each arrival, and exits non-zero only when no board could be read', async () => {
+    const drops = { notRemote: 0, offTarget: 0, thinText: 0, outOfWindow: 0 };
+    const down = { name: 'Down', total: 0, remote: 0, written: 0, drops };
+    const arrival = {
+      postingId: 'acme-1',
+      company: 'Acme',
+      title: 'Engineer',
+      comp: '$200,000',
+      location: '',
+      url: '',
+    };
+    const fetched = (perCompany: (typeof down)[], arrivals: (typeof arrival)[]) =>
+      stubApp({
+        fetchPostings: vi.fn(async () => ({
+          arrivals,
+          failures: ['Down: 503'],
+          perCompany,
+          firstRun: false,
+        })),
+      });
+    const sink = io();
+    const some = fetched([down, { ...down, name: 'Acme', total: 3, written: 1 }], [arrival]);
+    expect(await runCli(['fetch'], { app: some, io: sink.io })).toBe(0);
+    expect(sink.out.join('\n')).toContain('  Acme: Engineer ($200,000) [acme-1]');
+    expect(await runCli(['fetch'], { app: fetched([down], []), io: sink.io })).toBe(1);
+  });
+
+  it('triage says how many it is scoring on stderr, before the table', async () => {
+    const outcome = await stubApp().rankPostings();
+    const app = stubApp({
+      rankPostings: vi.fn(async (input) => {
+        input?.onStart?.(3);
+        return { ...outcome, errors: ['acme-1: 503'] };
+      }),
+    });
+    const sink = io();
+    await runCli(['triage'], { app, io: sink.io });
+    expect(sink.err).toEqual(['Scoring 3 postings...']);
+    expect(sink.out.join('\n')).toContain('Run run-1 in state/traces.jsonl has every call.');
+  });
+
+  it('triage --saved prints the whole ranking and scores nothing', async () => {
+    const row = {
+      postingId: 'acme-1',
+      title: 'Role',
+      company: 'Acme',
+      composite: 0.5,
+      dims: {},
+      blocker: 0,
+      stale: true,
+      foldedIds: [],
+    };
+    const app = stubApp({
+      savedRanking: vi.fn(async () => ({
+        rows: [row, { ...row, postingId: 'acme-2', stale: false }],
+        unanswered: 2,
+        offTarget: 1,
+      })),
+    });
+    const sink = io();
+    expect(await runCli(['triage', '--saved'], { app, io: sink.io })).toBe(0);
+    expect(app.rankPostings).not.toHaveBeenCalled();
+    const text = sink.out.join('\n');
+    expect(text).toContain('Acme: Role [acme-2]');
+    expect(text).toContain(
+      '1 of 2 rows scored under an earlier profile, which fish triage scores again: [acme-1].',
+    );
+    expect(text).toContain('2 cached postings not in the table');
+    expect(text).toContain('Set aside 1 cached posting');
+
+    const empty = stubApp({
+      savedRanking: vi.fn(async () => ({ rows: [], unanswered: 3, offTarget: 0 })),
+    });
+    const sinkB = io();
+    expect(await runCli(['triage', '--saved'], { app: empty, io: sinkB.io })).toBe(0);
+    expect(sinkB.out[0]).toContain('no cached posting has an answer from a real judge');
+  });
+
+  it('postings explain says what each number means before the raw answers', async () => {
+    const app = stubApp({
+      explainPosting: vi.fn(async () => ({
+        row: {
+          postingId: 'acme-1',
+          title: 'Role',
+          company: 'Acme',
+          composite: 0.5,
+          dims: { skills: { value: 0.97, confidence: 0.9 } },
+          blocker: 0.8,
+          url: 'https://example.com/1',
+        },
+        answers: { hard_blocker: { noul: 0.8 } },
+        model: 'fake-judge',
+        latencyMs: 5,
+        inputTokens: 10,
+        outputTokens: 2,
+      })),
+    });
+    const sink = io();
+    await runCli(['postings', 'explain', 'acme-1'], { app, io: sink.io });
+    const text = sink.out.join('\n');
+    expect(text).toContain(
+      "skills    97%  weight 30%, confidence 0.90: The posting's requirements are skills the candidate has used in depth.",
+    );
+    expect(text).toContain(
+      'blocker  0.80  the posting likely states a hard requirement you do not meet.',
+    );
+    expect(text).toContain('Open it: https://example.com/1');
+    expect(text).toContain('for practice only');
+    expect(text.indexOf('Open it')).toBeLessThan(text.indexOf('Full answers'));
+  });
+
+  it('watchlist probe says why each provider had nothing, and what to try', async () => {
+    const app = stubApp({
+      probeCompany: vi.fn(async () => ({
+        slug: 'acme',
+        counts: { smartrecruiters: 0 },
+        samples: [],
+        misses: { ashby: '503 from https://api.ashbyhq.com' },
+      })),
+    });
+    const sink = io();
+    await runCli(['watchlist', 'probe', 'acme'], { app, io: sink.io });
+    const text = sink.out.join('\n');
+    expect(text).toContain('Try another spelling');
+    expect(text).toContain('ashby: 503 from https://api.ashbyhq.com');
+    expect(text).toContain('smartrecruiters: no postings');
+    expect(text).toContain('fish watchlist add <url>');
   });
 });

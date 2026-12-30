@@ -7,6 +7,7 @@ import { z } from 'zod';
 import type { CareerApplication } from '../../application/career-application.js';
 import { totalDrops } from '../../application/fetch-postings.js';
 import { renderProfileUpdate } from '../../application/postings.js';
+import { renderProbe } from '../../application/watchlist.js';
 import { renderCalibration, renderPrevious, renderSlice } from '../../domain/calibration.js';
 import { ApplicationError } from '../../domain/errors.js';
 import { postingIdFromFile } from '../../domain/posting.js';
@@ -38,7 +39,11 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
       description:
         'Checks every provider fish reads for a board slug and returns live posting counts plus sample titles. Read-only: nothing is written. Read a title or two before calling watchlist_add, because slugs collide (a "gamma" board might not be the company you mean).',
       inputSchema: z.object({
-        slug: z.string().describe('The board token to look for on each provider'),
+        slug: z
+          .string()
+          .describe(
+            'The board token to look for on each provider: usually the lowercase company name without spaces. On a miss, try another spelling, or ask for a link to one of its postings and call watchlist_add with url',
+          ),
       }),
       outputSchema: watchlistProbeOutput,
       annotations: {
@@ -51,18 +56,7 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     async ({ slug }) => {
       try {
         const probe = await app.probeCompany({ slug });
-        const counts = Object.entries(probe.counts).map(([p, n]) => `${p}: ${n} postings`);
-        const samples = probe.samples
-          .map((s) => `${s.provider}: ${s.titles.slice(0, 3).join(' | ')}`)
-          .join('\n');
-        return ok(
-          [
-            `Probe of "${probe.slug}":`,
-            counts.join('\n') || 'no board found on any provider',
-            ...(samples ? ['', 'Sample titles:', samples] : []),
-          ].join('\n'),
-          probe as unknown as Record<string, unknown>,
-        );
+        return ok(renderProbe(probe), probe as unknown as Record<string, unknown>);
       } catch (err) {
         return failure(err);
       }

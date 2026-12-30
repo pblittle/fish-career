@@ -149,4 +149,12 @@ describe('the recorded quality baseline', () => {
     expect(remote?.label).toBe(2);
     expect(dallas?.label).toBe(2);
   });
+
+  it('prints an unscored posting as not scored, and draws each correlation from its own value', async () => {
+    const { report, text } = await runQuality({ dir: evalDir, k: 5 });
+    expect(report.missing).toEqual(['contoso-thin']);
+    expect(text).toMatch(/^ {2}-.*n\/a +n\/a +contoso-thin \(not scored\)$/m);
+    const tau = text.match(/^kendall tau +([\d.]+)% +(#+)/m);
+    expect(tau?.[2]?.length).toBe(Math.round((Number(tau?.[1]) / 100) * 16));
+  });
 });

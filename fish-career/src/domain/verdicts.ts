@@ -26,6 +26,9 @@ export const GRADES: Record<Grade, string> = {
   0: 'should not surface',
 };
 
+// The whole scale on one line, for a surface that asks for a grade.
+export const GRADE_SCALE = ([3, 2, 1, 0] as const).map((g) => `${g}: ${GRADES[g]}`).join('; ');
+
 export const isGrade = (value: unknown): value is Grade =>
   value === 0 || value === 1 || value === 2 || value === 3;
 

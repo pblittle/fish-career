@@ -38,8 +38,11 @@ that matches the tool's output schema. Annotations are `readOnlyHint`,
 | `slug` | string, required | The board token to look for |
 
 Output: `slug`, `counts` (provider to live posting count, for each provider
-that answered), `samples` (`{ provider, titles[] }`). Slugs collide across
-companies, so read the titles before `watchlist_add`.
+that answered), `samples` (`{ provider, titles[] }`, for each with postings),
+`misses` (provider to the reason it gave no board, so one that is down does not
+read as one without the company). Slugs collide across companies, so read the
+titles before `watchlist_add`. A count of 0 is not a find: SmartRecruiters
+answers it for a company it does not know.
 
 ### `watchlist_add`
 

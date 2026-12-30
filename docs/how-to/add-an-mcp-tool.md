@@ -49,8 +49,9 @@ codes.
    - `specs/mcp-contract.md`, only if a rule of the surface changes.
 
 6. **Add the CLI command** in `src/interfaces/cli/cli.ts` if the operator
-   should have it at a terminal too, and its line in `USAGE` and in the
-   [CLI reference](../reference/cli.md).
+   should have it at a terminal too, its words and flags in `COMMANDS` in
+   `src/interfaces/cli/args.ts` (the usage text is built from it), and its
+   section in the [CLI reference](../reference/cli.md).
 
 ## Verification
 

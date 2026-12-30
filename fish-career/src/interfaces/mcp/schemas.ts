@@ -63,6 +63,9 @@ export const watchlistProbeOutput = z.union([
     slug: z.string(),
     counts: z.record(z.string(), z.number()),
     samples: z.array(z.object({ provider: z.string(), titles: z.array(z.string()) })),
+    misses: z
+      .record(z.string(), z.string())
+      .describe('Why each other provider gave no board: no such company, or it is down'),
   }),
   errorEnvelope,
 ]);

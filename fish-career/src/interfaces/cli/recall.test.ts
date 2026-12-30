@@ -51,7 +51,7 @@ describe('renderRecall', () => {
       { url, stage: 'unknown' },
     ];
     expect(renderRecall(cases)).toEqual([
-      'written       Vida: Engineer, score 0.71 [vida-1]',
+      'written       Vida: Engineer, match 71% [vida-1]',
       'written       Vida: Analyst, not scored yet [vida-2]',
       'dropped       Vida: Writer, outside the recency window when first seen on 2026-10-03',
       'dropped       Vida: Editor, before fish recorded why',
@@ -69,6 +69,22 @@ describe('renderRecall', () => {
       '',
       '15 URLs: 2 written, 2 dropped, 1 not fetched, 1 off target, 1 not remote, 1 not listed, 1 unreadable, 2 not watched, 1 board URL, 1 unknown, 1 job site, 1 other system.',
     ]);
+  });
+
+  it('says what it could not check, and what stands before a fetch', () => {
+    const base = { url, company: 'Vida', title: 'Engineer', postingId: 'vida-1' };
+    const line = (c: Partial<RecallCase>) =>
+      renderRecall([{ ...base, stage: 'written', ...c }])[0]?.replace(/^\S+\s+/, '');
+    expect(line({ score: 0.7, stale: true })).toBe(
+      'Vida: Engineer, match 70% under an earlier profile or rubric [vida-1]',
+    );
+    expect(line({})).toBe('Vida: Engineer, match unknown: the ledger could not be read [vida-1]');
+    expect(line({ score: null, fileMissing: true })).toBe(
+      'Vida: Engineer, not scored yet [vida-1], but its file is gone from postings/',
+    );
+    expect(line({ stage: 'dropped', reason: 'out-of-window', phrase: 'staff', days: 41 })).toBe(
+      'Vida: Engineer, outside the recency window; its title matches "staff" in skip-titles.txt, so remove that phrase first; then fish fetch --company Vida --days 41 reconsiders it',
+    );
   });
 
   it('names the boards it checked for a job URL that names none', () => {

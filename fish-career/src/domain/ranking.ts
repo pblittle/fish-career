@@ -3,7 +3,7 @@
 // collapse to one row.
 
 import { standInNote, type TriageRow } from './answers.js';
-import { BLOCKER_FLAG, DONT_WANT_FLAG, LOW_CONFIDENCE } from './rubric.js';
+import { BLOCKER_FLAG, DIMENSIONS, DONT_WANT_FLAG, LOW_CONFIDENCE } from './rubric.js';
 import { words } from './skip-titles.js';
 
 // What the job likely includes that the profile does not want, as text; empty
@@ -132,6 +132,28 @@ export const renderTable = (rows: TriageRow[]): string => {
     }
   }
   return [header, ...lines, '', ...notes].join('\n');
+};
+
+// What one row's numbers mean: the rubric step nearest each answer. The words
+// are the rubric's own, not the judge's reasoning, which it does not give.
+export const renderExplanation = (r: TriageRow): string => {
+  const lines = DIMENSIONS.flatMap((d) => {
+    const c = r.dims[d.id];
+    if (c === undefined) return [];
+    const step = d.criteria[Math.round(c.value * (d.criteria.length - 1))];
+    return `${d.id.padEnd(9)}${percent(c.value).padStart(4)}  weight ${percent(d.weight)}, confidence ${c.confidence.toFixed(2)}: ${step}.`;
+  });
+  const blocker =
+    r.blocker >= BLOCKER_FLAG
+      ? 'the posting likely states a hard requirement you do not meet'
+      : 'no hard requirement is likely to rule you out';
+  return [
+    'What each number means, by the nearest step of the rubric:',
+    ...lines,
+    `blocker  ${r.blocker.toFixed(2)}  ${blocker}.`,
+    ...(r.dontWant ?? []).map((w) => `don't want: ${w.item}, ${percent(w.probability)} likely.`),
+    ...(r.url ? [`Open it: ${r.url}`] : []),
+  ].join('\n');
 };
 
 // What a triage did besides the rows, for both surfaces. `readSaved` says where

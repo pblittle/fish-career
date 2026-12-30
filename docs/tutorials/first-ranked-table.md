@@ -106,6 +106,8 @@ fish fetch
 LangChain: <total> postings, <remote> remote, <new> new
 
 <new> new postings written to the cache.
+  LangChain: <title> (<pay>) [<postingId>]
+  ...
 Dropped before writing: <n> not remote, 0 off target, 0 too thin to score, <n> out of window.
 First run: only postings newer than 14 days were written.
 Rank them with: fish triage
@@ -128,7 +130,7 @@ rank  match  skills   level     loc    comp  domain   track   blocker  posting
 ...
 Read one: fish postings read <postingId>. Grade it: fish arrivals grade <postingId> <0-3>.
 
-Run <run id>.
+Scored by the stand-in judge (FISH_JUDGE=fake): keyword rules for practice only, not a judgment of these postings. Nothing was marked as scored.
 ```
 
 Each row is six scored dimensions, their weighted composite (`match`), and
@@ -192,8 +194,8 @@ fish calibrate start --count 4
 fish calibrate submit 3 1 4 2
 ```
 
-Pass the four numbers from the slice in your order, best first. fish scores the same slice and
-prints the Spearman agreement between your order and the judge's, plus the
+Pass the four numbers from the slice in your order, best first. fish scores the
+same slice and prints the Spearman agreement between your order and the judge's, plus the
 postings you disagree on most and the dimensions that drove each.
 
 ## Step 10: Clean up

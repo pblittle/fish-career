@@ -26,7 +26,7 @@ stage where fish lost it, and recover it when it can be recovered.
    | Stage | What to do |
    |---|---|
    | `written` | `fish triage`, then `fish postings read <postingId>` |
-   | `dropped`, too old | Run the `fish fetch --company X --days N` recall prints |
+   | `dropped`, too old | Remove the `skip-titles.txt` phrase recall names, if it names one, then run the `fish fetch --company X --days N` it prints |
    | `dropped`, too thin | Nothing; fish never scores a posting with no text to judge |
    | `not fetched` | `fish fetch` |
    | `off target` | Remove the phrase recall names from `skip-titles.txt`, if it was too broad |

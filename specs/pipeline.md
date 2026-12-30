@@ -187,6 +187,10 @@ boundary below are the answer.
   read, or that holds no readable record, refuses with `TRACES_UNREADABLE`
   rather than reading as an empty ranking. A broken line beside good ones is
   skipped, because a run cut off mid-write leaves one.
+- `fish triage --saved` prints it, so a run that was interrupted, or that
+  scored only what was new, never hides the rest of the table behind a paid
+  rescore. With no real judge's answer it says so instead of printing an empty
+  table.
 
 ### evaluate and calibrate: the measurements
 
@@ -293,8 +297,9 @@ watched.
   to the last rung) and a confidence in 0..1. A malformed answer fails that
   posting loudly rather than being clamped.
 - Watchlist entries and preferences: invalid entries are dropped on read, not
-  trusted. The watchlist store never writes over a file that holds entries it
-  dropped or could not parse; an add or remove refuses until the file is fixed.
+  trusted; a file that does not parse is refused, not read as empty. The
+  watchlist store never writes over a file that holds entries it dropped or
+  could not parse; an add or remove refuses until the file is fixed.
 - The ledger: a corrupt ledger refuses the whole-cache run with
   `LEDGER_UNREADABLE` before any judge call and is never overwritten. Triage
   by explicit posting ID neither reads nor marks the ledger, so it still works.
@@ -317,10 +322,15 @@ The codes, and which tool raises each:
 
 - The `fish` CLI is the blessed interface; every command is in
   [`docs/reference/cli.md`](../docs/reference/cli.md).
+- Every command declares the words and flags it takes in
+  `src/interfaces/cli/args.ts`. An unknown flag, a missing value, or a word left
+  over is refused before anything runs, and `--help` anywhere only prints the
+  usage: a mistyped command must not poll, score, or replace anything.
 - `triage`, `evaluate`, and `calibrate` exit non-zero when no posting could be
-  scored; a partial run prints its failures and exits zero, because its rows
-  are already persisted.
-- `postings explain` returns the raw typed answers and cost for one posting;
+  scored, and `fetch` when no board could be read; a partial run prints its
+  failures and exits zero, because its rows are already persisted.
+- `postings explain` returns what each number means by the nearest rubric step,
+  the raw typed answers, and the cost for one posting;
   `--dry-run` prints the request without sending it. `calibrate reuse` prints
   the pending slice as it was drawn.
 - The MCP server (`fish-career` over stdio) and the CLI are thin surfaces over
@@ -343,7 +353,8 @@ model records the name the request asked for.
 
 One `runId` is generated per scoring call (triage, evaluation, calibration,
 explain), so every trace can be read back as a run. The run ID is returned by
-`rankPostings` and surfaced by the `triage_postings` tool and `fish triage`.
+`rankPostings` and surfaced by the `triage_postings` tool, and by `fish triage`
+when a posting failed.
 
 ### Trace readers
 
