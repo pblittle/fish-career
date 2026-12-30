@@ -378,7 +378,9 @@ whole file with `ok: false` when it cannot be read.
 
 `fish://runs/latest` returns the most recent run (`{ runId, records }`) and
 `fish://runs/{runId}` returns one run by ID; an unknown run is a
-protocol-level not-found.
+protocol-level not-found. `fish://ranking/latest` returns the saved ranking,
+each row with `demoted` beside `stale`, so an agent asked about "the ranking"
+reads the whole table rather than whichever run came last.
 
 ## Non-goals
 

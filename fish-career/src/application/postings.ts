@@ -2,6 +2,7 @@ import { ApplicationError } from '../domain/errors.js';
 import { stale } from '../domain/ledger.js';
 import { type PostingId, type PostingRecord, postingIdFromFile } from '../domain/posting.js';
 import { dontWant, profileHash, RUBRIC_VERSION } from '../domain/rubric.js';
+import type { Grade } from '../domain/verdicts.js';
 import type { CareerDependencies } from './dependencies.js';
 
 export interface PostingSummary {
@@ -12,6 +13,10 @@ export interface PostingSummary {
   compensation: string;
   url: string;
   published: string;
+  // The operator's grade and when it was given; null when ungraded, and both
+  // absent when the grades cannot be read.
+  label?: Grade | null;
+  gradedAt?: string | null;
 }
 
 // Every score is a judgment against the profile, so nothing is scored without
@@ -78,6 +83,7 @@ export const renderProfileUpdate = (update: ProfileUpdate): string => {
 
 export const listPostings = (deps: CareerDependencies) => async (): Promise<PostingSummary[]> => {
   const records = await deps.postings.list();
+  const { ok, verdicts } = await deps.verdicts.read();
   return records
     .map((r) => ({
       postingId: r.id,
@@ -87,6 +93,10 @@ export const listPostings = (deps: CareerDependencies) => async (): Promise<Post
       compensation: r.compensation,
       url: r.url,
       published: r.published,
+      ...(ok && {
+        label: verdicts[r.id]?.label ?? null,
+        gradedAt: verdicts[r.id]?.at || null,
+      }),
     }))
     .sort((a, b) => a.postingId.localeCompare(b.postingId));
 };

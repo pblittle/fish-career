@@ -75,7 +75,8 @@ to run the `career-search-onboarding` prompt, which walks the setup in order.
 - **Scoring tools return `NO_JUDGE`.** The server found no usable key. A
   secret reference such as `op://...` counts as no key unless the host
   launches fish through the tool that resolves it
-  ([How to configure the judge](./configure-the-judge.md)).
+  ([How to configure the judge](./configure-the-judge.md)). The server reads
+  the key once, at startup: restart the host after you add one.
 
 ## Optional: a web search companion
 

@@ -243,12 +243,13 @@ export const ok = (text: string, structured: Record<string, unknown>): ToolResul
 
 const HINTS: Partial<Record<ErrorCode, string>> = {
   NO_JUDGE:
-    'Put a TypeSafe API key in FISH_HOME/.env, or set FISH_JUDGE=fake. A secret reference (op://...) counts as no key until it is resolved.',
+    'The operator sets this, then restarts the host: the server reads FISH_HOME/.env once, at startup.',
   JUDGE_FAILED:
     'Nothing was scored or marked. A 401 is a refused key, so stop and tell the operator; a timeout, 429, or 5xx is worth one retry later.',
-  NO_PROFILE: 'Write one with profile_update first.',
+  NO_PROFILE: 'Call profile_update with the full profile text.',
   EMPTY_WATCHLIST: 'Probe and add a company with watchlist_probe and watchlist_add.',
-  NOTHING_TO_SCORE: 'Fetch new postings, or rescore to redo the cache.',
+  NOTHING_TO_SCORE:
+    'Fetch new postings, or read the ranking so far at fish://ranking/latest. rescore=true judges every cached posting again, one paid call each; ask the operator first.',
   NO_PREFERENCES: 'Create FISH_HOME/preferences.json with the pairs the ranking must respect.',
   PREFERENCES_UNREADABLE:
     'Fix FISH_HOME/preferences.json by hand; the ranking is not measured until it parses.',
@@ -262,7 +263,8 @@ const HINTS: Partial<Record<ErrorCode, string>> = {
     'Fix or remove the file the message names; no calibration is read past it.',
   WATCHLIST_UNREADABLE:
     'Fix FISH_HOME/watchlist.json by hand; nothing is polled, added, or removed until it can be read.',
-  INVALID_COMPANY: 'Probe the company first to see which boards carry it.',
+  INVALID_COMPANY:
+    "Use a posting URL from the employer's own board, or find the slug with watchlist_probe.",
   INVALID_GRADE: 'Use 3 act, 2 look, 1 miss, or 0 should not surface.',
   LEDGER_UNREADABLE:
     'Fix or remove FISH_HOME/state/scored.json; nothing is scored over it. Triage by posting ID still works and leaves the ledger alone.',

@@ -64,7 +64,8 @@ call is also recorded in `$FISH_HOME/state/traces.jsonl`.
 
 - **`No judge is configured.`** No usable key reached fish: the line is
   missing, still holds the `.env.example` placeholder, or is an `op://`
-  reference run without `op run`.
+  reference run without `op run`. An MCP host reads the file once, when it
+  starts the server: restart the host after a change.
 - **`judge API responded 401`.** The key reached TypeSafe and was refused.
   Check it in the console.
 - **`judge call failed after 3 attempts`.** A network failure, a 429, or a

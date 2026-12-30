@@ -22,8 +22,11 @@ works from [`AGENTS.md`](../../AGENTS.md) instead.
 
 2. **Read before you write.** Resources are free and change nothing:
    `fish://profile/current` before scoring, `fish://watchlist` before adding,
-   `fish://postings/{postingId}` before describing a posting, and
-   `fish://runs/{runId}` with the `runId` a triage returns.
+   `fish://postings/{postingId}` before describing a posting,
+   `fish://ranking/latest` for the whole table scored so far, and
+   `fish://runs/{runId}` with the `runId` a triage returns. Every posting a tool
+   scores is one paid judge call, so read the saved ranking before asking for a
+   rescore.
 
 3. **Call in dependency order.** Scoring needs a profile, fetching needs a
    watchlist, and grading needs a cached posting:
@@ -38,10 +41,10 @@ works from [`AGENTS.md`](../../AGENTS.md) instead.
    - `verdict_record`: the grade is the operator's call on the posting.
    - `calibration_submit`: the order is the operator's, given before they see
      any score. Show the slice from `calibration_start` without scores and
-     wait.
+     wait. A second `calibration_start` replaces the slice they are ranking.
    - `profile_update` replaces the whole profile; show the diff and confirm
-     first. The annotations mark it, `watchlist_remove`, and `verdict_record`
-     destructive.
+     first. The annotations mark it, `watchlist_remove`, `verdict_record`, and
+     `calibration_start` destructive.
 
 5. **Branch on `structuredContent.error.code`, never the message.**
 
@@ -49,7 +52,7 @@ works from [`AGENTS.md`](../../AGENTS.md) instead.
    |---|---|
    | `NO_PROFILE` | Interview the operator, then `profile_update` |
    | `EMPTY_WATCHLIST` | `watchlist_probe`, then `watchlist_add` |
-   | `NOTHING_TO_SCORE` | `fetch_postings`, or `triage_postings` with `rescore: true` |
+   | `NOTHING_TO_SCORE` | `fetch_postings`, or read `fish://ranking/latest`; `rescore: true` only if the operator agrees to pay for every posting again |
    | `POSTING_NOT_FOUND` | Read `fish://postings` for a valid ID |
    | `NO_PENDING_CALIBRATION` | `calibration_start` |
    | `JUDGE_FAILED` | Read the message: stop on a refused key, retry once later on a timeout, 429, or 5xx |

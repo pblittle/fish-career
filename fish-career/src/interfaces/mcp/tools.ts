@@ -182,8 +182,8 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
               ? ['', 'First poll: only postings newer than 14 days were written.']
               : []),
             outcome.arrivals.length > 0
-              ? '\nTriage them with triage_postings, then grade the ones you would act on with verdict_record.'
-              : '',
+              ? '\nTriage them with triage_postings, then ask the operator to grade what they read, misses included, and record each with verdict_record.'
+              : '\nNothing new to triage. The ranking so far is at fish://ranking/latest.',
           ]
             .filter(Boolean)
             .join('\n'),
@@ -245,10 +245,11 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     {
       title: 'Score postings against the profile with the judge',
       description:
-        'Scores postings and returns the ranked table: per-dimension values and confidences, a composite, a blocker probability, and how likely the job includes each thing on the profile\'s "Don\'t want" list. By default scores only postings never scored before under the current profile and rubric, setting aside any whose title matches a phrase in skip-titles.txt; pass explicit posting IDs to score a chosen slice without touching the ledger, or rescore=true to redo the cache. A "?" marks a low-confidence dimension; a blocker at 0.5+ or an unwanted thing at 0.75+ demotes the row below clean rows whatever the composite. Requires a judge (a TypeSafe key, or FISH_JUDGE=fake).',
+        'Scores postings and returns the ranked table: per-dimension values and confidences, a composite, a blocker probability, and how likely the job includes each thing on the profile\'s "Don\'t want" list. By default scores only postings never scored before under the current profile and rubric, setting aside any whose title matches a phrase in skip-titles.txt; pass explicit posting IDs to score a chosen slice without touching the ledger, or rescore=true to redo the cache. Each posting scored is one paid judge call. The rows are from this run only; the whole ranking so far is at fish://ranking/latest, at no cost. A "?" marks a low-confidence dimension; a blocker at 0.5+ or an unwanted thing at 0.75+ demotes the row below clean rows whatever the composite. Requires a judge (a TypeSafe key, or FISH_JUDGE=fake).',
       inputSchema: z.object({
         postingIds: z
           .array(z.string())
+          .min(1)
           .optional()
           .describe(
             'Explicit posting IDs; overrides the unscored default and never marks the ledger',
@@ -256,7 +257,9 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
         rescore: z
           .boolean()
           .default(false)
-          .describe('Score every posting again, ignoring the ledger'),
+          .describe(
+            'Judge every cached posting again, except titles on the skip list: one paid call each, so ask the operator first',
+          ),
       }),
       outputSchema: triagePostingsOutput,
       annotations: {
@@ -280,7 +283,9 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
             '',
             'Links:',
             ...collapsed.map((r, i) => `${i + 1}. ${r.url || 'none on the posting'}`),
-            ...renderRunNotes(outcome).flatMap((note) => ['', note]),
+            ...renderRunNotes(outcome, 'The whole ranking so far: fish://ranking/latest.').flatMap(
+              (note) => ['', note],
+            ),
             '',
             `Run ${outcome.runId} (read it at fish://runs/${outcome.runId}).`,
           ].join('\n'),
@@ -306,7 +311,7 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     {
       title: "Measure the rubric against the operator's written judgment",
       description:
-        'Scores the postings named in preferences and reports how often the ranking satisfies the pairwise preferences the profile already states; each violation quotes its source line. This is the eval: run it after any profile or weight change. calibration_submit remains the stronger measurement when the operator will hand-rank a slice.',
+        'Scores the postings named in preferences and reports how often the ranking satisfies the pairwise preferences the profile already states; each violation quotes its source line. This is the eval: run it after any profile or weight change, at one paid judge call per posting named. calibration_submit remains the stronger measurement when the operator will hand-rank a slice.',
       inputSchema: z.object({}),
       outputSchema: evaluateRankingOutput,
       annotations: {
@@ -355,15 +360,19 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     {
       title: 'Start a calibration round',
       description:
-        'Draws a stratified sample of cached postings with a recorded seed and returns them numbered. The operator ranks them by their own judgment, best opportunity first, BEFORE anything is scored; then calibration_submit records that ranking, scores the same slice, and measures agreement. The seed makes the draw reproducible; pass it back to redraw the same slice.',
+        'Draws a stratified sample of cached postings with a recorded seed and returns them numbered. The operator ranks them by their own judgment, best opportunity first, BEFORE anything is scored; then calibration_submit records that ranking, scores the same slice, and measures agreement. Starting again replaces a slice still waiting for its order. The seed makes the draw reproducible while the cache holds the same postings.',
       inputSchema: z.object({
         count: z.number().int().min(2).max(30).default(10).describe('How many postings to draw'),
-        seed: z.number().int().optional().describe('Redraw a previous slice by its recorded seed'),
+        seed: z
+          .number()
+          .int()
+          .optional()
+          .describe('Redraw a previous slice from the same cache by its recorded seed'),
       }),
       outputSchema: calibrationStartOutput,
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: false,
         openWorldHint: false,
       },
@@ -395,7 +404,7 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     {
       title: 'Submit the human ranking and measure agreement',
       description:
-        "Records the operator's ranking of the pending calibration slice, scores the same postings with the judge, and reports Spearman agreement plus the biggest disagreements with the dimension cells that drove them. The calibration is persisted; after adjusting weights or profile lines, calibration_rescore re-measures the same slice.",
+        "Records the operator's ranking of the pending calibration slice, scores the same postings with the judge, and reports Spearman agreement plus the biggest disagreements with the dimension cells that drove them. The order is saved even when scoring fails; after a profile change, calibration_rescore re-measures the same slice. One paid judge call per posting.",
       inputSchema: z.object({
         ranking: z
           .array(z.string())
@@ -432,7 +441,7 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     {
       title: 'Re-measure the last calibration under the current rubric',
       description:
-        'Re-scores the most recent calibration slice with the current weights and profile, and reports the new Spearman agreement against the recorded human ranking. Use after changing weights or sharpening the profile, to see whether the rubric moved toward the operator.',
+        'Re-scores the most recent calibration slice with the current weights and profile, and reports the new Spearman agreement against the recorded human ranking. Use after sharpening the profile, or after a code change to a weight, to see whether the ranking moved toward the operator. One paid judge call per posting.',
       inputSchema: z.object({}),
       outputSchema: calibrationResultOutput,
       annotations: {

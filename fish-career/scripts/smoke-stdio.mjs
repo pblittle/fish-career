@@ -78,6 +78,7 @@ const EXPECTED_RESOURCES = [
   'fish://profile/current',
   'fish://watchlist',
   'fish://postings',
+  'fish://ranking/latest',
   'fish://rubric/current',
   'fish://calibrations/latest',
   'fish://runs/latest',

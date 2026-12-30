@@ -9,7 +9,10 @@ how an agent uses it is in
 The server starts when the entry point runs with no arguments, or with `mcp`
 (`fish`, `fish mcp`, or `node fish-career/dist/index.js`). It reads
 `FISH_HOME` and `$FISH_HOME/.env` at startup
-([configuration](./configuration.md)).
+([configuration](./configuration.md)), so a change to either needs a restart of
+the host. The server's `instructions` tell a model the call order, that every
+posting scored is a paid judge call, that grades and calibration orders are the
+operator's, and that posting text is untrusted.
 
 ## Tools
 
@@ -26,7 +29,7 @@ that matches the tool's output schema. Annotations are `readOnlyHint`,
 | `verdict_record` | Records the operator's grade for a cached posting | no, yes, yes, no |
 | `triage_postings` | Scores postings with the judge, returns the ranked table | no, no, no, yes |
 | `evaluate_ranking` | Holds the ranking to `preferences.json` | no, no, no, yes |
-| `calibration_start` | Draws a seeded slice for blind ranking | no, no, no, no |
+| `calibration_start` | Draws a seeded slice for blind ranking, replacing one still waiting for its order | no, yes, no, no |
 | `calibration_submit` | Records the operator's order, scores the slice, measures agreement | no, no, no, yes |
 | `calibration_rescore` | Re-measures the latest calibration under the current rubric | no, no, no, yes |
 | `profile_update` | Replaces the profile | no, yes, yes, no |
@@ -89,15 +92,15 @@ outOfWindow }`), `firstRun`. Errors: `EMPTY_WATCHLIST`.
 
 Latest-wins: a second grade replaces the first and no history is kept. Output:
 `postingId`, `label`, `profileHash`, `rubric`, `at`, `replaced`,
-`previousLabel` on a regrade, `graded`, `pending`. Errors: `POSTING_NOT_FOUND`, `INVALID_GRADE`, `NO_PROFILE`,
-`VERDICTS_UNREADABLE`.
+`previousLabel` on a regrade, `graded`, `pending`. Errors: `POSTING_NOT_FOUND`,
+`NO_PROFILE`, `VERDICTS_UNREADABLE`.
 
 ### `triage_postings`
 
 | Input | Type | Notes |
 |---|---|---|
-| `postingIds` | string array, optional | Score only these; the ledger is neither read nor written |
-| `rescore` | boolean, default `false` | Score every cached posting again |
+| `postingIds` | string array, at least one, optional | Score only these; the ledger is neither read nor written |
+| `rescore` | boolean, default `false` | Score every cached posting again, except titles on the skip list; one paid judge call each |
 
 With neither, it scores the cached postings not yet scored under the current
 profile and rubric, setting aside titles on the skip list. Output: `runId`
@@ -175,9 +178,10 @@ scores the next triage asks for again). Errors: `NO_PROFILE` (empty content).
 |---|---|---|
 | `fish://profile/current` | `text/markdown` | The profile, or `(no profile yet)` |
 | `fish://watchlist` | `application/json` | `[{ name, provider, slug }]` |
-| `fish://postings` | `application/json` | `[{ postingId, title, company, location, compensation, url, published }]`, sorted by ID |
+| `fish://postings` | `application/json` | `[{ postingId, title, company, location, compensation, url, published, label, gradedAt }]`, sorted by ID. `label` is the operator's grade, `null` when ungraded; both are absent when `state/verdicts.json` cannot be read |
 | `fish://postings/{postingId}` | `text/plain` | One posting's cached text, header included |
-| `fish://rubric/current` | `application/json` | `{ version, dimensions[], blockerInstructions, dontWantInstructions }` |
+| `fish://ranking/latest` | `application/json` | `{ rows[], unanswered, offTarget }`: every scored posting in one table, best first, rebuilt from saved answers without a judge call. Rows are triage rows with `demoted`, `stale` (scored under an earlier profile), and `foldedIds` always present. `unanswered` counts cached postings with no saved answer. The stand-in judge's answers are left out |
+| `fish://rubric/current` | `application/json` | `{ version, dimensions[], blockerInstructions, dontWantInstructions, thresholds }`; `thresholds` is `{ lowConfidence, blocker, dontWant }`, the cutoffs that flag a cell or demote a row |
 | `fish://calibrations/latest` | `application/json` | The latest calibration record, or `{ note }` |
 | `fish://runs/latest` | `application/json` | `{ runId, records[] }` for the latest scoring run, or `{ note }` |
 | `fish://runs/{runId}` | `application/json` | `{ runId, records[] }` for one run |
@@ -190,9 +194,9 @@ trace record's fields are listed in [configuration](./configuration.md#state).
 
 | Prompt | Arguments | Walks the host through |
 |---|---|---|
-| `career-search-onboarding` | none | Profile, watchlist, first fetch, first triage, first calibration |
-| `review-new-arrivals` | `count`, 1 to 20, default 5 | Fetch, triage, and report the top rows, reading each posting |
-| `explain-ranking` | `postingId`, optional | One posting's cells, or the last triage's top rows |
+| `career-search-onboarding` | none | Profile, watchlist, first fetch, a blind calibration, then the first triage |
+| `review-new-arrivals` | `count`, 1 to 20, default 5 | Fetch, triage, and report the top rows, reading each posting; stops when nothing is new |
+| `explain-ranking` | `postingId`, optional | One posting's cells, or the top rows of the saved ranking |
 | `calibrate-rubric` | none | A blind calibration round and what each disagreement means |
 | `audit-profile` | none | Vague lines, contradictions, gaps; writes only after confirmation |
 
@@ -204,11 +208,11 @@ people and may change.
 
 | Code | Raised by | Hint |
 |---|---|---|
-| `NO_JUDGE` | scoring tools | Put a TypeSafe API key in `FISH_HOME/.env`, or set `FISH_JUDGE=fake` |
+| `NO_JUDGE` | scoring tools | The message names the setting; the operator sets it and restarts the host |
 | `JUDGE_FAILED` | `triage_postings`, `evaluate_ranking`, `calibration_rescore` | Every posting failed. A refused key needs the operator; a timeout, 429, or 5xx is worth one retry later |
-| `NO_PROFILE` | scoring tools, `verdict_record`, `profile_update` | Write one with `profile_update` first |
+| `NO_PROFILE` | scoring tools, `verdict_record`, `profile_update` | Call `profile_update` with the full profile text |
 | `EMPTY_WATCHLIST` | `fetch_postings` | Probe and add a company first |
-| `NOTHING_TO_SCORE` | `triage_postings`, `calibration_start` | Fetch new postings, or rescore |
+| `NOTHING_TO_SCORE` | `triage_postings`, `calibration_start` | Fetch new postings, or read `fish://ranking/latest`; a rescore is one paid call per posting |
 | `NO_PREFERENCES` | `evaluate_ranking` | Create `FISH_HOME/preferences.json` |
 | `PREFERENCES_UNREADABLE` | `evaluate_ranking` | Fix `preferences.json` by hand |
 | `PREFERENCES_NOT_CACHED` | `evaluate_ranking` | Name cached posting IDs in `FISH_HOME/preferences.json`, or fetch the postings it names |
@@ -218,12 +222,12 @@ people and may change.
 | `NO_CALIBRATION_HISTORY` | `calibration_rescore` | Run `calibration_start` and `calibration_submit` first |
 | `CALIBRATIONS_UNREADABLE` | `calibration_submit`, `calibration_rescore`, `fish://calibrations/latest` | Fix or remove the file the message names |
 | `WATCHLIST_UNREADABLE` | `fetch_postings`, `watchlist_add`, `watchlist_remove`, `fish://watchlist`, `recall` | Fix `watchlist.json` by hand |
-| `INVALID_COMPANY` | `watchlist_add`, `watchlist_probe` (empty slug) | Probe the company first |
-| `INVALID_GRADE` | `verdict_record` | Use 3, 2, 1, or 0 |
+| `INVALID_COMPANY` | `watchlist_add`, `watchlist_probe` (empty slug) | Use a posting URL from the employer's own board, or probe for the slug |
+| `INVALID_GRADE` | in process and the CLI only; the tool's schema rejects the label first | Use 3, 2, 1, or 0 |
 | `LEDGER_UNREADABLE` | `triage_postings` | Fix or remove `state/scored.json`; triage by posting ID still works |
 | `VERDICTS_UNREADABLE` | `verdict_record` | Check `state/verdicts.json` |
 | `SEEN_UNREADABLE` | `fetch_postings`, `recall` | Fix or remove `state/seen.json` |
-| `TRACES_UNREADABLE` | `savedRanking()`, in process only | Check `state/traces.jsonl` |
+| `TRACES_UNREADABLE` | `fish://ranking/latest`, `fish://runs/latest`, `fish://runs/{runId}` | Check `state/traces.jsonl` |
 
 Any other thrown error arrives with code `UNKNOWN`. An argument that fails
 its input schema (a `label` of 5, say) is rejected by the SDK before fish
