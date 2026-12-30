@@ -79,8 +79,7 @@ export const explainPosting =
     });
     const unwanted = dontWant(profile);
     const row = rowFromAnswers(record.id, call.answers, {
-      title: record.title,
-      company: record.company,
+      ...record,
       dontWant: unwanted,
     });
     await deps.traces.write({

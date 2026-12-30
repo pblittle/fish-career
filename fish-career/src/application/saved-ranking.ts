@@ -79,7 +79,7 @@ export const savedRanking = (deps: CareerDependencies) => async (): Promise<Save
       return {
         ...row,
         stale: newest.get(row.postingId)?.profileHash !== current,
-        foldedIds: group.slice(1).map((r) => r.postingId),
+        foldedIds: row.foldedIds ?? [],
       };
     }),
     unanswered: onTarget.length - answered.length,

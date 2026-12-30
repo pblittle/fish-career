@@ -243,9 +243,19 @@ describe('the MCP contract', () => {
     expect(result.isError).toBeFalsy();
     const rows = structured(result).rows as { postingId: string; dims: unknown }[];
     expect(rows.map((r) => r.postingId).sort()).toEqual(['acme-1', 'acme-2']);
+    expect(rows[0]).toMatchObject({
+      postingId: 'acme-1',
+      location: 'Remote (US)',
+      compensation: '$200,000 – $240,000',
+      url: 'https://example.com/fixture:acme:1',
+      published: '2026-09-20T00:00:00Z',
+      demoted: false,
+    });
     expect(rows[0]?.dims).toBeDefined();
     expect(structured(result).offTarget).toBe(0);
-    expect((result.content as { text: string }[])[0]?.text).toContain('rank  posting');
+    const text = (result.content as { text: string }[])[0]?.text;
+    expect(text).toContain('Acme: Senior Backend Engineer [acme-1]');
+    expect(text).toContain('1. https://example.com/fixture:acme:1');
   });
 
   it('triage_postings names what a posting includes that the profile does not want', async () => {

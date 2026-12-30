@@ -177,6 +177,11 @@ export const runCli = async (argv: string[], deps: CliDeps): Promise<number> => 
           rescore: rest.includes('--rescore'),
         });
         io.out(renderTable(collapseVariants(outcome.rows)));
+        if (outcome.rows.length > 0) {
+          io.out(
+            '\nRead one: fish postings read <postingId>. Grade it: fish arrivals grade <postingId> <0-3>.',
+          );
+        }
         io.out(`\nRun ${outcome.runId}.`);
         if (outcome.skipped > 0) {
           io.out(`\nSkipped ${outcome.skipped} already-scored postings from earlier runs.`);

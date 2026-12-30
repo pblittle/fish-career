@@ -4,6 +4,7 @@
 
 import type { TriageRow } from './answers.js';
 import { BLOCKER_FLAG, DONT_WANT_FLAG, LOW_CONFIDENCE } from './rubric.js';
+import { words } from './skip-titles.js';
 
 // What the job likely includes that the profile does not want, as text; empty
 // when there is nothing.
@@ -27,23 +28,28 @@ export const rankRows = (rows: TriageRow[]): TriageRow[] =>
 // "(Austin)"), and three top rows for one vacancy is a table that lies about
 // choice. The highest row stands; the others keep their office labels.
 //
-// Only region-labelled titles collapse. A bare base title ("Deployed
-// Engineer, Professional Services") stays its own row even when a suffixed
-// title shares its base: the two may be genuinely different postings (the
-// APAC variant of that role is a different job), and hiding a distinct role
-// is worse than showing a possible duplicate.
-export const roleKey = (title: string): string =>
-  title
-    .replace(/\s*\([^)]*\)\s*$/, '')
-    .trim()
-    .toLowerCase();
+// Only titles that end in their own posting's location collapse. "Engineer
+// (Backend)" and "Engineer (Frontend)" are two jobs, and so are two postings
+// with the same bare title: hiding a distinct role is worse than showing a
+// possible duplicate.
+const LABEL = /\s*\(([^)]*)\)\s*$/;
 
-const regionLabelled = (title: string): boolean => /\([^)]*\)\s*$/.test(title);
+export const roleKey = (title: string): string => title.replace(LABEL, '').trim().toLowerCase();
+
+const regionOf = (row: TriageRow): string | null => {
+  const label = row.title.match(LABEL)?.[1] ?? '';
+  const place = new Set([...words(row.location ?? ''), 'remote']);
+  const named = words(label);
+  return named.length > 0 && named.every((w) => place.has(w)) ? label : null;
+};
 
 export const variantGroups = (rows: TriageRow[]): TriageRow[][] => {
   const groups = new Map<string, TriageRow[]>();
   for (const r of rankRows(rows)) {
-    const key = `${r.company.toLowerCase()}::${roleKey(r.title)}${regionLabelled(r.title) ? '' : '::bare'}`;
+    const key =
+      regionOf(r) === null
+        ? `posting::${r.postingId}`
+        : `role::${r.company.toLowerCase()}::${roleKey(r.title)}`;
     groups.set(key, [...(groups.get(key) ?? []), r]);
   }
   return [...groups.values()];
@@ -54,39 +60,75 @@ export const collapseGroup = ([primary, ...rest]: TriageRow[]): TriageRow =>
     ? primary
     : {
         ...primary,
-        variants: rest.map((r) => r.title.match(/\(([^)]*)\)\s*$/)?.[1] ?? r.title),
+        variants: rest.map((r) => regionOf(r) ?? r.title),
+        foldedIds: rest.map((r) => r.postingId),
       };
 
 export const collapseVariants = (rows: TriageRow[]): TriageRow[] =>
   variantGroups(rows).map(collapseGroup);
 
+const label = (r: TriageRow): string => `${r.company}: ${r.title} [${r.postingId}]`;
+
+const whyDemoted = (r: TriageRow): string =>
+  [
+    r.blocker >= BLOCKER_FLAG ? 'likely blocker' : '',
+    unwantedIn(r) === '' ? '' : "includes something you don't want",
+  ]
+    .filter(Boolean)
+    .join(', ');
+
+// The table's columns: the heading, and the dimension under it.
+const COLUMNS = [
+  ['skills', 'skills'],
+  ['level', 'level'],
+  ['loc', 'location'],
+  ['comp', 'comp'],
+  ['domain', 'domain'],
+  ['track', 'track'],
+] as const;
+
+const percent = (value: number): string => `${Math.round(value * 100)}%`;
+
+// One line of the table. Every number is padded to its column and the posting
+// comes last, so a long title is never cut and never moves a column.
+const line = (rank: string, cells: string[], blocker: string, posting: string): string =>
+  [rank.padStart(4), ...cells.map((c) => c.padStart(8)), blocker.padStart(9), `  ${posting}`].join(
+    '',
+  );
+
 // Renders the ranked result as text a host shows the operator. Deliberately
 // the same table the CLI prints, so both surfaces read identically.
 export const renderTable = (rows: TriageRow[]): string => {
-  const header =
-    'rank  posting                                        match  skills  level  loc    comp   domain  track  blocker';
+  const header = line(
+    'rank',
+    ['match ', ...COLUMNS.map(([name]) => `${name} `)],
+    'blocker',
+    'posting',
+  );
   const lines = rows.map((r, i) => {
-    const cell = (id: string) => {
+    const cells = COLUMNS.map(([, id]) => {
       const c = r.dims[id];
-      const flag = c !== undefined && c.confidence < LOW_CONFIDENCE ? '?' : ' ';
-      return `${Math.round((c?.value ?? 0) * 100)}%${flag}`;
-    };
-    const label = `${r.company}: ${r.title}`.slice(0, 46).padEnd(48);
-    return ` ${(i + 1).toString().padStart(2)}  ${label} ${Math.round(r.composite * 100)}%   ${cell('skills')}  ${cell('level')}  ${cell('location')}  ${cell('comp')}  ${cell('domain')}  ${cell('track')}  ${r.blocker.toFixed(2)}${demoted(r) ? '  <- check this one' : ''}`;
+      return `${percent(c?.value ?? 0)}${c !== undefined && c.confidence < LOW_CONFIDENCE ? '?' : ' '}`;
+    });
+    const why = whyDemoted(r);
+    return line(
+      String(i + 1),
+      [`${percent(r.composite)} `, ...cells],
+      r.blocker.toFixed(2),
+      `${label(r)}${why && `  <- ${why}`}`,
+    );
   });
   const notes = [
     `A "?" marks a dimension answered at confidence below ${LOW_CONFIDENCE}: read that posting yourself.`,
     `A blocker at ${BLOCKER_FLAG} or above is a likely hard requirement not met, regardless of match.`,
+    'level: about 67% is your level, 100% is below it (overqualified). loc: about 67% means the location is not stated clearly. comp: about 33% means no pay is stated.',
   ];
   for (const r of rows) {
     const unwanted = unwantedIn(r);
-    if (unwanted) {
-      notes.push(`${r.company}: ${r.title} likely includes what you don't want: ${unwanted}.`);
-    }
+    if (unwanted) notes.push(`${label(r)} likely includes what you don't want: ${unwanted}.`);
     if (r.variants && r.variants.length > 0) {
-      notes.push(
-        `${r.company}: ${r.title} is one vacancy; also posted at ${r.variants.join(', ')}.`,
-      );
+      const others = r.variants.map((v, i) => (r.foldedIds?.[i] ? `${v} [${r.foldedIds[i]}]` : v));
+      notes.push(`${label(r)} is one vacancy; also posted at ${others.join(', ')}.`);
     }
   }
   return [header, ...lines, '', ...notes].join('\n');

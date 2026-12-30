@@ -204,8 +204,9 @@ should not rely on — the signals that tune the rubric next:
   marketing posting 1.81/3, and two postings graded 2 at 1.99 and 2.19, the
   lowest track scores of the fourteen individual-contributor engineering
   postings.
-- **The duplicate pair ranks 8 and 9.** Both listings are measured; the
-  table's collapse rule presents them as one row with the other office named.
+- **The duplicate pair ranks 8 and 9.** Both listings are measured. Their
+  titles are identical and name no office, so the table keeps both rows: only
+  a title that ends in its own posting's location folds.
 - **The "Don't want" questions are not measured.** The fixture profile has no
   such list, so no recorded answer or metric covers them. How often a real
   judge answers one wrongly is unknown.

@@ -16,22 +16,46 @@ export const errorEnvelope = z.object({
 });
 
 export const dimensionSchema = z.object({
-  value: z.number().min(0).max(1),
-  confidence: z.number().min(0).max(1),
+  value: z
+    .number()
+    .min(0)
+    .max(1)
+    .describe('How far up its criteria in fish://rubric/current the posting landed, 0 to 1'),
+  confidence: z.number().min(0).max(1).describe('How sure the judge was, 0 to 1'),
 });
 
 export const triageRowSchema = z.object({
   postingId: z.string(),
   title: z.string(),
   company: z.string(),
-  composite: z.number().min(0).max(1),
-  dims: z.record(z.string(), dimensionSchema),
-  blocker: z.number().min(0).max(1),
+  location: z.string().optional(),
+  compensation: z.string().optional().describe('The posted pay, or "not stated"'),
+  url: z.string().optional().describe('The page a person opens'),
+  published: z.string().optional().describe('When the posting first went up'),
+  composite: z.number().min(0).max(1).describe('The match: the weighted sum of dims, 0 to 1'),
+  dims: z.record(z.string(), dimensionSchema).describe('One entry per rubric dimension, by ID'),
+  blocker: z
+    .number()
+    .min(0)
+    .max(1)
+    .describe('How likely the posting states a requirement the profile cannot meet, 0 to 1'),
   dontWant: z
     .array(z.object({ item: z.string(), probability: z.number().min(0).max(1) }))
     .optional()
     .describe('Each line of the profile\'s "Don\'t want" list, and how likely the job includes it'),
-  variants: z.array(z.string()).optional(),
+  variants: z
+    .array(z.string())
+    .optional()
+    .describe('The other offices this vacancy is posted at, folded into this row'),
+  foldedIds: z.array(z.string()).optional().describe('The posting IDs of those other offices'),
+});
+
+// A row of a ranking a person reads. A calibration's rows are a measurement,
+// so they leave the verdict on each row out.
+export const rankedRowSchema = triageRowSchema.extend({
+  demoted: z
+    .boolean()
+    .describe('Ranked below every clean row, for its blocker or something the profile rules out'),
 });
 
 export const watchlistProbeOutput = z.union([
@@ -107,7 +131,7 @@ export const verdictRecordOutput = z.union([
 export const triagePostingsOutput = z.union([
   z.object({
     runId: z.string().describe('The run ID, readable at fish://runs/{runId}'),
-    rows: z.array(triageRowSchema),
+    rows: z.array(rankedRowSchema),
     errors: z.array(z.string()),
     scored: z.array(z.string()),
     skipped: z.number(),

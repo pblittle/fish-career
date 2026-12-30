@@ -53,10 +53,31 @@ describe('collapseVariants', () => {
   it('collapses one vacancy posted per office into one row naming the others', () => {
     const rows = collapseVariants([
       tableRow('la', 0.9, 0, { title: 'Deployed Architect (Remote)' }),
-      tableRow('dal', 0.8, 0, { title: 'Deployed Architect (Dallas)' }),
+      tableRow('dal', 0.8, 0, { title: 'Deployed Architect (Dallas)', location: 'Dallas, TX' }),
+      tableRow('ny', 0.7, 0, { title: 'Deployed Architect (New York)', location: 'New York, NY' }),
     ]);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]?.variants).toEqual(['Dallas']);
+    expect(rows).toMatchObject([
+      { postingId: 'la', variants: ['Dallas', 'New York'], foldedIds: ['dal', 'ny'] },
+    ]);
+  });
+
+  it('keeps two postings with the same bare title apart', () => {
+    const rows = collapseVariants([
+      tableRow('a', 0.9, 0, { title: 'Senior Backend Engineer', location: 'Remote' }),
+      tableRow('b', 0.8, 0, { title: 'Senior Backend Engineer', location: 'Remote' }),
+    ]);
+    expect(rows.map((r) => r.postingId)).toEqual(['a', 'b']);
+  });
+
+  it('keeps apart titles whose last words name the work, not the place', () => {
+    const rows = collapseVariants([
+      tableRow('be', 0.9, 0, { title: 'Engineer (Backend)', location: 'Remote (US)' }),
+      tableRow('fe', 0.8, 0, { title: 'Engineer (Frontend)', location: 'Remote (US)' }),
+      // "AI" is inside "Mumbai" as letters, not as a word.
+      tableRow('ai', 0.7, 0, { title: 'Engineer (AI)', location: 'Mumbai' }),
+      tableRow('blank', 0.6, 0, { title: 'Engineer ()', location: 'Remote (US)' }),
+    ]);
+    expect(rows).toHaveLength(4);
   });
 
   it('keeps distinct roles and distinct companies apart', () => {
@@ -94,11 +115,11 @@ describe('renderTable', () => {
     blocker: 0.55,
   };
 
-  it('flags low confidence with ? and high blockers with a check line', () => {
+  it('flags low confidence with ? and says a high blocker is likely', () => {
     const out = renderTable([row]);
     expect(out).toContain('66%?');
     expect(out).toContain('100% ');
-    expect(out).toContain('0.55  <- check this one');
+    expect(out).toContain('0.55  Acme: Platform Lead [acme-1]  <- likely blocker');
     expect(out).toContain('81%');
   });
 
@@ -113,11 +134,32 @@ describe('renderTable', () => {
         ],
       },
     ]);
-    expect(out).toContain('0.10  <- check this one');
+    expect(out).toContain("[acme-1]  <- includes something you don't want");
     expect(out).toContain(
-      "Acme: Platform Lead likely includes what you don't want: Frequent travel (92%).",
+      "Acme: Platform Lead [acme-1] likely includes what you don't want: Frequent travel (92%).",
     );
     expect(out).not.toContain('Weekend shifts');
+  });
+
+  it('keeps every column in line and never cuts the posting', () => {
+    const long = 'Staff Software Engineer, Distributed Storage and Query Infrastructure (Remote)';
+    const out = renderTable([
+      { ...row, composite: 1, title: long, postingId: 'acme-2' },
+      { ...row, composite: 0.05, dims: {} },
+    ]);
+    const [header = '', first = '', second = ''] = out.split('\n');
+    expect(first).toContain(`Acme: ${long} [acme-2]`);
+    const starts = [first, second].map((l) => l.indexOf('Acme:'));
+    expect(starts).toEqual([header.indexOf('posting'), header.indexOf('posting')]);
+    // A percentage ends under the last letter of its heading, a flag one past it.
+    const end = header.indexOf('skills') + 'skills'.length;
+    expect(first.slice(end - 3, end + 1)).toBe('66%?');
+    expect(second.slice(end - 3, end + 1)).toBe(' 0% ');
+  });
+
+  it('names the posting behind each folded office', () => {
+    const out = renderTable([{ ...row, variants: ['Dallas'], foldedIds: ['acme-9'] }]);
+    expect(out).toContain('is one vacancy; also posted at Dallas [acme-9].');
   });
 
   it('renders every scored dimension in the header', () => {

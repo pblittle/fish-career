@@ -123,9 +123,11 @@ fish triage
 ```
 
 ```text
-rank  posting                                        match  skills  level  loc    comp   domain  track  blocker
-  1  LangChain: <title>                              <n>%   <n>%   <n>%   <n>%   <n>%   <n>%   <n>%   0.05
+rank  match  skills   level     loc    comp  domain   track   blocker  posting
+   1   <n>%    <n>%    <n>%    <n>%    <n>%    <n>%    <n>%      0.05  LangChain: <title> [<postingId>]
 ...
+Read one: fish postings read <postingId>. Grade it: fish arrivals grade <postingId> <0-3>.
+
 Run <run id>.
 ```
 
@@ -152,11 +154,11 @@ fish triage
 ```
 
 ```text
-rank  posting                                        match  skills  level  loc    comp   domain  track  blocker
+rank  match  skills   level     loc    comp  domain   track   blocker  posting
 ...
-  <n>  LangChain: <title>                            <n>%   <n>%   <n>%   <n>%   <n>%   <n>%   <n>%   0.05  <- check this one
+ <n>   <n>%    <n>%    <n>%    <n>%    <n>%    <n>%    <n>%      0.05  LangChain: <title> [<postingId>]  <- includes something you don't want
 ...
-LangChain: <title> likely includes what you don't want: <words> (90%).
+LangChain: <title> [<postingId>] likely includes what you don't want: <words> (90%).
 ```
 
 The posting that was first is now below every posting with nothing against it.

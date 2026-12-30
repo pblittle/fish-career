@@ -138,14 +138,14 @@ describe('the recorded quality baseline', () => {
     expect(report.pairwiseAccuracy).toBeCloseTo(85 / 91, 6);
   });
 
-  it('collapses the duplicate region listing rather than double-counting it', async () => {
+  it('measures both listings of the duplicate vacancy', async () => {
     const { report } = await runQuality({ dir: evalDir, k: 5 });
     const remote = report.ranked.find((e) => e.postingId === 'northwind-duplicate-remote');
     const dallas = report.ranked.find((e) => e.postingId === 'northwind-duplicate-dallas');
     expect(remote).toBeDefined();
     expect(dallas).toBeDefined();
-    // Both postings are scored; the table's collapse rule is exercised in the
-    // ranking tests. Here the contract is that both are measured, not hidden.
+    // The report ranks every labeled posting on its own; folding offices into
+    // one row is the table's rule, exercised in the ranking tests.
     expect(remote?.label).toBe(2);
     expect(dallas?.label).toBe(2);
   });

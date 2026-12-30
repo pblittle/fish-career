@@ -99,9 +99,12 @@ Latest-wins: a second grade replaces the first and no history is kept. Output:
 With neither, it scores the cached postings not yet scored under the current
 profile and rubric, setting aside titles on the skip list. Output: `runId`
 (readable at `fish://runs/{runId}`), `rows[]` (`postingId`, `title`,
-`company`, `composite`, `dims` of `{ value, confidence }` per dimension,
-`blocker`, optional `dontWant` of `{ item, probability }` per line of the
-profile's "Don't want" list, optional `variants`), `errors[]`, `scored[]`,
+`company`, `location`, `compensation`, `url`, `published`, `composite`,
+`dims` of `{ value, confidence }` per dimension, `blocker`, `demoted` when a
+blocker or an unwanted item ranked it below the clean rows, optional
+`dontWant` of `{ item, probability }` per line of the profile's "Don't want"
+list, and for a vacancy posted at several offices `variants` with their names
+and `foldedIds` with their posting IDs), `errors[]`, `scored[]`,
 `skipped`, `offTarget`. Errors: `NO_JUDGE`, `NO_PROFILE`, `NOTHING_TO_SCORE`,
 `POSTING_NOT_FOUND`, `LEDGER_UNREADABLE`.
 

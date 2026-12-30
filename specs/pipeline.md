@@ -133,9 +133,13 @@ boundary below are the answer.
 - Ranking: a blocker at 0.5 or above demotes a row below every clean row,
   regardless of composite, and so does a "Don't want" item at 0.75 or above.
   The table names each such item. Neither changes the composite.
-  Region-labelled variants of one vacancy collapse
-  to one row that names the other offices; a bare base title stays its own
-  row, because hiding a distinct posting is worse than showing a duplicate.
+  Titles that differ only in a trailing `(office)` collapse to one row that
+  names the other offices and their posting IDs. The words in the brackets must
+  be "Remote" or part of that posting's own location, so "Engineer (Backend)"
+  and "Engineer (Frontend)" stay two rows, and so do two postings with the same
+  bare title: hiding a distinct posting is worse than showing a duplicate.
+- Each row carries the posting's location, pay, link, and publication date, so
+  a reader can act on it without a second lookup.
 - The ledger records score plus provenance (profile hash, rubric version). A
   profile or rubric change re-scores stale entries on the next run; the
   operator never babysits invalidation.
@@ -157,7 +161,8 @@ boundary below are the answer.
   the profile lists them now. An answer from before the list was asked about
   has no `dontWant`: not asked is not a no.
 - `foldedIds` names the postings a row stands for besides its own, so a grade
-  on any of them can be found. `triage_postings` does not return it.
+  on any of them can be found. A triage row carries it only when it folded
+  something.
 - `unanswered` counts the cached postings with no answer to build a row from,
   and `offTarget` those set aside by the skip list, as in triage.
 - No profile refuses with `NO_PROFILE`. A trace file that exists and cannot be

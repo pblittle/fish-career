@@ -10,7 +10,7 @@ import { renderCalibration } from '../../domain/calibration.js';
 import { ApplicationError } from '../../domain/errors.js';
 import { postingIdFromFile } from '../../domain/posting.js';
 import { renderEval } from '../../domain/preferences.js';
-import { collapseVariants, renderTable } from '../../domain/ranking.js';
+import { collapseVariants, demoted, renderTable } from '../../domain/ranking.js';
 import { GRADES } from '../../domain/verdicts.js';
 import {
   calibrationResultOutput,
@@ -283,6 +283,9 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
         return ok(
           [
             renderTable(collapsed),
+            '',
+            'Links:',
+            ...collapsed.map((r, i) => `${i + 1}. ${r.url || 'none on the posting'}`),
             ...(outcome.offTarget > 0
               ? [
                   '',
@@ -295,7 +298,7 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
           ].join('\n'),
           {
             runId: outcome.runId,
-            rows: collapsed,
+            rows: collapsed.map((r) => ({ ...r, demoted: demoted(r) })),
             errors: outcome.errors,
             scored: outcome.scored,
             skipped: outcome.skipped,

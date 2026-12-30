@@ -47,8 +47,7 @@ export const scorePostings =
       try {
         const call = await judge.ask(stateFor(opts.profile, record.text), questions);
         const row = rowFromAnswers(record.id, call.answers, {
-          title: record.title,
-          company: record.company,
+          ...record,
           dontWant: unwanted,
         });
         rows.push(row);

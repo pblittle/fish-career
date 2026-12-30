@@ -32,7 +32,7 @@ const PROFILE = [
 const posting = (key: string, title: string, text = 'TypeScript, Node.js, AWS.'): Posting => ({
   key: `fixture:acme:${key}`,
   title,
-  location: 'Remote (US)',
+  location: title.includes('(Dallas)') ? 'Dallas, TX' : 'Remote (US)',
   workplace: 'Remote',
   remote: true,
   comp: '',
@@ -146,7 +146,9 @@ describe('savedRanking', () => {
     const triaged = collapseVariants((await app.rankPostings()).rows);
     const saved = await app.savedRanking();
     expect(saved.rows).toHaveLength(2);
-    expect(saved.rows.map(({ stale, foldedIds, ...row }) => row)).toEqual(triaged);
+    expect(saved.rows.map(({ stale, ...row }) => row)).toEqual(
+      triaged.map((r) => ({ ...r, foldedIds: r.foldedIds ?? [] })),
+    );
   });
 
   it('uses the newest real answer, whatever was recorded after it', async () => {
