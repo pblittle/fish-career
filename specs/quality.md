@@ -132,7 +132,7 @@ posting reached:
   history is kept), idempotent true (one record per posting; the same call
   converges), openWorld false. An unknown posting is `POSTING_NOT_FOUND`.
 - CLI: `fish arrivals` lists the ungraded with pay, date, and stable IDs, and
-  never a score, because the grade measures the ranking;
+  never a score, so the list does not suggest the grade;
   `fish arrivals grade <postingId> <0|1|2|3>` records a verdict;
   `fish arrivals summary` prints coverage and precision@arrival.
 - CLI: `fish recall <url...>` prints one line per URL, labeled by its

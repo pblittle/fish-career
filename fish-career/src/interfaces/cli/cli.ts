@@ -52,7 +52,7 @@ const NEXT: Partial<Record<ErrorCode, string>> = {
   NO_PROFILE: 'Write one: fish profile set <path>',
   EMPTY_WATCHLIST: "Add one from any of its postings' links: fish watchlist add <url>",
   NOTHING_TO_SCORE:
-    'New postings: fish fetch. The ranking so far, free: fish triage --saved. Score the cache again, one paid call each: fish triage --rescore',
+    'New postings: fish fetch. If these are scored already, the ranking is free: fish triage --saved. Scoring them again is one paid call each: fish triage --rescore',
   NO_PREFERENCES: 'Write preferences.json in FISH_HOME; posting IDs are in: fish postings list',
   PREFERENCES_NOT_CACHED: 'Posting IDs are in: fish postings list',
   POSTING_NOT_FOUND: 'Posting IDs are in: fish postings list',
@@ -103,7 +103,7 @@ const printSaved = (io: CliIo, { rows, unanswered, offTarget }: SavedRanking): v
   }
   if (unanswered > 0) {
     io.out(
-      `\n${plural(unanswered, 'cached posting')} not in the table, with no saved answer: fish triage scores what is new.`,
+      `\n${plural(unanswered, 'cached posting')} not in the table, with no saved answer: fish triage scores what is new, and fish triage <postingId...> any it says is already scored.`,
     );
   }
   if (offTarget > 0) {
@@ -153,9 +153,7 @@ export const runCli = async (argv: string[], deps: CliDeps): Promise<number> => 
         }
         if (outcome.arrivals.length > 0) io.out('Rank them with: fish triage');
         // A poll that read no board at all is a failure, whatever it printed.
-        return outcome.failures.length > 0 && outcome.perCompany.every((c) => c.total === 0)
-          ? 1
-          : 0;
+        return outcome.failures.length > 0 && outcome.perCompany.length === 0 ? 1 : 0;
       }
 
       case 'recall': {
@@ -203,7 +201,7 @@ export const runCli = async (argv: string[], deps: CliDeps): Promise<number> => 
       case 'arrivals summary': {
         const summary = await app.verdictSummary();
         const cov = summary.coverage === null ? 'n/a' : `${(summary.coverage * 100).toFixed(1)}%`;
-        io.out(`${summary.graded} graded of ${summary.cached} written (coverage ${cov})`);
+        io.out(`${summary.graded} graded of ${summary.cached} to grade (coverage ${cov})`);
         const { precision } = summary;
         if (precision.value === null || precision.wilson === null) {
           io.out(`precision@arrival   no read: ${precision.n} graded, needs ${precision.floor}`);
@@ -415,7 +413,11 @@ export const runCli = async (argv: string[], deps: CliDeps): Promise<number> => 
   } catch (err) {
     if (err instanceof ApplicationError) {
       io.err(err.message);
-      const next = NEXT[err.code];
+      // Only a plain triage has a saved ranking to offer: a rescore has just
+      // been tried, and a slice to rank blind must not start with the scores.
+      const plain = command === 'triage' && !flags.rescore;
+      const next =
+        err.code === 'NOTHING_TO_SCORE' && !plain ? 'New postings: fish fetch' : NEXT[err.code];
       if (next) io.err(next);
       return err.code === 'NOTHING_TO_SCORE' ? 0 : 1;
     }

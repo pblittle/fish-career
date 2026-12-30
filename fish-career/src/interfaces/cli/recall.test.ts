@@ -87,6 +87,20 @@ describe('renderRecall', () => {
     );
   });
 
+  it('names a skip-list phrase only when a wider window would bring the posting back', () => {
+    const [line] = renderRecall([
+      {
+        url,
+        stage: 'dropped',
+        company: 'Vida',
+        title: 'Engineer',
+        reason: 'thin-text',
+        phrase: 'engineer',
+      },
+    ]);
+    expect(line).toMatch(/Vida: Engineer, too thin to score$/);
+  });
+
   it('names the boards it checked for a job URL that names none', () => {
     const [line] = renderRecall([
       { url, stage: 'not-listed', names: 'greenhouse', checked: ['Tebra', 'Honor'] },

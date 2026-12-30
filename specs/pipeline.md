@@ -329,7 +329,8 @@ The codes, and which tool raises each:
 
 - The `fish` CLI is the blessed interface; every command is in
   [`docs/reference/cli.md`](../docs/reference/cli.md).
-- Every command declares the words and flags it takes in
+- Every command but `mcp`, which only starts the server, declares the words and
+  flags it takes in
   `src/interfaces/cli/args.ts`. An unknown flag, a missing value, or a word left
   over is refused before anything runs, and `--help` anywhere only prints the
   usage: a mistyped command must not poll, score, or replace anything.

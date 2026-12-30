@@ -104,7 +104,7 @@ const section = (title: string, names: string[]): string =>
     `${title}:`,
     ...Object.entries(COMMANDS)
       .filter(([name]) => names.includes(name.split(' ')[0] ?? ''))
-      .map(([, c]) => `  ${c.usage.padEnd(48)}${c.about}`.trimEnd()),
+      .map(([, c]) => `  ${c.usage.padEnd(50)}${c.about}`.trimEnd()),
   ].join('\n');
 
 export const USAGE = `fish.career: local-first job search — an MCP server and CLI
@@ -178,7 +178,8 @@ export const parseCommand = (argv: string[]): Parsed => {
       allowPositionals: true,
     });
     const [min, max] = spec.words ?? [0, 0];
-    if (positionals.length < min) return refuse('');
+    // An empty first word is an unset shell variable, not a name.
+    if (positionals.length < min || positionals[0]?.trim() === '') return refuse('');
     if (positionals.length > max) {
       return refuse(`Unexpected: ${positionals.slice(max).join(' ')}.\n`);
     }

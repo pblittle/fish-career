@@ -53,9 +53,11 @@ const detail = (c: RecallCase): string => {
       const again = c.days
         ? `; ${c.phrase ? 'then ' : ''}fish fetch --company ${word(c.company ?? '')} --days ${c.days} reconsiders it`
         : '';
-      const skipped = c.phrase
-        ? `; its title matches "${c.phrase}" in skip-titles.txt, so remove that phrase first`
-        : '';
+      // Without a window nothing reconsiders it, so the phrase does not matter.
+      const skipped =
+        c.days && c.phrase
+          ? `; its title matches "${c.phrase}" in skip-titles.txt, so remove that phrase first`
+          : '';
       return `${posting}, ${why(c)}${skipped}${again}`;
     }
     case 'not-fetched':

@@ -182,8 +182,8 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
               ? ['', 'First poll: only postings newer than 14 days were written.']
               : []),
             outcome.arrivals.length > 0
-              ? '\nTriage them with triage_postings, then ask the operator to grade what they read, misses included, and record each with verdict_record.'
-              : '\nNothing new to triage. The ranking so far is at fish://ranking/latest.',
+              ? '\nScore them with triage_postings, one paid judge call each. Then ask the operator to grade what they read, misses included, and record each with verdict_record.'
+              : '\nNo new postings. The ranking so far is free at fish://ranking/latest. A cached posting it counts as unanswered, or marks stale, has no current score: triage_postings asks for one, one paid judge call each.',
           ]
             .filter(Boolean)
             .join('\n'),
@@ -347,6 +347,7 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
               missing: u.missing,
             })),
             errors,
+            ...(model !== undefined && { model }),
           },
         );
       } catch (err) {
@@ -389,7 +390,7 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
             '',
             renderSlice(started.slice),
             '',
-            'Then call calibration_submit with ranking: the posting IDs in your order, best first.',
+            'Then call calibration_submit with ranking: the posting IDs in your order, best first. It scores the slice, one paid judge call per posting.',
           ].join('\n'),
           { postingIds: started.postingIds, seed: started.seed, slice: started.slice },
         );
@@ -404,7 +405,7 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     {
       title: 'Submit the human ranking and measure agreement',
       description:
-        "Records the operator's ranking of the pending calibration slice, scores the same postings with the judge, and reports Spearman agreement plus the biggest disagreements with the dimension cells that drove them. The order is saved even when scoring fails; after a profile change, calibration_rescore re-measures the same slice. One paid judge call per posting.",
+        "Records the operator's ranking of the pending calibration slice, scores the same postings with the judge, and reports Spearman agreement plus the biggest disagreements with the dimension cells that drove them. The order is saved before anything is scored; after a profile change, calibration_rescore re-measures the same slice. One paid judge call per posting, and it runs to the end even if the request times out: read fish://calibrations/latest before submitting the same order again.",
       inputSchema: z.object({
         ranking: z
           .array(z.string())

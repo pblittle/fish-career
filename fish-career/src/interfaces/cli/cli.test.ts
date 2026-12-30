@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import type { CareerApplication } from '../../application/career-application.js';
 import { ApplicationError } from '../../domain/errors.js';
-import { USAGE } from './args.js';
+import { COMMANDS, USAGE } from './args.js';
 import { runCli } from './cli.js';
 
 // The CLI is a rendering layer; these tests pin that each command calls the
@@ -206,7 +206,7 @@ describe('runCli', () => {
     const sink = io();
     expect(await runCli(['arrivals', 'summary'], { app, io: sink.io })).toBe(0);
     const text = sink.out.join('\n');
-    expect(text).toContain('12 graded of 10 written (coverage 120.0%)');
+    expect(text).toContain('12 graded of 10 to grade (coverage 120.0%)');
     expect(text).toContain('precision@arrival   no read: 12 graded, needs 45');
   });
 
@@ -229,7 +229,7 @@ describe('runCli', () => {
     const sink = io();
     expect(await runCli(['arrivals', 'summary'], { app, io: sink.io })).toBe(0);
     const text = sink.out.join('\n');
-    expect(text).toContain('50 graded of 60 written (coverage 83.3%)');
+    expect(text).toContain('50 graded of 60 to grade (coverage 83.3%)');
     expect(text).toContain('precision@arrival   60.0%    (label >= 2 of 50 graded)');
     expect(text).toContain('wilson 95%          [46.0%, 73.0%]');
   });
@@ -556,6 +556,8 @@ describe('runCli', () => {
       [['explain', 'acme-1'], 'Unknown command: explain.'],
       [['watchlist', '--dry-run'], "Unknown option '--dry-run'."],
       [['triage', '--saved', '--rescore'], '--saved prints every saved row'],
+      [['watchlist', 'remove', ''], 'Usage: fish watchlist remove'],
+      [['postings', 'read', ' '], 'Usage: fish postings read'],
     ] as const) {
       const app = stubApp();
       const sink = io();
@@ -565,6 +567,27 @@ describe('runCli', () => {
       for (const use of Object.values(app)) {
         if (vi.isMockFunction(use)) expect(use).not.toHaveBeenCalled();
       }
+    }
+  });
+
+  it('offers a paid rescore only where one would help', async () => {
+    const refuse = async () => {
+      throw new ApplicationError('NOTHING_TO_SCORE', 'Nothing.');
+    };
+    const app = stubApp({ rankPostings: vi.fn(refuse), startCalibration: vi.fn(refuse) });
+    const said = async (...args: string[]) => {
+      const sink = io();
+      await runCli(args, { app, io: sink.io });
+      return sink.err.join('\n');
+    };
+    expect(await said('triage')).toContain('fish triage --rescore');
+    expect(await said('triage', '--rescore')).toBe('Nothing.\nNew postings: fish fetch');
+    expect(await said('calibrate', 'start')).toBe('Nothing.\nNew postings: fish fetch');
+  });
+
+  it('keeps every description apart from its command in the usage', () => {
+    for (const { usage, about } of Object.values(COMMANDS)) {
+      if (about) expect(USAGE.split('\n').some((l) => l.startsWith(`  ${usage}  `))).toBe(true);
     }
   });
 
@@ -632,7 +655,9 @@ describe('runCli', () => {
     const some = fetched([down, { ...down, name: 'Acme', total: 3, written: 1 }], [arrival]);
     expect(await runCli(['fetch'], { app: some, io: sink.io })).toBe(0);
     expect(sink.out.join('\n')).toContain('  Acme: Engineer ($200,000) [acme-1]');
-    expect(await runCli(['fetch'], { app: fetched([down], []), io: sink.io })).toBe(1);
+    expect(await runCli(['fetch'], { app: fetched([], []), io: sink.io })).toBe(1);
+    // Read, and simply not hiring.
+    expect(await runCli(['fetch'], { app: fetched([down], []), io: sink.io })).toBe(0);
   });
 
   it('triage says how many it is scoring on stderr, before the table', async () => {

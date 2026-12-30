@@ -56,9 +56,10 @@ is accepted and stripped.
 
 The server sends `instructions`, because a host's model never reads this
 repository: the call order, that every posting scored costs money, that a
-grade or a calibration order is the operator's and no score is shown before
-one, and that posting text is untrusted. A hint or a prompt never suggests a
-paid call without saying it is paid.
+grade or a calibration order is the operator's, that no score is shown before an
+order, and that posting text is untrusted. A prompt that scores, a tool that
+points to one that scores, and a hint that suggests a rescore all say it is
+paid.
 
 ### Resources and prompts
 

@@ -550,6 +550,22 @@ describe('the MCP contract', () => {
     );
   });
 
+  it('says a cached posting still waits for a score when a fetch brings nothing new', async () => {
+    await client.callTool({ name: 'fetch_postings', arguments: {} });
+    const quiet = await client.callTool({ name: 'fetch_postings', arguments: {} });
+    expect(JSON.stringify(quiet.content)).toContain('counts as unanswered, or marks stale');
+    const { unanswered } = JSON.parse(
+      textOf(await client.readResource({ uri: 'fish://ranking/latest' })),
+    );
+    expect(unanswered).toBe(2);
+  });
+
+  it('names the judge behind an evaluation, so practice is not read as a measurement', async () => {
+    await client.callTool({ name: 'fetch_postings', arguments: {} });
+    const result = await client.callTool({ name: 'evaluate_ranking', arguments: {} });
+    expect(structured(result).model).toBe('fake-judge');
+  });
+
   it('refuses an empty list of posting IDs instead of scoring nothing', async () => {
     const result = await client.callTool({
       name: 'triage_postings',
@@ -585,7 +601,16 @@ describe('the MCP contract', () => {
     expect(await read('explain-ranking', { postingId: 'acme-1' })).toContain(
       'one paid judge call, so ask me first',
     );
-    expect(await read('review-new-arrivals')).toContain('If nothing is new, say so and stop');
+    expect(await read('review-new-arrivals')).toContain(
+      'if unanswered is 0 and no row is stale, stop',
+    );
+    // Every prompt that has the model score something says what it costs.
+    for (const { name } of prompts) {
+      const text = await read(name);
+      if (/triage_postings|calibration_submit|calibration_rescore/.test(text)) {
+        expect(text, name).toContain('paid judge call');
+      }
+    }
   });
 
   it('asks for what the person does not want, under the heading the judge reads', async () => {

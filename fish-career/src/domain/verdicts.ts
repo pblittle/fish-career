@@ -19,7 +19,7 @@ import type { PostingId } from './posting.js';
 
 export type Grade = 0 | 1 | 2 | 3;
 
-export const GRADES: Record<Grade, string> = {
+const GRADES: Record<Grade, string> = {
   3: 'act on it now',
   2: 'worth a look',
   1: 'a miss, kept so the ranking can be measured against it',

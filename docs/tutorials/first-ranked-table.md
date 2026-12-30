@@ -41,8 +41,8 @@ fish quality
 ranking quality against 17 labeled postings (16 scored, k=5)
 
 pairwise accuracy  89.0%  ##############..
-kendall tau        67.9%  #############...
-spearman rho       84.1%  ###############.
+kendall tau        67.9%  ###########.....
+spearman rho       84.1%  #############...
 precision@5       100.0%  ################
 ndcg@5            95.4%  ###############.
 blockers below clean rows: yes
@@ -82,9 +82,11 @@ fish watchlist probe langchain
 
 ```text
 Probe of "langchain":
-ashby: <n> postings
+ashby: <n> postings, such as <title> | <title> | <title>
+
+Nothing from:
+<provider>: <why>
 ...
-ashby: <three sample titles>
 ```
 
 The titles confirm it is the company you meant. Add it:
@@ -165,7 +167,8 @@ LangChain: <title> [<postingId>] likely includes what you don't want: <words> (9
 
 The posting that was first is now below every posting with nothing against it.
 Its match has not changed; only its place has. Every posting was scored again,
-because a score belongs to the profile it was judged against.
+because a practice score never settles one. With the real judge a changed
+profile does the same: a score belongs to the profile it was judged against.
 
 The real judge reads for meaning, so in your own profile write what you mean,
 such as "Frequent travel" or "Weekend shifts".

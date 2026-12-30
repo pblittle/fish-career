@@ -93,7 +93,7 @@ export const registerResources = (server: McpServer, app: CareerApplication): vo
     {
       title: 'The ranking so far',
       description:
-        'Every scored posting in one table, best first, rebuilt from the saved answers at no cost. stale marks a row scored under an earlier profile, demoted one below the clean rows; unanswered counts cached postings with no answer. Answers from the stand-in judge (FISH_JUDGE=fake) are left out.',
+        'Every scored posting in one table, best first, rebuilt from the saved answers at no cost. stale marks a row scored under an earlier profile, demoted one below the clean rows; unanswered counts cached postings with no answer, and foldedIds names the postings a row stands for besides its own. Answers from the stand-in judge (FISH_JUDGE=fake) are left out.',
       mimeType: 'application/json',
     },
     async (uri) => {
@@ -108,7 +108,7 @@ export const registerResources = (server: McpServer, app: CareerApplication): vo
     {
       title: 'Rubric',
       description:
-        'The dimensions, weights, criteria, and the blocker and "Don\'t want" instructions, the cutoffs that flag or demote a row, and the version. A dimension\'s value is its criteria step divided by the last step.',
+        'The dimensions, weights, criteria, and the blocker and "Don\'t want" instructions, the cutoffs that flag or demote a row, and the version. A dimension\'s value is a position from its first criterion (0) to its last (1), and can fall between two.',
       mimeType: 'application/json',
     },
     async (uri) => json(uri.href, app.rubric()),

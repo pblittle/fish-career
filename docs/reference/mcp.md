@@ -59,7 +59,8 @@ answers it for a company it does not know.
 Pass `url`, or `provider` and `slug`; both or neither is `INVALID_COMPANY`. A
 URL on another system or a job search site is `INVALID_COMPANY` with the
 reason. A name or board already watched returns the existing entry with
-`added: false`. Output: `name`, `provider`, `slug`, `added`.
+`added: false`. Output: `name`, `provider`, `slug`, `added`. Errors:
+`INVALID_COMPANY`, `WATCHLIST_UNREADABLE`.
 
 ### `watchlist_remove`
 
@@ -67,7 +68,8 @@ reason. A name or board already watched returns the existing entry with
 |---|---|---|
 | `name` | string, required | Matched case-insensitively |
 
-Cached postings stay; only future polls stop. Output: `name`, `removed`.
+Cached postings stay; only future polls stop. Output: `name`, `removed`. Errors:
+`WATCHLIST_UNREADABLE`.
 
 ### `fetch_postings`
 
@@ -79,9 +81,10 @@ explicit windows that reconsider postings dropped for their date are CLI-only
 Output: `arrivals[]` (`company`, `title`, `comp`, `postingId`, `location`,
 `url`), `failures[]`
 (boards that could not be read, and postings whose detail could not, with the
-reason), `perCompany[]` (`name`,
+reason), `perCompany[]`, one per board that was read (`name`,
 `total`, `remote`, `written`, `drops: { notRemote, offTarget, thinText,
-outOfWindow }`), `firstRun`. Errors: `EMPTY_WATCHLIST`.
+outOfWindow }`), `firstRun`. Errors: `EMPTY_WATCHLIST`,
+`WATCHLIST_UNREADABLE`, `SEEN_UNREADABLE`.
 
 ### `verdict_record`
 
@@ -123,8 +126,9 @@ No input. Scores the postings `preferences.json` names and counts the pairs
 the ranking satisfies; a pair is judged only when both postings were scored.
 Output: `satisfied`, `total`, `violations[]` (`better`, `worse`,
 `betterRank`, `worseRank`, `source`), `unjudged[]` (`better`, `worse`,
-`missing[]`), `errors[]`. Errors: `NO_JUDGE`, `JUDGE_FAILED`, `NO_PROFILE`,
-`NO_PREFERENCES`, `PREFERENCES_NOT_CACHED`.
+`missing[]`), `errors[]`, `model`. Errors: `NO_JUDGE`, `JUDGE_FAILED`,
+`NO_PROFILE`, `NO_PREFERENCES`, `PREFERENCES_UNREADABLE`,
+`PREFERENCES_NOT_CACHED`.
 
 ### `calibration_start`
 
@@ -146,19 +150,23 @@ measured.
 |---|---|---|
 | `ranking` | string array, required | Every posting in the pending slice, best first |
 
-Records the order, scores the slice, and saves the calibration. Output: `at`,
+Records the order, then scores the slice and saves the measurement with it.
+Output: `at`,
 `rho` (Spearman, or `null` below two scored postings), `postingIds[]`,
 `humanRanking[]` (the whole order, whatever failed to score), `rows[]`,
-`profileHash`, `rubric`, `model`, `errors[]`. The order is saved even when
-nothing scored. Errors: `NO_PENDING_CALIBRATION`, `INVALID_RANKING`,
+`profileHash`, `rubric`, `model`, `errors[]`. The order is saved before the first judge
+call. A calibration runs to the end even when its request is cancelled or times
+out; the result is then at `fish://calibrations/latest`. Errors:
+`NO_PENDING_CALIBRATION`, `INVALID_RANKING`, `CALIBRATIONS_UNREADABLE`,
 `NO_JUDGE`, `NO_PROFILE`.
 
 ### `calibration_rescore`
 
 No input. Re-scores the latest calibration's slice and compares against its
 recorded human order. Output: the `calibration_submit` fields plus
-`previousRho`. Errors: `NO_CALIBRATION_HISTORY`, `NO_JUDGE`, `JUDGE_FAILED`
-(nothing is saved), `NO_PROFILE`.
+`previousRho`. Errors: `NO_CALIBRATION_HISTORY`, `CALIBRATIONS_UNREADABLE`,
+`POSTING_NOT_FOUND` (none of its postings is still cached), `NO_JUDGE`,
+`JUDGE_FAILED` (nothing is saved), `NO_PROFILE`.
 
 ### `profile_update`
 
@@ -187,7 +195,8 @@ scores the next triage asks for again). Errors: `NO_PROFILE` (empty content).
 | `fish://runs/{runId}` | `application/json` | `{ runId, records[] }` for one run |
 
 An unknown posting or run is a protocol-level resource-not-found error, and a
-state file that cannot be read is a protocol error that names it. A
+state file that cannot be read is a protocol error that names it, as is
+`fish://ranking/latest` before there is a profile. A
 trace record's fields are listed in [configuration](./configuration.md#state).
 
 ## Prompts
@@ -195,7 +204,7 @@ trace record's fields are listed in [configuration](./configuration.md#state).
 | Prompt | Arguments | Walks the host through |
 |---|---|---|
 | `career-search-onboarding` | none | Profile, watchlist, first fetch, a blind calibration, then the first triage |
-| `review-new-arrivals` | `count`, 1 to 20, default 5 | Fetch, triage, and report the top rows, reading each posting; stops when nothing is new |
+| `review-new-arrivals` | `count`, 1 to 20, default 5 | Fetch, triage, and report the top rows, reading each posting; when nothing is new, reads the saved ranking and asks before scoring what has no current score |
 | `explain-ranking` | `postingId`, optional | One posting's cells, or the top rows of the saved ranking |
 | `calibrate-rubric` | none | A blind calibration round and what each disagreement means |
 | `audit-profile` | none | Vague lines, contradictions, gaps; writes only after confirmation |
@@ -208,18 +217,18 @@ people and may change.
 
 | Code | Raised by | Hint |
 |---|---|---|
-| `NO_JUDGE` | scoring tools | The message names the setting; the operator sets it and restarts the host |
+| `NO_JUDGE` | scoring tools, `calibration_start` | The message names the setting; the operator sets it and restarts the host |
 | `JUDGE_FAILED` | `triage_postings`, `evaluate_ranking`, `calibration_rescore` | Every posting failed. A refused key needs the operator; a timeout, 429, or 5xx is worth one retry later |
-| `NO_PROFILE` | scoring tools, `verdict_record`, `profile_update` | Call `profile_update` with the full profile text |
+| `NO_PROFILE` | scoring tools, `calibration_start`, `verdict_record`, `profile_update`, `fish://ranking/latest` | Call `profile_update` with the full profile text |
 | `EMPTY_WATCHLIST` | `fetch_postings` | Probe and add a company first |
-| `NOTHING_TO_SCORE` | `triage_postings`, `calibration_start` | Fetch new postings, or read `fish://ranking/latest`; a rescore is one paid call per posting |
+| `NOTHING_TO_SCORE` | `triage_postings`, `calibration_start` | Fetch new postings, or change `skip-titles.txt`; if all are scored, read `fish://ranking/latest`; a rescore is one paid call per posting |
 | `NO_PREFERENCES` | `evaluate_ranking` | Create `FISH_HOME/preferences.json` |
 | `PREFERENCES_UNREADABLE` | `evaluate_ranking` | Fix `preferences.json` by hand |
 | `PREFERENCES_NOT_CACHED` | `evaluate_ranking` | Name cached posting IDs in `FISH_HOME/preferences.json`, or fetch the postings it names |
-| `POSTING_NOT_FOUND` | `triage_postings`, `verdict_record` | List the cache from `fish://postings` |
+| `POSTING_NOT_FOUND` | `triage_postings`, `verdict_record`, `calibration_rescore` | List the cache from `fish://postings` |
 | `INVALID_RANKING` | `calibration_submit` | Rank every posting in the pending slice, each exactly once, nothing else |
 | `NO_PENDING_CALIBRATION` | `calibration_submit` | Start one with `calibration_start` |
-| `NO_CALIBRATION_HISTORY` | `calibration_rescore` | Run `calibration_start` and `calibration_submit` first |
+| `NO_CALIBRATION_HISTORY` | `calibration_rescore` | Run `calibration_start`, then `calibration_submit`, one paid call per posting |
 | `CALIBRATIONS_UNREADABLE` | `calibration_submit`, `calibration_rescore`, `fish://calibrations/latest` | Fix or remove the file the message names |
 | `WATCHLIST_UNREADABLE` | `fetch_postings`, `watchlist_add`, `watchlist_remove`, `fish://watchlist`, `recall` | Fix `watchlist.json` by hand |
 | `INVALID_COMPANY` | `watchlist_add`, `watchlist_probe` (empty slug) | Use a posting URL from the employer's own board, or probe for the slug |

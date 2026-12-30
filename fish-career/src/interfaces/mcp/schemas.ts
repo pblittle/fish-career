@@ -170,6 +170,10 @@ export const evaluateRankingOutput = z.union([
       .array(z.object({ better: z.string(), worse: z.string(), missing: z.array(z.string()) }))
       .describe('Pairs counted in neither number, and the postings not cached or not scored'),
     errors: z.array(z.string()),
+    model: z
+      .string()
+      .optional()
+      .describe('The judge that answered; fake-judge is the practice stand-in, not a judgment'),
   }),
   errorEnvelope,
 ]);
@@ -249,7 +253,7 @@ const HINTS: Partial<Record<ErrorCode, string>> = {
   NO_PROFILE: 'Call profile_update with the full profile text.',
   EMPTY_WATCHLIST: 'Probe and add a company with watchlist_probe and watchlist_add.',
   NOTHING_TO_SCORE:
-    'Fetch new postings, or read the ranking so far at fish://ranking/latest. rescore=true judges every cached posting again, one paid call each; ask the operator first.',
+    'The message says why: fetch new postings, or change skip-titles.txt. If every posting is already scored, the ranking is free at fish://ranking/latest; triage_postings with rescore=true judges the cache again, one paid call each; ask the operator first.',
   NO_PREFERENCES: 'Create FISH_HOME/preferences.json with the pairs the ranking must respect.',
   PREFERENCES_UNREADABLE:
     'Fix FISH_HOME/preferences.json by hand; the ranking is not measured until it parses.',
@@ -258,11 +262,12 @@ const HINTS: Partial<Record<ErrorCode, string>> = {
   POSTING_NOT_FOUND: 'List the cache from the fish://postings resource.',
   INVALID_RANKING: 'Rank every posting in the pending slice, each exactly once, nothing else.',
   NO_PENDING_CALIBRATION: 'Start one with calibration_start.',
-  NO_CALIBRATION_HISTORY: 'Run calibration_start and calibration_submit first.',
+  NO_CALIBRATION_HISTORY:
+    'Run calibration_start, then calibration_submit with the order the operator gives: one paid judge call per posting.',
   CALIBRATIONS_UNREADABLE:
     'Fix or remove the file the message names; no calibration is read past it.',
   WATCHLIST_UNREADABLE:
-    'Fix FISH_HOME/watchlist.json by hand; nothing is polled, added, or removed until it can be read.',
+    'Fix FISH_HOME/watchlist.json by hand; the message says what is wrong with it.',
   INVALID_COMPANY:
     "Use a posting URL from the employer's own board, or find the slug with watchlist_probe.",
   INVALID_GRADE: 'Use 3 act, 2 look, 1 miss, or 0 should not surface.',

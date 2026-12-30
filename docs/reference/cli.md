@@ -29,7 +29,7 @@ are in [the MCP error table](./mcp.md#error-codes).
 
 ```bash
 fish            # start the MCP server over stdio
-fish mcp        # the same
+fish mcp        # the same; anything after it is ignored
 fish --help     # or -h, or help: print usage
 fish --version  # or -v: print the package version
 ```
@@ -44,7 +44,7 @@ fish fetch [--company X]... [--days N | --all]
 ```
 
 Polls every watched board, keeps remote postings, writes the ones never seen,
-and prints one line per board, each arrival with its pay and posting ID, and
+and prints one line per board it read, each arrival with its pay and posting ID, and
 the drops by reason (not remote, off target, too thin to score, out of window).
 
 | Flag | Effect |
@@ -98,7 +98,7 @@ A second grade replaces the first. An ungraded posting whose title is on the
 skip list is left out. `summary` prints coverage (graded over the rest of the
 cache) and precision@arrival (the share of graded postings at 2 or above)
 with a Wilson 95% interval, or `no read` with the count below 45 graded. No
-score is shown here: a grade measures the ranking, so it is made without it.
+score is shown here, so the list does not suggest the grade.
 
 ## `fish recall`
 
