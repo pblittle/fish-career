@@ -40,10 +40,12 @@ const slug = (s: string): string =>
     .replace(/^-|-$/g, '');
 
 // Company, then the board's own key for the job. An employer named in another
-// script slugs to nothing, and then the key alone names the posting.
-export const postingIdOf = (company: string, key: string): PostingId =>
-  [slug(company), slug(key.split(':').pop() ?? key)].filter(Boolean).join('-');
-
+// script slugs to nothing, and then the key alone names the posting; a key that
+// slugs to nothing is named by its hash, so two of them stay two postings.
+export const postingIdOf = (company: string, key: string): PostingId => {
+  const own = key.split(':').pop() ?? key;
+  return [slug(company), slug(own) || postingHash(own)].filter(Boolean).join('-');
+};
 export const postingIdFromFile = (file: string): PostingId => file.replace(/\.(txt|md)$/i, '');
 
 export const postingFileFromId = (id: PostingId): string => `${id}.txt`;

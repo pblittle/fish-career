@@ -97,6 +97,9 @@ const measure = async (
   postingIds: PostingId[],
   humanRanking: PostingId[],
 ): Promise<{ record: CalibrationRecord; errors: string[]; runId: string }> => {
+  // Stamped when it begins, as a submitted order is, so a rescore that outlives
+  // the submit of a newer slice does not become the latest.
+  const at = deps.clock.now().toISOString();
   const profile = await requireProfile(deps);
   const records = await deps.postings.list();
   const byId = new Map(records.map((r) => [r.id, r]));
@@ -127,7 +130,7 @@ const measure = async (
   );
   return {
     record: {
-      at: deps.clock.now().toISOString(),
+      at,
       postingIds,
       humanRanking,
       rho,

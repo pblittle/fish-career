@@ -93,7 +93,7 @@ export const memoryCalibrationStore = (): CalibrationStore & {
       else records[same] = record;
     },
     async latest() {
-      return records[records.length - 1] ?? null;
+      return [...records].sort((a, b) => a.at.localeCompare(b.at)).at(-1) ?? null;
     },
     async savePending(next) {
       pending = next;

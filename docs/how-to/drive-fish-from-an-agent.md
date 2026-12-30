@@ -26,7 +26,7 @@ works from [`AGENTS.md`](../../AGENTS.md) instead.
    `fish://ranking/latest` for the whole table scored so far, and
    `fish://runs/{runId}` with the `runId` a triage returns. Every posting a tool
    scores is one paid judge call, so read the saved ranking before asking for a
-   rescore.
+   rescore. Its `due` is how many postings a plain triage would score.
 
 3. **Call in dependency order.** Scoring needs a profile, fetching needs a
    watchlist, and grading needs a cached posting:
@@ -46,14 +46,14 @@ works from [`AGENTS.md`](../../AGENTS.md) instead.
      first. The annotations mark it, `watchlist_remove`, `verdict_record`, and
      `calibration_start` destructive.
 
-5. **Branch on `structuredContent.error.code`, never the message.**
+5. **Branch on `structuredContent.error.code`, not on the message's wording.**
 
    | Code | Next call |
    |---|---|
    | `NO_PROFILE` | Interview the operator, then `profile_update` |
    | `EMPTY_WATCHLIST` | `watchlist_probe`, then `watchlist_add` |
-   | `NOTHING_TO_SCORE` | `fetch_postings`, or read `fish://ranking/latest`; `rescore: true` only if the operator agrees to pay for every posting again |
-   | `POSTING_NOT_FOUND` | Read `fish://postings` for a valid ID |
+   | `NOTHING_TO_SCORE` | Read the message for the cause: `fetch_postings` for an empty cache; the operator edits `skip-titles.txt` when every title is on it; `fish://ranking/latest` when all are scored, and `rescore: true` only if the operator agrees to pay for every posting again |
+   | `POSTING_NOT_FOUND` | Read `fish://postings` for a valid ID; from `calibration_rescore`, which takes none, `calibration_start` |
    | `NO_PENDING_CALIBRATION` | `calibration_start` |
    | `JUDGE_FAILED` | Read the message: stop on a refused key, retry once later on a timeout, 429, or 5xx |
    | `NO_JUDGE`, and every code ending in `_UNREADABLE` | Stop and tell the operator; each needs a fix on their machine |

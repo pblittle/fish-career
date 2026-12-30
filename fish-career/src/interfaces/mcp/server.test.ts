@@ -492,10 +492,11 @@ describe('the MCP contract', () => {
       JSON.parse(textOf(await named.readResource({ uri: 'fish://ranking/latest' }))) as {
         rows: { postingId: string; demoted: boolean; stale: boolean }[];
         unanswered: number;
+        due: number;
         offTarget: number;
       };
     await named.callTool({ name: 'fetch_postings', arguments: {} });
-    expect(await read()).toEqual({ rows: [], unanswered: 2, offTarget: 0 });
+    expect(await read()).toEqual({ rows: [], unanswered: 2, due: 2, offTarget: 0 });
     await named.callTool({ name: 'triage_postings', arguments: {} });
     expect((await read()).rows).toMatchObject([
       { postingId: 'acme-2', demoted: false, stale: false },
@@ -553,11 +554,10 @@ describe('the MCP contract', () => {
   it('says a cached posting still waits for a score when a fetch brings nothing new', async () => {
     await client.callTool({ name: 'fetch_postings', arguments: {} });
     const quiet = await client.callTool({ name: 'fetch_postings', arguments: {} });
-    expect(JSON.stringify(quiet.content)).toContain('counts as unanswered, or marks stale');
-    const { unanswered } = JSON.parse(
-      textOf(await client.readResource({ uri: 'fish://ranking/latest' })),
-    );
-    expect(unanswered).toBe(2);
+    expect(JSON.stringify(quiet.content)).toContain('Its due counts the cached postings');
+    const due = async () =>
+      JSON.parse(textOf(await client.readResource({ uri: 'fish://ranking/latest' }))).due;
+    expect(await due()).toBe(2);
   });
 
   it('names the judge behind an evaluation, so practice is not read as a measurement', async () => {
@@ -601,9 +601,7 @@ describe('the MCP contract', () => {
     expect(await read('explain-ranking', { postingId: 'acme-1' })).toContain(
       'one paid judge call, so ask me first',
     );
-    expect(await read('review-new-arrivals')).toContain(
-      'if unanswered is 0 and no row is stale, stop',
-    );
+    expect(await read('review-new-arrivals')).toContain('If it is 0, say so and stop');
     // Every prompt that has the model score something says what it costs.
     for (const { name } of prompts) {
       const text = await read(name);

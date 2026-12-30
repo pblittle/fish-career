@@ -186,8 +186,11 @@ export const parseCommand = (argv: string[]): Parsed => {
     return { ok: true, command, words: positionals, flags: values as Flags };
   } catch (err) {
     const { code, message } = err as NodeJS.ErrnoException;
-    // Node adds advice about `--` to an unknown option; no fish command needs it.
+    // Node's own advice about `--` is long; only an old posting ID needs it.
     const said = code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION' ? message.split('. ')[0] : message;
-    return refuse(`${said?.replace(/\.?$/, '.')}\n`);
+    const dashed = /^Unknown option '-[^-]/.test(message)
+      ? ' An ID that starts with - goes last, after --, as in: fish postings read -- -9zz'
+      : '';
+    return refuse(`${said?.replace(/\.?$/, '.')}${dashed}\n`);
   }
 };

@@ -93,7 +93,7 @@ export const registerResources = (server: McpServer, app: CareerApplication): vo
     {
       title: 'The ranking so far',
       description:
-        'Every scored posting in one table, best first, rebuilt from the saved answers at no cost. stale marks a row scored under an earlier profile, demoted one below the clean rows; unanswered counts cached postings with no answer, and foldedIds names the postings a row stands for besides its own. Answers from the stand-in judge (FISH_JUDGE=fake) are left out.',
+        'Every scored posting in one table, best first, rebuilt from the saved answers at no cost. stale marks a row scored under an earlier profile, demoted one below the clean rows; unanswered counts cached postings with no answer, due counts those a triage would score now, one paid judge call each (null when the ledger cannot be read), and foldedIds names the postings a row stands for besides its own. Answers from the stand-in judge (FISH_JUDGE=fake) are left out and settle nothing, so with it every posting stays due, at no charge.',
       mimeType: 'application/json',
     },
     async (uri) => {

@@ -182,8 +182,8 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
               ? ['', 'First poll: only postings newer than 14 days were written.']
               : []),
             outcome.arrivals.length > 0
-              ? '\nScore them with triage_postings, one paid judge call each. Then ask the operator to grade what they read, misses included, and record each with verdict_record.'
-              : '\nNo new postings. The ranking so far is free at fish://ranking/latest. A cached posting it counts as unanswered, or marks stale, has no current score: triage_postings asks for one, one paid judge call each.',
+              ? '\ntriage_postings scores them and every earlier posting with no current score, one paid judge call each: due at fish://ranking/latest is the number. Then ask the operator to grade what they read, misses included, and record each with verdict_record.'
+              : '\nNo new postings. The ranking so far is free at fish://ranking/latest. Its due counts the cached postings triage_postings would still score, one paid judge call each.',
           ]
             .filter(Boolean)
             .join('\n'),
@@ -405,7 +405,7 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     {
       title: 'Submit the human ranking and measure agreement',
       description:
-        "Records the operator's ranking of the pending calibration slice, scores the same postings with the judge, and reports Spearman agreement plus the biggest disagreements with the dimension cells that drove them. The order is saved before anything is scored; after a profile change, calibration_rescore re-measures the same slice. One paid judge call per posting, and it runs to the end even if the request times out: read fish://calibrations/latest before submitting the same order again.",
+        "Records the operator's ranking of the pending calibration slice, scores the same postings with the judge, and reports Spearman agreement plus the biggest disagreements with the dimension cells that drove them. The order is saved before anything is scored; after a profile change, calibration_rescore re-measures the same slice. One paid judge call per posting, and it runs to the end even if the request times out: read fish://calibrations/latest before submitting the same order again. A record there with this order and no profileHash is still being scored: wait and read it again. If it stays that way, the run was cut off, and calibration_rescore measures it.",
       inputSchema: z.object({
         ranking: z
           .array(z.string())
@@ -442,7 +442,7 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     {
       title: 'Re-measure the last calibration under the current rubric',
       description:
-        'Re-scores the most recent calibration slice with the current weights and profile, and reports the new Spearman agreement against the recorded human ranking. Use after sharpening the profile, or after a code change to a weight, to see whether the ranking moved toward the operator. One paid judge call per posting.',
+        'Re-scores the most recent calibration slice with the current weights and profile, and reports the new Spearman agreement against the recorded human ranking. Use after sharpening the profile, or after a code change to a weight, to see whether the ranking moved toward the operator. One paid judge call per posting, and it runs to the end even if the request times out: before calling again, wait for a record with a newer at in fish://calibrations/latest.',
       inputSchema: z.object({}),
       outputSchema: calibrationResultOutput,
       annotations: {

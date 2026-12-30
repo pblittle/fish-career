@@ -115,7 +115,7 @@ export const renderCalibration = ({
   model,
 }: Pick<CalibrationRecord, 'humanRanking' | 'rows' | 'rho' | 'model'>): string => {
   if (rows.length === 0) {
-    return 'No postings were scored. Your order is saved, so a rescore measures it once the judge answers.';
+    return 'No postings were scored. Your order is saved, so a rescore, one paid judge call per posting, measures it once the judge answers.';
   }
   const judgeOrder = rows.map((r) => r.postingId);
   // Both sides are ranked over the postings that scored, as rho is.
@@ -162,7 +162,7 @@ export const renderCalibration = ({
 
   lines.push(
     '',
-    'Reading it: if the judge is unsure of a dimension (conf below 0.50), the profile line it reads is too vague, so sharpen that line and rescore this slice. If it is sure and still weighs the dimension differently than you do, that is a weight, and changing a weight is a code change.',
+    'Reading it: if the judge is unsure of a dimension (conf below 0.50), the profile line it reads is too vague, so sharpen that line and rescore this slice, one paid judge call per posting. If it is sure and still weighs the dimension differently than you do, that is a weight, and changing a weight is a code change.',
   );
   return lines.join('\n');
 };

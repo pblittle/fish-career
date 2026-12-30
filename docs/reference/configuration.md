@@ -87,10 +87,12 @@ PUBLISHED: <first publication time>
   calls of one scoring run. `model` is the version that answered when the
   judge's response names one, otherwise the name the request asked for. This
   file is the source of truth for every score.
-- **`calibrations/`** keeps one file per measurement: the slice, your whole
-  order, the judge's rows, `rho`, and the `profileHash`, `rubric`, and `model`
-  behind them. A damaged newest file, or a damaged pending slice, is named and
-  refused rather than skipped.
+- **`calibrations/`** keeps one file per submitted order and one per rescore:
+  the slice, your whole order, and, once measured, the judge's rows, `rho`, and
+  the `profileHash`, `rubric`, and `model` behind them. A file with no rows is
+  an order not measured yet, which `fish calibrate rescore` measures. A damaged
+  newest file, or a damaged pending slice, is named and refused rather than
+  skipped.
 - **`verdicts.json`** maps a posting ID to `{ postingId, label, profileHash,
   rubric, at }`. A verdict never goes stale. A file that does not parse
   refuses every new verdict rather than being overwritten.

@@ -320,6 +320,35 @@ describe('the complete workflow over in-memory ports', () => {
     expect(h.calibrations.records).toMatchObject([{ humanRanking: postingIds, rows: [] }]);
   });
 
+  it('keeps a submitted order the latest when a rescore of an older slice ends after it', async () => {
+    let tick = Date.parse('2026-09-25T12:00:00.000Z');
+    const h = harness({
+      clock: {
+        now: () => {
+          tick += 1000;
+          return new Date(tick);
+        },
+      },
+    });
+    await h.app.fetchPostings();
+    const older = await h.app.startCalibration({ count: 4, seed: 1 });
+    await h.app.submitCalibration({ ranking: older.postingIds });
+    // Hold the rescore at its first call until the new order is in.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    h.deps.judge = { ask: async (...args) => held.then(() => realJudge.ask(...args)) };
+    const rescore = h.app.rescoreCalibration();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    h.deps.judge = realJudge;
+    const newer = await h.app.startCalibration({ count: 2, seed: 2 });
+    await h.app.submitCalibration({ ranking: newer.postingIds });
+    release();
+    await rescore;
+    expect((await h.app.latestCalibration())?.postingIds).toEqual(newer.postingIds);
+  });
+
   it('says why a rescore has nothing to score, and counts only real failures', async () => {
     const h = harness();
     await h.app.fetchPostings();
@@ -361,6 +390,33 @@ describe('the complete workflow over in-memory ports', () => {
     await expect(run).rejects.toThrow('acme-1: judge API responded 401');
     await expect(run).rejects.toThrow('and 1 more');
     await expect(h.app.evaluateRanking()).rejects.toMatchObject({ code: 'JUDGE_FAILED' });
+  });
+
+  it('counts as due exactly the calls the next triage makes', async () => {
+    const ask = vi.fn<Judge['ask']>(realJudge.ask);
+    const h = harness({ judge: { ask } });
+    await h.app.fetchPostings();
+    const settle = async (expected: number) => {
+      const { due } = await h.app.savedRanking();
+      expect(due).toBe(expected);
+      ask.mockClear();
+      await h.app.rankPostings().catch(() => {});
+      expect(ask).toHaveBeenCalledTimes(expected);
+    };
+    // A calibration answers every posting in its slice and settles none.
+    const { postingIds } = await h.app.startCalibration({ count: 2, seed: 1 });
+    await h.app.submitCalibration({ ranking: postingIds });
+    expect((await h.app.savedRanking()).unanswered).toBe(2);
+    await settle(4);
+    await settle(0);
+    // Tried and taken back: no row is stale, and the triage still asks again.
+    await h.app.updateProfile('Another profile.');
+    await settle(4);
+    await h.app.updateProfile(PROFILE);
+    expect((await h.app.savedRanking()).rows.some((r) => r.stale)).toBe(false);
+    await settle(4);
+    h.deps.ledger = corruptLedger();
+    expect((await h.app.savedRanking()).due).toBeNull();
   });
 
   it('announces a run only when there is a judge to make it', async () => {

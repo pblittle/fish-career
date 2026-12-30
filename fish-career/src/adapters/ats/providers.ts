@@ -39,7 +39,7 @@ export const formatComp = (v: unknown): string => {
   const max = typeof range.max === 'number' ? range.max : null;
   if (min === null && max === null) return '';
   const span = [min, max].filter((n) => n !== null).join(' – ');
-  const currency = str(range.currency);
+  const currency = line(range.currency);
   return currency ? `${span} ${currency}` : span;
 };
 
@@ -340,7 +340,7 @@ const speedrun: AtsProvider = {
         const id = str(j.id);
         const stated = STATED_WORKPLACE.get(str(j.workplace_type).toLowerCase()) ?? '';
         const pay = formatComp({ min: j.comp_min, max: j.comp_max, currency: j.comp_currency });
-        const period = str(j.comp_period);
+        const period = line(j.comp_period);
         return {
           // The lists overlap, so the key leaves the scope and category
           // out: a role is one posting whichever list it was read from.

@@ -558,6 +558,7 @@ describe('runCli', () => {
       [['triage', '--saved', '--rescore'], '--saved prints every saved row'],
       [['watchlist', 'remove', ''], 'Usage: fish watchlist remove'],
       [['postings', 'read', ' '], 'Usage: fish postings read'],
+      [['postings', 'read', '-9zz'], 'as in: fish postings read -- -9zz'],
     ] as const) {
       const app = stubApp();
       const sink = io();
@@ -696,6 +697,7 @@ describe('runCli', () => {
       savedRanking: vi.fn(async () => ({
         rows: [row, { ...row, postingId: 'acme-2', stale: false }],
         unanswered: 2,
+        due: 3,
         offTarget: 1,
       })),
     });
@@ -711,7 +713,7 @@ describe('runCli', () => {
     expect(text).toContain('Set aside 1 cached posting');
 
     const empty = stubApp({
-      savedRanking: vi.fn(async () => ({ rows: [], unanswered: 3, offTarget: 0 })),
+      savedRanking: vi.fn(async () => ({ rows: [], unanswered: 3, due: 3, offTarget: 0 })),
     });
     const sinkB = io();
     expect(await runCli(['triage', '--saved'], { app: empty, io: sinkB.io })).toBe(0);

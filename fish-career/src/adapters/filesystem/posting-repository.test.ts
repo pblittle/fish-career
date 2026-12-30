@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { type Posting, postingIdOf } from '../../domain/posting.js';
+import { isPostingId, type Posting, postingIdOf } from '../../domain/posting.js';
 import { filePostingRepository } from './posting-repository.js';
 
 const posting: Posting = {
@@ -30,6 +30,14 @@ describe('postingIdOf', () => {
 
   it('falls back to the whole key when it has no colon', () => {
     expect(postingIdOf('Acme', 'weird key')).toBe('acme-weird-key');
+  });
+
+  it('keeps apart two postings whose keys have no Latin letter or digit', () => {
+    for (const company of ['Acme', '任天堂']) {
+      const ids = ['営業', '開発'].map((title) => postingIdOf(company, `ashby:x:${title}`));
+      expect(new Set(ids).size).toBe(2);
+      expect(ids.every(isPostingId)).toBe(true);
+    }
   });
 });
 

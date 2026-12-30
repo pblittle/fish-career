@@ -143,8 +143,9 @@ boundary below are the answer.
   check: it scores and traces but leaves the ledger alone, so it neither
   settles nor refreshes those entries. So does a score from the stand-in judge,
   which is not a judgment: switching the real judge on scores everything the
-  stand-in answered. A mark a stand-in run left before this rule stays until the
-  posting is named or rescored.
+  stand-in answered. A mark a stand-in run left before this rule stays until
+  a rescore or a profile change; naming the posting gives it a real answer and
+  leaves the mark.
 - A triage or an evaluation stops before its next judge call when its caller has
   gone, such as an MCP request that was cancelled or timed out. The rows a
   triage already scored stay in the ledger, so the next run asks only about the
@@ -189,7 +190,9 @@ boundary below are the answer.
   on any of them can be found. A triage row carries it only when it folded
   something.
 - `unanswered` counts the cached postings with no answer to build a row from,
-  and `offTarget` those set aside by the skip list, as in triage.
+  and `offTarget` those set aside by the skip list, as in triage. `due` counts
+  the postings a plain triage would score, from the ledger as triage counts
+  them, so a price quoted before a run is the price of the run.
 - No profile refuses with `NO_PROFILE`. A trace file that exists and cannot be
   read, or that holds no readable record, refuses with `TRACES_UNREADABLE`
   rather than reading as an empty ranking. A broken line beside good ones is
@@ -263,7 +266,7 @@ filename. Ledger entries, traces, calibrations, preferences, the MCP tools,
 and the CLI all speak IDs. The filesystem adapter maps ID to file. A filename in a
 ledger or preferences entry is normalized to its ID on read. On input, a `.txt` suffix is accepted and
 stripped. On read, an ID is checked against the cache-ID alphabet
-(`^[a-z0-9]+(?:-[a-z0-9]+)*$`) before any filesystem access; anything else is
+(`^-?[a-z0-9]+(?:-[a-z0-9]+)*$`) before any filesystem access; anything else is
 a miss and cannot name a file outside the postings directory.
 
 ### Posting URLs

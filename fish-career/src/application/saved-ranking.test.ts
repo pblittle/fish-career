@@ -174,7 +174,7 @@ describe('savedRanking', () => {
   it('never ranks an answer from the stand-in judge', async () => {
     const app = await harness([posting('1', 'Platform Engineer')], [], { judge: fakeJudge });
     await app.rankPostings();
-    expect(await app.savedRanking()).toEqual({ rows: [], unanswered: 1, offTarget: 0 });
+    expect(await app.savedRanking()).toEqual({ rows: [], unanswered: 1, due: 1, offTarget: 0 });
   });
 
   it('marks a row scored under another profile as stale and keeps it', async () => {

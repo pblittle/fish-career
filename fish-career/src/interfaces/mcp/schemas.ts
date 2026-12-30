@@ -259,7 +259,8 @@ const HINTS: Partial<Record<ErrorCode, string>> = {
     'Fix FISH_HOME/preferences.json by hand; the ranking is not measured until it parses.',
   PREFERENCES_NOT_CACHED:
     'Name posting IDs from fish://postings in FISH_HOME/preferences.json, or fetch the postings it names.',
-  POSTING_NOT_FOUND: 'List the cache from the fish://postings resource.',
+  POSTING_NOT_FOUND:
+    'List the cache from the fish://postings resource. If calibration_rescore raised it, start a new round with calibration_start.',
   INVALID_RANKING: 'Rank every posting in the pending slice, each exactly once, nothing else.',
   NO_PENDING_CALIBRATION: 'Start one with calibration_start.',
   NO_CALIBRATION_HISTORY:

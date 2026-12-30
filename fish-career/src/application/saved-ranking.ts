@@ -10,6 +10,7 @@ import {
   type TriageRow,
 } from '../domain/answers.js';
 import { ApplicationError } from '../domain/errors.js';
+import { unscored } from '../domain/ledger.js';
 import type { PostingId } from '../domain/posting.js';
 import { collapseGroup, variantGroups } from '../domain/ranking.js';
 import { profileHash, RUBRIC_VERSION } from '../domain/rubric.js';
@@ -28,6 +29,11 @@ export interface SavedRanking {
   rows: SavedRow[];
   // Cached postings with no answer a row can be built from.
   unanswered: number;
+  // Cached postings a plain triage would score now, one paid call each. It is
+  // counted from the ledger, as triage counts, so it is not `unanswered` plus
+  // the stale rows: a calibration answers without settling, and one row can
+  // stand for several offices. Null when the ledger cannot be read.
+  due: number | null;
   // Cached postings set aside because their titles are on the skip list.
   offTarget: number;
 }
@@ -70,6 +76,9 @@ export const savedRanking = (deps: CareerDependencies) => async (): Promise<Save
     return saved ? [rowFromAnswers(r.id, saved.answers, { ...r, dontWant: saved.dontWant })] : [];
   });
 
+  const ledger = await deps.ledger.read();
+  const ids = onTarget.map((r) => r.id);
+  const made = { profileHash: current, rubric: RUBRIC_VERSION };
   return {
     rows: variantGroups(answered).map((group) => {
       const row = collapseGroup(group);
@@ -80,6 +89,7 @@ export const savedRanking = (deps: CareerDependencies) => async (): Promise<Save
       };
     }),
     unanswered: onTarget.length - answered.length,
+    due: ledger.ok ? unscored(ids, ledger.entries, made).length : null,
     offTarget: setAside.length,
   };
 };

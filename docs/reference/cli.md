@@ -10,7 +10,8 @@ The package installs two names for one entry point, `fish` and
 `FISH_HOME` ([configuration](./configuration.md)).
 
 Flags go anywhere after the command, as `--flag value` or `--flag=value`; a
-negative number needs the `=` form. An unknown flag, a flag without its value,
+negative number needs the `=` form, and an old posting ID that starts with `-`
+goes last, after `--`. An unknown flag, a flag without its value,
 or a word the command does not take is refused, and nothing runs. `--help` or
 `-h` anywhere prints the usage and runs nothing.
 
@@ -150,7 +151,7 @@ fish calibrate rescore
 | Command | Effect |
 |---|---|
 | `start` | Draws a slice (`--count` 2 to 30, default 10) with a recorded seed (`--seed` any integer) and prints it numbered, with each posting's location, pay, and link. Needs a profile and a judge |
-| `submit` | Takes every posting in your order, best first, by its number in the slice or its ID; scores the slice; prints Spearman rho and the biggest disagreements |
+| `submit` | Takes every posting in your order, best first, by its number in the slice or its ID; saves your order; scores the slice; prints Spearman rho and the biggest disagreements |
 | `reuse` | Prints the pending slice again, exactly as it was drawn |
 | `rescore` | Re-scores the latest calibration under the current rubric and prints the previous and new rho, and what changed between them |
 

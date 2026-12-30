@@ -156,15 +156,17 @@ Output: `at`,
 `humanRanking[]` (the whole order, whatever failed to score), `rows[]`,
 `profileHash`, `rubric`, `model`, `errors[]`. The order is saved before the first judge
 call. A calibration runs to the end even when its request is cancelled or times
-out; the result is then at `fish://calibrations/latest`. Errors:
+out; the result is then at `fish://calibrations/latest`. A record there with
+no `profileHash` is an order still being scored, or one whose run was cut off,
+which `calibration_rescore` measures. Errors:
 `NO_PENDING_CALIBRATION`, `INVALID_RANKING`, `CALIBRATIONS_UNREADABLE`,
 `NO_JUDGE`, `NO_PROFILE`.
 
 ### `calibration_rescore`
 
 No input. Re-scores the latest calibration's slice and compares against its
-recorded human order. Output: the `calibration_submit` fields plus
-`previousRho`. Errors: `NO_CALIBRATION_HISTORY`, `CALIBRATIONS_UNREADABLE`,
+recorded human order. It too runs to the end when its request is
+cancelled. Output: the `calibration_submit` fields plus `previousRho`. Errors: `NO_CALIBRATION_HISTORY`, `CALIBRATIONS_UNREADABLE`,
 `POSTING_NOT_FOUND` (none of its postings is still cached), `NO_JUDGE`,
 `JUDGE_FAILED` (nothing is saved), `NO_PROFILE`.
 
@@ -188,7 +190,7 @@ scores the next triage asks for again). Errors: `NO_PROFILE` (empty content).
 | `fish://watchlist` | `application/json` | `[{ name, provider, slug }]` |
 | `fish://postings` | `application/json` | `[{ postingId, title, company, location, compensation, url, published, label, gradedAt }]`, sorted by ID. `label` is the operator's grade, `null` when ungraded; both are absent when `state/verdicts.json` cannot be read |
 | `fish://postings/{postingId}` | `text/plain` | One posting's cached text, header included |
-| `fish://ranking/latest` | `application/json` | `{ rows[], unanswered, offTarget }`: every scored posting in one table, best first, rebuilt from saved answers without a judge call. Rows are triage rows with `demoted`, `stale` (scored under an earlier profile), and `foldedIds` always present. `unanswered` counts cached postings with no saved answer. The stand-in judge's answers are left out |
+| `fish://ranking/latest` | `application/json` | `{ rows[], unanswered, due, offTarget }`: every scored posting in one table, best first, rebuilt from saved answers without a judge call. Rows are triage rows with `demoted`, `stale` (scored under an earlier profile), and `foldedIds` always present. `unanswered` counts cached postings with no saved answer. `due` counts those a plain triage would score now, one paid call each, or is `null` when the ledger cannot be read; it can differ from `unanswered` plus the stale rows. The stand-in judge's answers are left out |
 | `fish://rubric/current` | `application/json` | `{ version, dimensions[], blockerInstructions, dontWantInstructions, thresholds }`; `thresholds` is `{ lowConfidence, blocker, dontWant }`, the cutoffs that flag a cell or demote a row |
 | `fish://calibrations/latest` | `application/json` | The latest calibration record, or `{ note }` |
 | `fish://runs/latest` | `application/json` | `{ runId, records[] }` for the latest scoring run, or `{ note }` |
@@ -204,7 +206,7 @@ trace record's fields are listed in [configuration](./configuration.md#state).
 | Prompt | Arguments | Walks the host through |
 |---|---|---|
 | `career-search-onboarding` | none | Profile, watchlist, first fetch, a blind calibration, then the first triage |
-| `review-new-arrivals` | `count`, 1 to 20, default 5 | Fetch, triage, and report the top rows, reading each posting; when nothing is new, reads the saved ranking and asks before scoring what has no current score |
+| `review-new-arrivals` | `count`, 1 to 20, default 5 | Fetch, triage, and report the top rows, reading each posting; stops when nothing is due, and asks before scoring more than what just arrived |
 | `explain-ranking` | `postingId`, optional | One posting's cells, or the top rows of the saved ranking |
 | `calibrate-rubric` | none | A blind calibration round and what each disagreement means |
 | `audit-profile` | none | Vague lines, contradictions, gaps; writes only after confirmation |
@@ -225,7 +227,7 @@ people and may change.
 | `NO_PREFERENCES` | `evaluate_ranking` | Create `FISH_HOME/preferences.json` |
 | `PREFERENCES_UNREADABLE` | `evaluate_ranking` | Fix `preferences.json` by hand |
 | `PREFERENCES_NOT_CACHED` | `evaluate_ranking` | Name cached posting IDs in `FISH_HOME/preferences.json`, or fetch the postings it names |
-| `POSTING_NOT_FOUND` | `triage_postings`, `verdict_record`, `calibration_rescore` | List the cache from `fish://postings` |
+| `POSTING_NOT_FOUND` | `triage_postings`, `verdict_record`, `calibration_rescore` | List the cache from `fish://postings`; from `calibration_rescore`, start a new round |
 | `INVALID_RANKING` | `calibration_submit` | Rank every posting in the pending slice, each exactly once, nothing else |
 | `NO_PENDING_CALIBRATION` | `calibration_submit` | Start one with `calibration_start` |
 | `NO_CALIBRATION_HISTORY` | `calibration_rescore` | Run `calibration_start`, then `calibration_submit`, one paid call per posting |
