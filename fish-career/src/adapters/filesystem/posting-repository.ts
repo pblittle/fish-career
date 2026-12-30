@@ -5,20 +5,13 @@ import {
   type Posting,
   type PostingId,
   type PostingRecord,
+  postingFileFromId,
   postingIdFromFile,
+  postingIdOf,
   printable,
 } from '../../domain/posting.js';
 import type { PostingRepository } from '../../ports/posting-repository.js';
 import { writeFileAtomic } from './home.js';
-
-const safe = (s: string): string =>
-  s
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-
-export const postingFile = (company: string, key: string): string =>
-  `${safe(company)}-${safe(key.split(':').pop() ?? key)}.txt`;
 
 // One header line per field, whatever the board sent: a line break in a title
 // would otherwise start a header line of its own.
@@ -84,8 +77,8 @@ export const filePostingRepository = (dir: string): PostingRepository => ({
       line('URL', posting.url),
       line('PUBLISHED', posting.date),
     ].join('\n');
-    const file = postingFile(company, posting.key);
-    writeFileAtomic(join(dir, file), `${header}\n\n${posting.text}\n`);
-    return postingIdFromFile(file);
+    const id = postingIdOf(company, posting.key);
+    writeFileAtomic(join(dir, postingFileFromId(id)), `${header}\n\n${posting.text}\n`);
+    return id;
   },
 });

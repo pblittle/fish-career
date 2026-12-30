@@ -45,6 +45,7 @@ describe('formatComp', () => {
     expect(formatComp(undefined)).toBe('');
     expect(formatComp({})).toBe('');
     expect(formatComp(null)).toBe('');
+    expect(formatComp('$200K\u001b[2J\n- $240K')).toBe('$200K[2J - $240K');
   });
 });
 
@@ -55,7 +56,7 @@ describe('control characters in a board answer', () => {
         {
           id: 7,
           title: 'Staff \u001b]8;;https://evil.test\u0007Engineer\u009b2J',
-          location: { name: 'Remote\u202e (US)' },
+          location: { name: 'Remote\u202e\n (US)' },
           absolute_url: 'https://boards.greenhouse.io/acme/jobs/7',
           content: 'Body',
         },

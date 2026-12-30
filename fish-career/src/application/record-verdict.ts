@@ -75,11 +75,11 @@ export const recordVerdict =
       at: deps.clock.now().toISOString(),
     };
     const previousLabel = verdicts[postingId]?.label;
-    await deps.verdicts.save(verdict);
-
     // The counts describe the whole cache: graded is every cached posting with
-    // a verdict, pending is what the arrivals list still shows.
+    // a verdict, pending is what the arrivals list still shows. They are read
+    // before the save, so a refusal means no grade was recorded.
     const { records } = await gradable(deps, { ...verdicts, [postingId]: verdict });
+    await deps.verdicts.save(verdict);
     const graded = records.filter((r) => verdicts[r.id] !== undefined || r.id === postingId).length;
     return {
       verdict,

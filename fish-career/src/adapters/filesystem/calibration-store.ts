@@ -1,5 +1,5 @@
 import { mkdirSync, readdirSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 import type { CalibrationRecord } from '../../domain/calibration.js';
 import { ApplicationError } from '../../domain/errors.js';
 import type { PostingId } from '../../domain/posting.js';
@@ -53,7 +53,7 @@ const load = <T>(path: string, normalize: (raw: unknown) => T | null): T | null 
   if (value === null) {
     throw new ApplicationError(
       'CALIBRATIONS_UNREADABLE',
-      `The calibration file ${basename(path)} in state/ could not be read. Fix or remove it.`,
+      `The calibration file at ${path} could not be read. Fix or remove it.`,
     );
   }
   return value;

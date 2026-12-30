@@ -125,13 +125,6 @@ export const fetchPostings =
       const provider = deps.providers[c.provider];
       if (!provider) {
         outcome.failures.push(`${c.name}: unknown provider ${c.provider}`);
-        outcome.perCompany.push({
-          name: c.name,
-          total: 0,
-          remote: 0,
-          written: 0,
-          drops: { notRemote: 0, offTarget: 0, thinText: 0, outOfWindow: 0 },
-        });
         continue;
       }
       let postings: Posting[];
@@ -139,13 +132,6 @@ export const fetchPostings =
         postings = await provider.list(c.slug);
       } catch (err) {
         outcome.failures.push(`${c.name}: ${String((err as Error).message ?? err)}`);
-        outcome.perCompany.push({
-          name: c.name,
-          total: 0,
-          remote: 0,
-          written: 0,
-          drops: { notRemote: 0, offTarget: 0, thinText: 0, outOfWindow: 0 },
-        });
         continue;
       }
       const remote = postings.filter((p) => p.remote);

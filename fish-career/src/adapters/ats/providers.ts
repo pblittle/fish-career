@@ -20,6 +20,9 @@ const get = async (url: string): Promise<unknown> => {
 // the whole poll to a mystery failure. Every string a board sends passes here,
 // so this is also where control characters stop.
 const str = (v: unknown): string => (typeof v === 'string' ? printable(v) : '');
+// A one-line field: a line break in a title would start a line of its own
+// wherever fish prints it.
+const line = (v: unknown): string => str(v).replace(/\s+/g, ' ').trim();
 
 const rec = (v: unknown): Record<string, unknown> =>
   typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {};
@@ -29,7 +32,7 @@ const arr = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.map
 // Lever sends salaryRange as {min, max, currency}; the other boards send a
 // string or nothing. One formatter so a structured range is not dropped.
 export const formatComp = (v: unknown): string => {
-  if (typeof v === 'string') return str(v);
+  if (typeof v === 'string') return line(v);
   if (typeof v === 'number' && Number.isFinite(v)) return String(v);
   const range = rec(v);
   const min = typeof range.min === 'number' ? range.min : null;
@@ -107,7 +110,7 @@ const ashby: AtsProvider = {
     );
     return arr(b.jobs).map((j) => {
       const jobUrl = str(j.jobUrl);
-      const title = str(j.title);
+      const title = line(j.title);
       // workplaceType is the stated policy. isRemote is set on hybrid
       // postings too (all 518 of OpenAI's on 2026-10-03), so it decides only
       // when the policy is absent.
@@ -116,12 +119,12 @@ const ashby: AtsProvider = {
       return {
         key: `ashby:${slug}:${jobUrl.split('/').pop() || title}`,
         title,
-        location: str(j.location),
+        location: line(j.location),
         workplace,
         remote: workplace ? workplace === 'Remote' : j.isRemote === true,
         comp:
-          str(rec(j.compensation).compensationTierSummary) ||
-          str(j.compensationTierSummary) ||
+          line(rec(j.compensation).compensationTierSummary) ||
+          line(j.compensationTierSummary) ||
           compFromText(text),
         url: jobUrl,
         date: str(j.publishedAt),
@@ -138,12 +141,12 @@ const greenhouse: AtsProvider = {
       await get(`https://boards-api.greenhouse.io/v1/boards/${slug}/jobs?content=true`),
     );
     return arr(b.jobs).map((j) => {
-      const location = str(rec(j.location).name);
+      const location = line(rec(j.location).name);
       const remote = REMOTE_LOCATION.test(location);
       const text = htmlToText(str(j.content));
       return {
         key: `gh:${slug}:${String(j.id)}`,
-        title: str(j.title),
+        title: line(j.title),
         location,
         workplace: remote ? 'Remote' : '',
         remote,
@@ -187,8 +190,8 @@ const smartrecruiters: AtsProvider = {
       const remote = location.remote === true;
       return {
         key: `sr:${slug}:${id}`,
-        title: str(i.name),
-        location: str(location.fullLocation),
+        title: line(i.name),
+        location: line(location.fullLocation),
         workplace: remote ? 'Remote' : location.hybrid === true ? 'Hybrid' : 'On-site',
         remote,
         // The body arrives from detail() after admission, so no text
@@ -231,14 +234,14 @@ const lever: AtsProvider = {
   async list(slug: string): Promise<Posting[]> {
     const b = await get(`https://api.lever.co/v0/postings/${slug}?mode=json`);
     return arr(b).map((j) => {
-      const location = str(rec(j.categories).location);
+      const location = line(rec(j.categories).location);
       const stated = STATED_WORKPLACE.get(str(j.workplaceType).toLowerCase()) ?? '';
       const remote = stated ? stated === 'Remote' : REMOTE_LOCATION.test(location);
       const createdAt = typeof j.createdAt === 'number' ? j.createdAt : 0;
       const text = htmlToText(str(j.description));
       return {
         key: `lever:${slug}:${String(j.id)}`,
-        title: str(j.text),
+        title: line(j.text),
         location,
         workplace: stated || (remote ? 'Remote' : ''),
         remote,
@@ -342,10 +345,10 @@ const speedrun: AtsProvider = {
           // The lists overlap, so the key leaves the scope and category
           // out: a role is one posting whichever list it was read from.
           key: `speedrun:speedrun:${id}`,
-          company: str(j.company),
-          title: str(j.title),
-          category: str(j.function),
-          location: str(j.location),
+          company: line(j.company),
+          title: line(j.title),
+          category: line(j.function),
+          location: line(j.location),
           workplace: stated,
           remote: stated ? stated === 'Remote' : j.remote === true,
           // Some roles pay by the hour or the month, so a stated period

@@ -29,7 +29,20 @@ export const printable = (text: string): string =>
 
 export type PostingId = string;
 
-export const isPostingId = (id: string): boolean => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id);
+// A leading "-" is a posting cached before an employer with no Latin letters
+// in its name was left out of the ID.
+export const isPostingId = (id: string): boolean => /^-?[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id);
+
+const slug = (s: string): string =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+// Company, then the board's own key for the job. An employer named in another
+// script slugs to nothing, and then the key alone names the posting.
+export const postingIdOf = (company: string, key: string): PostingId =>
+  [slug(company), slug(key.split(':').pop() ?? key)].filter(Boolean).join('-');
 
 export const postingIdFromFile = (file: string): PostingId => file.replace(/\.(txt|md)$/i, '');
 

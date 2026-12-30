@@ -61,6 +61,12 @@ describe('evaluatePreferences', () => {
 });
 
 describe('renderEval', () => {
+  it('marks a measurement the stand-in judge made', () => {
+    const out = evaluatePreferences([], []);
+    expect(renderEval(out, 'fake-judge')).toContain('stand-in judge');
+    expect(renderEval(out, 'jev-1')).not.toContain('stand-in judge');
+  });
+
   it('states the score and names each violation with its source', () => {
     const rows = [row('b', 'B', 0.9), row('a', 'A', 0.6)];
     const out = renderEval(evaluatePreferences(rows, [pref('a', 'b')]));

@@ -2,8 +2,8 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { Posting } from '../../domain/posting.js';
-import { filePostingRepository, postingFile } from './posting-repository.js';
+import { type Posting, postingIdOf } from '../../domain/posting.js';
+import { filePostingRepository } from './posting-repository.js';
 
 const posting: Posting = {
   key: 'ashby:acme:xyz',
@@ -19,21 +19,30 @@ const posting: Posting = {
 
 const dir = () => mkdtempSync(join(tmpdir(), 'fish-postings-'));
 
-describe('postingFile', () => {
-  it('sanitizes company and key into a safe filename', () => {
-    expect(postingFile('Scale AI', 'gh:scaleai:123')).toBe('scale-ai-123.txt');
+describe('postingIdOf', () => {
+  it('sanitizes company and key into a safe ID', () => {
+    expect(postingIdOf('Scale AI', 'gh:scaleai:123')).toBe('scale-ai-123');
   });
 
   it('collapses punctuation runs and trims edges', () => {
-    expect(postingFile("Bob's -- Shop!!", 'lever:x:abc/def')).toBe('bob-s-shop-abc-def.txt');
+    expect(postingIdOf("Bob's -- Shop!!", 'lever:x:abc/def')).toBe('bob-s-shop-abc-def');
   });
 
   it('falls back to the whole key when it has no colon', () => {
-    expect(postingFile('Acme', 'weird key')).toBe('acme-weird-key.txt');
+    expect(postingIdOf('Acme', 'weird key')).toBe('acme-weird-key');
   });
 });
 
 describe('filePostingRepository', () => {
+  it('lists what it saved for an employer named in another script', async () => {
+    const d = dir();
+    const repo = filePostingRepository(d);
+    expect(await repo.save('任天堂', posting)).toBe('xyz');
+    // Written before the ID left the empty name out.
+    writeFileSync(join(d, '-0a1b.txt'), 'TITLE: Older\n\nBody\n');
+    expect((await repo.list()).map((r) => r.id)).toEqual(['-0a1b', 'xyz']);
+  });
+
   it('writes a header the parser reads, plus the body, and returns a stable ID', async () => {
     const d = dir();
     const repo = filePostingRepository(d);

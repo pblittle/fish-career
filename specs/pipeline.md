@@ -76,7 +76,8 @@ boundary below are the answer.
   above the first blank line, so neither a title nor the body can write
   another field.
 - The watchlist changes in one step, read to write, so overlapping adds and
-  removes each take effect. A `watchlist.json` that does not parse, or holds no
+  removes in one fish process each take effect; two processes writing at the
+  same moment can still lose one. A `watchlist.json` that does not parse, or holds no
   valid entry, refuses with `WATCHLIST_UNREADABLE`; it is never an empty
   watchlist.
 - Remote postings only. Every observed remote posting is marked seen, written
@@ -108,8 +109,8 @@ boundary below are the answer.
   the remote check and before admission, fetch sets aside an unseen posting
   whose title matches: it costs no detail fetch, counts as an off-target drop,
   and is never marked seen, so deleting the phrase lets the next poll admit
-  it. A posting already in the cache stays there, and triage, the arrivals
-  list, and the calibration draw set it aside too, unless it was already
+  it. A posting already in the cache stays there; triage and the calibration
+  draw set it aside too, and so does the arrivals list unless it was already
   graded. Triage names the titles it set aside. A missing file skips nothing; a
   file that cannot be read fails whatever reads it.
 - A body too thin to score is resolved through the provider's detail
@@ -141,10 +142,14 @@ boundary below are the answer.
   crash loses at most the row in flight. A run over named postings is a spot
   check: it scores and traces but leaves the ledger alone, so it neither
   settles nor refreshes those entries. So does a score from the stand-in judge,
-  which is not a judgment: switching the real judge on scores everything.
-- A run stops before its next judge call when its caller has gone, such as an
-  MCP request that was cancelled or timed out. The rows already scored stay in
-  the ledger, so the next run asks only about the rest.
+  which is not a judgment: switching the real judge on scores everything the
+  stand-in answered. A mark a stand-in run left before this rule stays until the
+  posting is named or rescored.
+- A triage or an evaluation stops before its next judge call when its caller has
+  gone, such as an MCP request that was cancelled or timed out. The rows a
+  triage already scored stay in the ledger, so the next run asks only about the
+  rest. A calibration runs to the end, at most 30 calls: nothing marks its
+  progress, so a stopped one would be paid for again in full.
 - A run in which every posting failed throws `JUDGE_FAILED` with the first
   failures in the message.
 - Ranking: a blocker at 0.5 or above demotes a row below every clean row,
@@ -153,8 +158,8 @@ boundary below are the answer.
   Titles that differ only in a trailing `(office)` collapse to one row that
   names the other offices and their posting IDs. The words in the brackets must
   be "Remote" or part of that posting's own location, so "Engineer (Backend)"
-  and "Engineer (Frontend)" stay two rows, and so do two postings with the same
-  bare title: hiding a distinct posting is worse than showing a duplicate.
+  and "Engineer (Frontend)" stay two rows, and so do two postings
+  with the same bare title or the same office: hiding a distinct posting is worse than showing a duplicate.
 - Each row carries the posting's location, pay, link, and publication date, so
   a reader can act on it without a second lookup.
 - The ledger records score plus provenance (profile hash, rubric version). A
@@ -170,7 +175,9 @@ boundary below are the answer.
 - `savedRanking()` rebuilds the ranked, collapsed rows from the answers in
   `state/traces.jsonl`. It asks no judge, needs no key, and writes nothing.
 - Each cached posting uses its newest answer from the current rubric version,
-  whichever run asked for it. A failed call, another rubric's answer, and the
+  whichever run asked for it, and one made under the profile in use outranks a
+  newer one made under another: a profile tried and taken back does not leave
+  its scores in the table. A failed call, another rubric's answer, and the
   stand-in judge's answer (`fake-judge`) are passed over, so none of them
   replaces a real one.
 - `stale` marks a row whose answer was made under another profile. The row

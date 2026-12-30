@@ -4,7 +4,7 @@
 // the accumulated record is the project's evidence about whether the rubric
 // tracks a real person.
 
-import { standInNote, type TriageRow } from './answers.js';
+import { FAKE_JUDGE_MODEL, standInNote, type TriageRow } from './answers.js';
 import type { PostingId } from './posting.js';
 import { unwantedIn } from './ranking.js';
 
@@ -88,6 +88,7 @@ const rhoText = (rho: number | null): string => (rho === null ? 'n/a' : rho.toFi
 // The line above a rescore: the earlier number, and what else changed since,
 // so a move is read as the profile's, the rubric's, or the judge's.
 export const renderPrevious = (previous: CalibrationRecord, now: CalibrationRecord): string => {
+  if (previous.rows.length === 0) return 'Previous rho: n/a (nothing was scored then)';
   const changed = [
     previous.profileHash !== now.profileHash && 'profile',
     previous.rubric !== now.rubric && 'rubric',
@@ -99,7 +100,9 @@ export const renderPrevious = (previous: CalibrationRecord, now: CalibrationReco
       : changed.length === 0
         ? 'same profile, rubric, and judge'
         : `since then the ${changed.join(' and ')} changed`;
-  return `Previous rho: ${rhoText(previous.rho)} (${since})`;
+  const practice =
+    previous.model === FAKE_JUDGE_MODEL ? 'by the stand-in judge, for practice only; ' : '';
+  return `Previous rho: ${rhoText(previous.rho)} (${practice}${since})`;
 };
 
 // Renders the comparison an agent reads back to the operator. The

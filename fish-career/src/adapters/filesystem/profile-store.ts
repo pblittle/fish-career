@@ -6,8 +6,11 @@ export const fileProfileStore = (paths: HomePaths): ProfileStore => {
   const read = (): string => {
     try {
       return readFileSync(paths.profile, 'utf8');
-    } catch {
-      return '';
+    } catch (err) {
+      // Only a missing file is no profile. One that is there and cannot be
+      // read must not be written over: there would be nothing to keep.
+      if ((err as NodeJS.ErrnoException).code === 'ENOENT') return '';
+      throw err;
     }
   };
   return {

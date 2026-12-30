@@ -116,7 +116,7 @@ const measure = async (
   const scoredIds = new Set(rows.map((r) => r.postingId));
   const human = humanRanking.filter((id) => scoredIds.has(id));
   const excluded = humanRanking.length - human.length;
-  if (excluded > 0) {
+  if (excluded > 0 && rows.length > 0) {
     errors.push(
       `${excluded} of the ranked postings could not be scored and were excluded from the correlation.`,
     );
@@ -170,9 +170,20 @@ export const submitCalibration =
         `The ranking must name every posting in the slice exactly once. ${problems.join(' ')}`,
       );
     }
-    const { record, errors } = await measure(deps, pending.postingIds, input.ranking);
-    await deps.calibrations.save(record);
-    return { record, errors };
+    // The order is on disk before the first paid call: a person made it, and
+    // whatever stops the measurement, a rescore can still make it.
+    const at = deps.clock.now().toISOString();
+    await deps.calibrations.save({
+      at,
+      postingIds: pending.postingIds,
+      humanRanking: ranking,
+      rho: null,
+      rows: [],
+    });
+    const { record, errors } = await measure(deps, pending.postingIds, ranking);
+    const measured = { ...record, at };
+    await deps.calibrations.save(measured);
+    return { record: measured, errors };
   };
 
 export const rescoreCalibration =
@@ -182,6 +193,13 @@ export const rescoreCalibration =
       throw new ApplicationError(
         'NO_CALIBRATION_HISTORY',
         'No calibration on record yet; start one first.',
+      );
+    }
+    const cached = new Set((await deps.postings.list()).map((r) => r.id));
+    if (!latest.postingIds.some((id) => cached.has(id))) {
+      throw new ApplicationError(
+        'POSTING_NOT_FOUND',
+        'None of the postings in the latest calibration is still in the cache, so there is nothing to score again. Start a new one.',
       );
     }
     const { record, errors, runId } = await measure(deps, latest.postingIds, latest.humanRanking);

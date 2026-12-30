@@ -138,7 +138,12 @@ describe('renderSlice', () => {
 });
 
 describe('renderPrevious', () => {
-  const base = { at: '', postingIds: [], humanRanking: [], rows: [] };
+  const base = {
+    at: '',
+    postingIds: [],
+    humanRanking: [],
+    rows: [row('a', 'Acme', 'Role A', 0.5)],
+  };
   const made = { ...base, rho: 0.4, profileHash: 'p1', rubric: 2, model: 'jev-1' };
 
   it('says what changed since the earlier number', () => {
@@ -151,5 +156,19 @@ describe('renderPrevious', () => {
     expect(renderPrevious({ ...base, rho: null }, made)).toBe(
       'Previous rho: n/a (its profile, rubric, and judge were not recorded)',
     );
+  });
+
+  it('says when there was no earlier number, and when it was only practice', () => {
+    expect(renderPrevious({ ...made, rho: null, rows: [], model: undefined }, made)).toBe(
+      'Previous rho: n/a (nothing was scored then)',
+    );
+    expect(renderPrevious({ ...made, model: 'fake-judge' }, made)).toBe(
+      'Previous rho: 0.40 (by the stand-in judge, for practice only; since then the judge changed)',
+    );
+  });
+
+  it('marks a comparison the stand-in judge made', () => {
+    const text = renderCalibration({ ...made, humanRanking: ['a'], model: 'fake-judge' });
+    expect(text).toContain('stand-in judge');
   });
 });

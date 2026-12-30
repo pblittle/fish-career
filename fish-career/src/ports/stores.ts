@@ -16,8 +16,8 @@ export interface ProfileStore {
   write(content: string): Promise<void>;
 }
 
-// update() reads, changes, and writes as one step, so two adds at once both
-// land. `change` returns the entries it was given to leave the list as it is.
+// update() reads, changes, and writes as one step, so two adds at once in one
+// process both land; two processes can still write over each other. `change` returns the entries it was given to leave the list as it is.
 // It resolves to the entries from before the change.
 export interface WatchlistStore {
   read(): Promise<WatchlistEntry[]>;

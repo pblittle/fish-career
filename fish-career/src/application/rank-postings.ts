@@ -1,5 +1,5 @@
 import type { TriageRow } from '../domain/answers.js';
-import { ApplicationError, judgeFailedMessage } from '../domain/errors.js';
+import { ApplicationError, judgeFailedMessage, NO_JUDGE_MESSAGE } from '../domain/errors.js';
 import { stale, unscored } from '../domain/ledger.js';
 import { type PostingId, type PostingRecord, postingIdFromFile } from '../domain/posting.js';
 import { profileHash, RUBRIC_VERSION } from '../domain/rubric.js';
@@ -100,6 +100,7 @@ export const rankPostings =
     }
 
     const markLedger = input.postingIds === undefined;
+    if (!deps.judge) throw new ApplicationError('NO_JUDGE', NO_JUDGE_MESSAGE);
     input.onStart?.(candidates.length);
     const { rows, errors, runId, model } = await scorePostings(deps)(candidates, {
       profile,

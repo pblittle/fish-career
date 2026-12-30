@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -15,5 +15,14 @@ describe('fileProfileStore', () => {
     await store.write('second');
     expect(await store.read()).toBe('second');
     expect(readFileSync(paths.profileBackup, 'utf8')).toBe('first');
+  });
+
+  it('refuses to read past, or write over, a profile it cannot read', async () => {
+    const paths = homePaths(mkdtempSync(join(tmpdir(), 'fish-profile-')));
+    const store = fileProfileStore(paths);
+    expect(await store.read()).toBe('');
+    mkdirSync(paths.profile);
+    await expect(store.read()).rejects.toThrow('EISDIR');
+    await expect(store.write('new')).rejects.toThrow('EISDIR');
   });
 });

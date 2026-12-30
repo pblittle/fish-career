@@ -218,6 +218,7 @@ describe('the complete workflow over in-memory ports', () => {
     expect(record.rho).toBe(1);
     expect(h.calibrations.records).toHaveLength(1);
 
+    h.deps.clock = fixedClock('2026-09-26T12:00:00.000Z');
     const rescored = await h.app.rescoreCalibration();
     expect(rescored.record.rho).toBe(1);
     expect(rescored.previous?.rho).toBe(1);
@@ -305,6 +306,31 @@ describe('the complete workflow over in-memory ports', () => {
     expect(record.rows).toHaveLength(4);
   });
 
+  it('has the order on record before the first paid call', async () => {
+    const h = harness();
+    await h.app.fetchPostings();
+    const { postingIds } = await h.app.startCalibration({ count: 4, seed: 1 });
+    // A trace that cannot be written stops the run after a call was paid for.
+    h.deps.traces = {
+      write: async () => {
+        throw new Error('disk full');
+      },
+    };
+    await expect(h.app.submitCalibration({ ranking: postingIds })).rejects.toThrow('disk full');
+    expect(h.calibrations.records).toMatchObject([{ humanRanking: postingIds, rows: [] }]);
+  });
+
+  it('says why a rescore has nothing to score, and counts only real failures', async () => {
+    const h = harness();
+    await h.app.fetchPostings();
+    const { postingIds } = await h.app.startCalibration({ count: 4, seed: 1 });
+    await h.app.submitCalibration({ ranking: postingIds });
+    h.deps.judge = failing;
+    await expect(h.app.rescoreCalibration()).rejects.toThrow('and 1 more.');
+    h.deps.postings = memoryPostingRepository();
+    await expect(h.app.rescoreCalibration()).rejects.toMatchObject({ code: 'POSTING_NOT_FOUND' });
+  });
+
   it('names every posting that is wrong in a refused order', async () => {
     const h = harness();
     await fetchAndRank(h);
@@ -337,6 +363,14 @@ describe('the complete workflow over in-memory ports', () => {
     await expect(h.app.evaluateRanking()).rejects.toMatchObject({ code: 'JUDGE_FAILED' });
   });
 
+  it('announces a run only when there is a judge to make it', async () => {
+    const h = harness({ judge: null });
+    await h.app.fetchPostings();
+    const onStart = vi.fn();
+    await expect(h.app.rankPostings({ onStart })).rejects.toMatchObject({ code: 'NO_JUDGE' });
+    expect(onStart).not.toHaveBeenCalled();
+  });
+
   it('never marks a stand-in score, so the real judge still scores everything', async () => {
     let judge: Judge = fakeJudge;
     const h = harness({ judge: { ask: (...args) => judge.ask(...args) } });
@@ -364,6 +398,18 @@ describe('the complete workflow over in-memory ports', () => {
     // What was paid for is kept: the next run scores only the rest.
     expect((await h.app.rankPostings()).scored).toHaveLength(2);
     expect(calls).toBe(4);
+  });
+
+  it('stops an evaluation too once the caller has gone', async () => {
+    const gone = new AbortController();
+    const ask = vi.fn<Judge['ask']>(async (state) => {
+      gone.abort();
+      return realJudge.ask(state, {});
+    });
+    const h = harness({ judge: { ask } });
+    await h.app.fetchPostings();
+    await expect(h.app.evaluateRanking({ signal: gone.signal })).rejects.toThrow();
+    expect(ask).toHaveBeenCalledTimes(1);
   });
 
   it('judges a posting named twice once, and refuses an empty list of names', async () => {
@@ -419,6 +465,26 @@ describe('the complete workflow over in-memory ports', () => {
     const removed = await h.app.removeCompany({ name: 'Gamma' });
     expect(removed.removed).toBe(true);
     expect((await h.app.listWatchlist()).map((e) => e.name)).not.toContain('Gamma');
+  });
+
+  it('says why a provider gave no board, so one that is down is not one without it', async () => {
+    const h = harness({
+      providers: {
+        ashby: {
+          id: 'ashby',
+          list: async () => {
+            throw new Error('503 from ashby');
+          },
+        },
+      },
+    });
+    const probe = await h.app.probeCompany({ slug: 'acme' });
+    expect(probe).toEqual({
+      slug: 'acme',
+      counts: {},
+      samples: [],
+      misses: { ashby: '503 from ashby' },
+    });
   });
 
   it('names a company by its slug when no name is given', async () => {
@@ -545,6 +611,21 @@ describe('updating the profile', () => {
     expect(text).toContain("ask about 2 things you don't want: Travel; On-call.");
     expect(text).toContain('The previous one is in fish.md.bak.');
     expect(text).toContain('4 saved scores were made under another profile');
+  });
+
+  it('counts only the stale scores a triage would ask for again, and writes nothing it cannot count', async () => {
+    const h = harness();
+    await fetchAndRank(h);
+    const skip = memorySkipTitlesStore(['junior']);
+    h.deps.skipTitles = skip;
+    expect((await h.app.updateProfile('A second profile.')).staleScores).toBe(3);
+    h.deps.skipTitles = {
+      read: async () => {
+        throw new Error('EISDIR');
+      },
+    };
+    await expect(h.app.updateProfile('A third profile.')).rejects.toThrow('EISDIR');
+    expect(await h.app.getProfile()).toBe('A second profile.');
   });
 
   it('says when no list was found under the heading the judge reads', async () => {

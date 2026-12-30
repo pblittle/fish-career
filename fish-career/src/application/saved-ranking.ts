@@ -45,12 +45,17 @@ export const savedRanking = (deps: CareerDependencies) => async (): Promise<Save
   // The file is append-only, so the last answer for a posting is its newest.
   // A failed call has no answers, another rubric asked other questions, and
   // the stand-in judge is not a judgment; none of them replaces a real answer.
+  // An answer under the profile in use outranks a newer one under another: a
+  // profile tried and taken back leaves its answers here too.
+  const current = profileHash(profile);
   const newest = new Map<
     PostingId,
     { answers: JevAnswers; dontWant?: string[]; profileHash: string }
   >();
   for (const { answers, ...record } of records) {
     if (!answers || record.rubric !== RUBRIC_VERSION || record.model === FAKE_JUDGE_MODEL) continue;
+    const held = newest.get(record.postingId);
+    if (held?.profileHash === current && record.profileHash !== current) continue;
     newest.set(record.postingId, {
       answers,
       // Named by the list as it was asked: the profile may have changed since.
@@ -65,7 +70,6 @@ export const savedRanking = (deps: CareerDependencies) => async (): Promise<Save
     return saved ? [rowFromAnswers(r.id, saved.answers, { ...r, dontWant: saved.dontWant })] : [];
   });
 
-  const current = profileHash(profile);
   return {
     rows: variantGroups(answered).map((group) => {
       const row = collapseGroup(group);

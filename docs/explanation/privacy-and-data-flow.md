@@ -79,6 +79,7 @@ Out of scope, by design:
 ## Forgetting
 
 Delete the file that holds what you want gone: `state/traces.jsonl` for call
-history, `state/scored.json` for scores, `state/verdicts.json` for verdicts,
+history, `state/scored.json` for scores, `fish.md.bak` for the profile your
+last change replaced, `state/verdicts.json` for verdicts,
 `state/calibrations/` for calibration history, `postings/` for the cache, or
 the whole `FISH_HOME` to reset.

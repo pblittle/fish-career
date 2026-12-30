@@ -130,6 +130,19 @@ describe('recordVerdict', () => {
     expect(saved).toBe(0);
   });
 
+  it('records nothing when it cannot finish the reply', async () => {
+    const verdicts = memoryVerdictStore();
+    const h = harness({ verdicts });
+    await h.app.fetchPostings();
+    h.deps.skipTitles = {
+      read: async () => {
+        throw new Error('EISDIR');
+      },
+    };
+    await expect(h.app.recordVerdict({ postingId: 'acme-1', label: 3 })).rejects.toThrow('EISDIR');
+    expect((await verdicts.read()).verdicts).toEqual({});
+  });
+
   it('refuses to save a grade while there is no profile to stamp it with', async () => {
     const h = harness({ profile: memoryProfileStore('') });
     await h.app.fetchPostings();

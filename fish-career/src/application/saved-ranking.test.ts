@@ -189,6 +189,14 @@ describe('savedRanking', () => {
     ]);
   });
 
+  it('goes back to the answers made under the profile in use when another was tried', async () => {
+    const app = await harness(
+      [posting('1', 'Engineer')],
+      [trace('acme-1', 3), trace('acme-1', 0, { profileHash: 'tried' })],
+    );
+    expect((await app.savedRanking()).rows).toMatchObject([{ composite: 1, stale: false }]);
+  });
+
   it('counts cached postings with no answer and drops answers for postings not cached', async () => {
     const app = await harness(
       [posting('1', 'Platform Engineer'), posting('2', 'Data Engineer')],

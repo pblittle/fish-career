@@ -69,6 +69,20 @@ describe('collapseVariants', () => {
     expect(rows.map((r) => r.postingId)).toEqual(['a', 'b']);
   });
 
+  it('keeps apart two postings at the same office, and folds a third office once', () => {
+    const at = (postingId: string, office: string, composite: number) =>
+      tableRow(postingId, composite, 0, { title: `Engineer (${office})`, location: office });
+    const rows = collapseVariants([
+      at('ny-1', 'New York', 0.9),
+      at('ny-2', 'New York', 0.8),
+      at('dal', 'Dallas', 0.7),
+    ]);
+    expect(rows.map((r) => [r.postingId, r.foldedIds])).toEqual([
+      ['ny-1', ['dal']],
+      ['ny-2', undefined],
+    ]);
+  });
+
   it('keeps apart titles whose last words name the work, not the place', () => {
     const rows = collapseVariants([
       tableRow('be', 0.9, 0, { title: 'Engineer (Backend)', location: 'Remote (US)' }),

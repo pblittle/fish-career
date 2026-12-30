@@ -102,6 +102,22 @@ describe('fetchPostings drop accounting', () => {
     expect(outcome.arrivals.map((a) => a.postingId).sort()).toEqual(['acme-1', 'acme-5']);
   });
 
+  it('reports a board that could not be read as a failure, not as an empty board', async () => {
+    const h = harness();
+    h.deps.providers = {
+      fixture: {
+        ...h.provider,
+        list: async (slug) => {
+          if (slug === 'beta') throw new Error('503');
+          return h.provider.list(slug);
+        },
+      },
+    };
+    const outcome = await fetchPostings(h.deps)({});
+    expect(outcome.perCompany.map((c) => c.name)).toEqual(['Acme']);
+    expect(outcome.failures).toEqual(['Beta: 503']);
+  });
+
   it('writes observedAt when a posting is first marked seen, and preserves it', async () => {
     const h = harness();
     await fetchPostings(h.deps)({ companies: ['Acme'] });

@@ -30,8 +30,8 @@ export const rankRows = (rows: TriageRow[]): TriageRow[] =>
 //
 // Only titles that end in their own posting's location collapse. "Engineer
 // (Backend)" and "Engineer (Frontend)" are two jobs, and so are two postings
-// with the same bare title: hiding a distinct role is worse than showing a
-// possible duplicate.
+// with the same bare title, or with the same office: hiding a distinct role is
+// worse than showing a possible duplicate.
 const LABEL = /\s*\(([^)]*)\)\s*$/;
 
 export const roleKey = (title: string): string => title.replace(LABEL, '').trim().toLowerCase();
@@ -46,11 +46,13 @@ const regionOf = (row: TriageRow): string | null => {
 export const variantGroups = (rows: TriageRow[]): TriageRow[][] => {
   const groups = new Map<string, TriageRow[]>();
   for (const r of rankRows(rows)) {
-    const key =
-      regionOf(r) === null
-        ? `posting::${r.postingId}`
-        : `role::${r.company.toLowerCase()}::${roleKey(r.title)}`;
-    groups.set(key, [...(groups.get(key) ?? []), r]);
+    const office = regionOf(r)?.toLowerCase();
+    const role = `role::${r.company.toLowerCase()}::${roleKey(r.title)}`;
+    const group = groups.get(role) ?? [];
+    const another =
+      office !== undefined && !group.some((g) => regionOf(g)?.toLowerCase() === office);
+    if (another) groups.set(role, [...group, r]);
+    else groups.set(`posting::${r.postingId}`, [r]);
   }
   return [...groups.values()];
 };

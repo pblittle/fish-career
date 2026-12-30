@@ -4,6 +4,7 @@ import { type PostingId, type PostingRecord, postingIdFromFile } from '../domain
 import { dontWant, profileHash, RUBRIC_VERSION } from '../domain/rubric.js';
 import type { Grade } from '../domain/verdicts.js';
 import type { CareerDependencies } from './dependencies.js';
+import { splitBySkipList } from './skip-list.js';
 
 export interface PostingSummary {
   postingId: PostingId;
@@ -42,7 +43,8 @@ export interface ProfileUpdate {
   dontWant: string[];
   // A different profile was there, and the store kept it.
   replaced: boolean;
-  // Scores now on record that this profile did not make.
+  // Saved scores this profile did not make, which the next triage asks for
+  // again.
   staleScores: number;
 }
 
@@ -53,13 +55,18 @@ export const updateProfile =
       throw new ApplicationError('NO_PROFILE', 'The profile cannot be empty.');
     }
     const previous = await deps.profile.read();
-    await deps.profile.write(content);
+    // Everything that can refuse is read first, so a failure means nothing was
+    // written. The count is over what a triage scores: a posting that is gone
+    // or on the skip list costs nothing.
+    const { onTarget } = await splitBySkipList(deps, await deps.postings.list());
     const { entries } = await deps.ledger.read();
     const made = { profileHash: profileHash(content), rubric: RUBRIC_VERSION };
+    const ids = onTarget.map((r) => r.id);
+    await deps.profile.write(content);
     return {
       dontWant: dontWant(content),
       replaced: Boolean(previous.trim()) && previous !== content,
-      staleScores: stale(Object.keys(entries), entries, made).length,
+      staleScores: stale(ids, entries, made).length,
     };
   };
 

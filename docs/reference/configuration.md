@@ -42,14 +42,15 @@ until a command writes it.
 - **`skip-titles.txt`**: a phrase matches a title when its words appear side
   by side and in order, whole words, in any case. `designer` matches
   "Product Designer II" and not "Director, Product Design". A missing file
-  skips nothing; a file that cannot be read fails the fetch or triage that
-  reads it.
+  skips nothing; a file that cannot be read fails whatever reads it, before
+  anything is written.
 
 ### Postings
 
 A posting ID is the cache file's stem: lowercase letters, digits, and single
-hyphens (`^[a-z0-9]+(?:-[a-z0-9]+)*$`), built from the company name and the
-provider's posting key. Anything else is refused before it reaches the
+hyphens (`^-?[a-z0-9]+(?:-[a-z0-9]+)*$`), built from the company name and the
+provider's posting key, or from the key alone when the name has no Latin letter
+or digit. Anything else is refused before it reaches the
 filesystem, and a file named any other way is not listed. Control characters
 are dropped on the way in and again on every read, except newlines and tabs.
 The file starts with this header, one line per field, up to the first blank
