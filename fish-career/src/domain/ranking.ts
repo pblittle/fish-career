@@ -2,7 +2,7 @@
 // Demotion comes before composite; region-labelled variants of one vacancy
 // collapse to one row.
 
-import type { TriageRow } from './answers.js';
+import { standInNote, type TriageRow } from './answers.js';
 import { BLOCKER_FLAG, DONT_WANT_FLAG, LOW_CONFIDENCE } from './rubric.js';
 import { words } from './skip-titles.js';
 
@@ -132,4 +132,39 @@ export const renderTable = (rows: TriageRow[]): string => {
     }
   }
   return [header, ...lines, '', ...notes].join('\n');
+};
+
+// What a triage did besides the rows, for both surfaces. `readSaved` says where
+// that surface shows the postings this run did not score again.
+export const renderRunNotes = (
+  run: {
+    errors: string[];
+    skipped: number;
+    stale: string[];
+    setAside: { company: string; title: string }[];
+    model?: string;
+  },
+  readSaved = '',
+): string[] => {
+  const s = (n: number) => (n === 1 ? '' : 's');
+  const notes = [standInNote(run.model)];
+  if (run.skipped > 0) {
+    notes.push(
+      `Skipped ${run.skipped} already-scored posting${s(run.skipped)} from earlier runs. ${readSaved}`.trim(),
+    );
+  }
+  if (run.stale.length > 0) {
+    notes.push(
+      `${run.stale.length} posting${s(run.stale.length)} had a score from an earlier profile or rubric, so this run asked again.`,
+    );
+  }
+  if (run.setAside.length > 0) {
+    const named = run.setAside.slice(0, 10).map((r) => `${r.company}: ${r.title}`);
+    const more = run.setAside.length > 10 ? `; and ${run.setAside.length - 10} more` : '';
+    notes.push(
+      `Set aside ${run.setAside.length} cached posting${s(run.setAside.length)} with a title on skip-titles.txt: ${named.join('; ')}${more}.`,
+    );
+  }
+  if (run.errors.length > 0) notes.push(`Failed: ${run.errors.join('; ')}`);
+  return notes.filter(Boolean);
 };

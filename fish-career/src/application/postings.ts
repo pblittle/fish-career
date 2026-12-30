@@ -12,6 +12,19 @@ export interface PostingSummary {
   published: string;
 }
 
+// Every score is a judgment against the profile, so nothing is scored without
+// one. Blank lines are not a profile.
+export const requireProfile = async (deps: CareerDependencies): Promise<string> => {
+  const profile = await deps.profile.read();
+  if (!profile.trim()) {
+    throw new ApplicationError(
+      'NO_PROFILE',
+      'No profile yet. Write one first: every score is a judgment against it.',
+    );
+  }
+  return profile;
+};
+
 export const getProfile = (deps: CareerDependencies) => async (): Promise<string> =>
   deps.profile.read();
 

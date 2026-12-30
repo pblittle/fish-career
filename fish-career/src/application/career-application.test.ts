@@ -18,6 +18,7 @@ import {
 import { memoryProvider } from '../adapters/fake/providers.js';
 import { fakeJudge } from '../adapters/judge/fake.js';
 import type { Posting } from '../domain/posting.js';
+import { profileHash } from '../domain/rubric.js';
 import type { Judge } from '../ports/judge.js';
 import { type CareerApplication, createApplication } from './career-application.js';
 import type { CareerDependencies } from './dependencies.js';
@@ -63,6 +64,18 @@ const board = (): Record<string, Posting[]> => ({
   ],
 });
 
+// The stand-in's answers under a real model's name, because a stand-in score
+// never marks the ledger.
+const realJudge: Judge = {
+  ask: async (state) => ({ ...(await fakeJudge.ask(state)), model: 'jev-test' }),
+};
+
+const failing: Judge = {
+  ask: async () => {
+    throw new Error('judge API responded 401');
+  },
+};
+
 interface Harness {
   app: CareerApplication;
   deps: CareerDependencies;
@@ -76,7 +89,7 @@ const harness = (over: Partial<CareerDependencies> = {}): Harness => {
   const traces = memoryTraceSink();
   const deps: CareerDependencies = {
     providers: { fixture: memoryProvider('fixture', board()) },
-    judge: fakeJudge,
+    judge: realJudge,
     postings: memoryPostingRepository(),
     seen: memorySeenStore(),
     verdicts: memoryVerdictStore(),
@@ -206,7 +219,12 @@ describe('the complete workflow over in-memory ports', () => {
 
     const rescored = await h.app.rescoreCalibration();
     expect(rescored.record.rho).toBe(1);
-    expect(rescored.previousRho).toBe(1);
+    expect(rescored.previous?.rho).toBe(1);
+    expect(rescored.record).toMatchObject({
+      profileHash: profileHash(PROFILE),
+      rubric: 2,
+      model: 'jev-test',
+    });
     expect(h.calibrations.records).toHaveLength(2);
   });
 
@@ -263,8 +281,106 @@ describe('the complete workflow over in-memory ports', () => {
     expect(started.postingIds).toHaveLength(4);
     const { record, errors } = await h.app.submitCalibration({ ranking: started.postingIds });
     expect(record.rows).toHaveLength(3);
-    expect(record.humanRanking).toHaveLength(3);
+    // The order is the person's work, so the posting the judge failed on stays.
+    expect(record.humanRanking).toEqual(started.postingIds);
     expect(errors.some((e) => e.includes('excluded from the correlation'))).toBe(true);
+  });
+
+  it('keeps the whole human order through a failed judge, for the next rescore', async () => {
+    let judge = failing;
+    const h = harness({ judge: { ask: (...args) => judge.ask(...args) } });
+    await h.app.fetchPostings();
+    const { postingIds } = await h.app.startCalibration({ count: 4, seed: 1 });
+    const submitted = await h.app.submitCalibration({ ranking: postingIds });
+    expect(submitted.record).toMatchObject({ humanRanking: postingIds, rows: [], rho: null });
+
+    // A rescore that measures nothing refuses and leaves the record alone.
+    await expect(h.app.rescoreCalibration()).rejects.toMatchObject({ code: 'JUDGE_FAILED' });
+    expect(h.calibrations.records).toHaveLength(1);
+
+    judge = realJudge;
+    const { record } = await h.app.rescoreCalibration();
+    expect(record.humanRanking).toEqual(postingIds);
+    expect(record.rows).toHaveLength(4);
+  });
+
+  it('names every posting that is wrong in a refused order', async () => {
+    const h = harness();
+    await fetchAndRank(h);
+    const { postingIds } = await h.app.startCalibration({ count: 3, seed: 9 });
+    const [a = '', b = '', c = ''] = postingIds;
+    await expect(h.app.submitCalibration({ ranking: [a, a, b, 'typo-1'] })).rejects.toThrow(
+      `Named twice: ${a}. Not in the slice: typo-1. Missing: ${c}.`,
+    );
+  });
+
+  it('draws no slice a person would rank for nothing', async () => {
+    for (const [over, code] of [
+      [{ judge: null }, 'NO_JUDGE'],
+      [{ profile: memoryProfileStore(' \n\n') }, 'NO_PROFILE'],
+    ] as const) {
+      const h = harness(over);
+      await h.app.fetchPostings();
+      await expect(h.app.startCalibration({ count: 2 })).rejects.toMatchObject({ code });
+      expect(await h.app.pendingCalibration()).toBeNull();
+    }
+  });
+
+  it('fails with a code when the judge scores nothing, and says why', async () => {
+    const h = harness({ judge: failing });
+    await h.app.fetchPostings();
+    const run = h.app.rankPostings();
+    await expect(run).rejects.toMatchObject({ code: 'JUDGE_FAILED' });
+    await expect(run).rejects.toThrow('acme-1: judge API responded 401');
+    await expect(run).rejects.toThrow('and 1 more');
+    await expect(h.app.evaluateRanking()).rejects.toMatchObject({ code: 'JUDGE_FAILED' });
+  });
+
+  it('never marks a stand-in score, so the real judge still scores everything', async () => {
+    let judge: Judge = fakeJudge;
+    const h = harness({ judge: { ask: (...args) => judge.ask(...args) } });
+    const { ranked } = await fetchAndRank(h);
+    expect(ranked.model).toBe('fake-judge');
+    expect((await h.ledger.read()).entries).toEqual({});
+    judge = realJudge;
+    expect((await h.app.rankPostings()).scored).toHaveLength(4);
+  });
+
+  it('asks the judge nothing more once the caller has gone', async () => {
+    const gone = new AbortController();
+    let calls = 0;
+    const judge: Judge = {
+      ask: async (state, questions) => {
+        calls += 1;
+        if (calls === 2) gone.abort();
+        return realJudge.ask(state, questions);
+      },
+    };
+    const h = harness({ judge });
+    await h.app.fetchPostings();
+    await expect(h.app.rankPostings({ signal: gone.signal })).rejects.toThrow();
+    expect(calls).toBe(2);
+    // What was paid for is kept: the next run scores only the rest.
+    expect((await h.app.rankPostings()).scored).toHaveLength(2);
+    expect(calls).toBe(4);
+  });
+
+  it('judges a posting named twice once, and refuses an empty list of names', async () => {
+    const h = harness();
+    await h.app.fetchPostings();
+    const { scored } = await h.app.rankPostings({ postingIds: ['acme-1', 'acme-1.txt'] });
+    expect(scored).toEqual(['acme-1']);
+    const none = h.app.rankPostings({ postingIds: [] });
+    await expect(none).rejects.toMatchObject({ code: 'NOTHING_TO_SCORE' });
+    await expect(none).rejects.toThrow('No posting IDs were given.');
+  });
+
+  it('says when the preferences name no cached posting', async () => {
+    const h = harness({
+      preferences: memoryPreferencesStore([{ better: 'x-1', worse: 'x-2', source: 's' }]),
+    });
+    await h.app.fetchPostings();
+    await expect(h.app.evaluateRanking()).rejects.toMatchObject({ code: 'PREFERENCES_NOT_CACHED' });
   });
 
   it('traces a failed explain call instead of leaving it invisible', async () => {
@@ -346,7 +462,7 @@ describe('the complete workflow over in-memory ports', () => {
     const h = harness({ traces });
     await h.app.fetchPostings();
     const explanation = await h.app.explainPosting({ postingId: 'acme-1' });
-    expect(explanation.model).toBe('fake-judge');
+    expect(explanation.model).toBe('jev-test');
     expect(explanation.answers.hard_blocker.noul).toBeDefined();
     expect(explanation.row.postingId).toBe('acme-1');
     expect(traces.records).toHaveLength(1);
@@ -393,7 +509,7 @@ describe('the complete workflow over in-memory ports', () => {
   });
 
   it('refuses to score without a profile, and to triage without a judge', async () => {
-    const noProfile = harness({ profile: memoryProfileStore('') });
+    const noProfile = harness({ profile: memoryProfileStore(' \n\n') });
     await noProfile.app.fetchPostings();
     await expect(noProfile.app.rankPostings()).rejects.toMatchObject({ code: 'NO_PROFILE' });
 
@@ -413,11 +529,32 @@ describe('triage and the skip list', () => {
     return h;
   };
 
+  it('asks for no grade and draws no slice from a title on the list', async () => {
+    const h = await cachedThenListed('junior');
+    const listing = await h.app.listArrivals();
+    expect(listing.arrivals.map((a) => a.postingId).sort()).toEqual(['acme-1', 'beta-1', 'beta-2']);
+    expect(listing).toMatchObject({ ungraded: 3, setAside: 1 });
+    expect((await h.app.recordVerdict({ postingId: 'acme-1', label: 3 })).pending).toBe(2);
+    expect((await h.app.verdictSummary()).cached).toBe(3);
+    const { postingIds } = await h.app.startCalibration({ count: 4, seed: 1 });
+    expect(postingIds.sort()).toEqual(['acme-1', 'beta-1', 'beta-2']);
+  });
+
+  it('keeps a grade given before the title went on the list', async () => {
+    const h = await cachedThenListed('junior');
+    await h.app.recordVerdict({ postingId: 'acme-2', label: 0 });
+    expect(await h.app.listArrivals()).toMatchObject({ graded: 1, setAside: 0 });
+    expect((await h.app.verdictSummary()).precision.n).toBe(1);
+  });
+
   it('sets aside a cached posting whose title is on the list, and counts it', async () => {
     const h = await cachedThenListed('junior');
     const ranked = await h.app.rankPostings();
     expect(ranked.scored.sort()).toEqual(['acme-1', 'beta-1', 'beta-2']);
     expect(ranked.offTarget).toBe(1);
+    expect(ranked.setAside).toEqual([
+      { postingId: 'acme-2', company: 'Acme', title: 'Junior Backend Engineer' },
+    ]);
     expect((await h.ledger.read()).entries['acme-2']).toBeUndefined();
   });
 
@@ -438,10 +575,12 @@ describe('triage and the skip list', () => {
   it('says the list is why nothing is left to score', async () => {
     // Every fixture title ends in "Engineer".
     const h = await cachedThenListed('engineer');
-    await expect(h.app.rankPostings()).rejects.toMatchObject({
-      code: 'NOTHING_TO_SCORE',
-      message: expect.stringContaining('or has a title on skip-titles.txt (4)'),
-    });
+    for (const rescore of [false, true]) {
+      await expect(h.app.rankPostings({ rescore })).rejects.toMatchObject({
+        code: 'NOTHING_TO_SCORE',
+        message: expect.stringContaining('has a title on skip-titles.txt (4), so none is scored'),
+      });
+    }
   });
 });
 

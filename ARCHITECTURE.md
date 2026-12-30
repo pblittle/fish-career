@@ -179,7 +179,8 @@ the model's mood.
   answers, never the posting or profile text. One `runId` joins the calls of
   a scoring run.
 - **Calibration draws are seeded.** The seed is recorded with the pending
-  slice, so the same slice can be redrawn and a disagreement re-examined.
+  slice, so the same slice can be redrawn from the same cache and a
+  disagreement re-examined.
 - **Region-labelled variants collapse.** One vacancy in five offices is one row
   that names the other offices, not five rows in the top ten. Only a title that
   ends in its own posting's location counts; two postings with the same bare

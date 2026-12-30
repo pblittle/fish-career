@@ -189,10 +189,10 @@ Draw a small slice and rank it yourself before looking at any scores:
 
 ```bash
 fish calibrate start --count 4
-fish calibrate submit <postingId> <postingId> <postingId> <postingId>
+fish calibrate submit 3 1 4 2
 ```
 
-Pass the four IDs in your order, best first. fish scores the same slice and
+Pass the four numbers from the slice in your order, best first. fish scores the same slice and
 prints the Spearman agreement between your order and the judge's, plus the
 postings you disagree on most and the dimensions that drove each.
 

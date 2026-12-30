@@ -13,8 +13,9 @@ import { ApplicationError } from '../domain/errors.js';
 import type { PostingId } from '../domain/posting.js';
 import { collapseGroup, variantGroups } from '../domain/ranking.js';
 import { profileHash, RUBRIC_VERSION } from '../domain/rubric.js';
-import { offTargetPhrase } from '../domain/skip-titles.js';
 import type { CareerDependencies } from './dependencies.js';
+import { requireProfile } from './postings.js';
+import { splitBySkipList } from './skip-list.js';
 
 export interface SavedRow extends TriageRow {
   // Scored under another profile: the next triage scores this posting again.
@@ -32,13 +33,7 @@ export interface SavedRanking {
 }
 
 export const savedRanking = (deps: CareerDependencies) => async (): Promise<SavedRanking> => {
-  const profile = await deps.profile.read();
-  if (!profile.trim()) {
-    throw new ApplicationError(
-      'NO_PROFILE',
-      'No profile yet. Write one first: every score is a judgment against it.',
-    );
-  }
+  const profile = await requireProfile(deps);
   const { ok, records } = await deps.traceReader.read();
   if (!ok) {
     throw new ApplicationError(
@@ -64,9 +59,7 @@ export const savedRanking = (deps: CareerDependencies) => async (): Promise<Save
     });
   }
 
-  const phrases = (await deps.skipTitles?.read()) ?? [];
-  const cached = await deps.postings.list();
-  const onTarget = cached.filter((r) => !offTargetPhrase(r.title, phrases));
+  const { onTarget, setAside } = await splitBySkipList(deps, await deps.postings.list());
   const answered = onTarget.flatMap((r) => {
     const saved = newest.get(r.id);
     return saved ? [rowFromAnswers(r.id, saved.answers, { ...r, dontWant: saved.dontWant })] : [];
@@ -83,6 +76,6 @@ export const savedRanking = (deps: CareerDependencies) => async (): Promise<Save
       };
     }),
     unanswered: onTarget.length - answered.length,
-    offTarget: cached.length - onTarget.length,
+    offTarget: setAside.length,
   };
 };

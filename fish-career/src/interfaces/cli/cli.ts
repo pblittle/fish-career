@@ -6,12 +6,18 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CareerApplication } from '../../application/career-application.js';
 import { totalDrops } from '../../application/fetch-postings.js';
-import { renderCalibration } from '../../domain/calibration.js';
+import {
+  renderCalibration,
+  renderPrevious,
+  renderSlice,
+  type SlicePosting,
+} from '../../domain/calibration.js';
 import { ApplicationError } from '../../domain/errors.js';
 import { postingIdFromFile } from '../../domain/posting.js';
 import { renderEval } from '../../domain/preferences.js';
-import { collapseVariants, renderTable } from '../../domain/ranking.js';
+import { collapseVariants, renderRunNotes, renderTable } from '../../domain/ranking.js';
 import { dontWantId } from '../../domain/rubric.js';
+import { renderGrade } from '../../domain/verdicts.js';
 import { runQuality } from './quality.js';
 import { renderRecall } from './recall.js';
 
@@ -71,6 +77,16 @@ const positional = (args: string[]): string[] => args.filter((a) => !a.startsWit
 const fail = (io: CliIo, message: string): number => {
   io.err(message);
   return 1;
+};
+
+const printSlice = (io: CliIo, heading: string, slice: SlicePosting[]): void => {
+  io.out(
+    `${heading} Rank every posting below by YOUR judgment, best first, before any scoring happens.\n`,
+  );
+  io.out(renderSlice(slice));
+  io.out(
+    '\nThen: fish calibrate submit <number...> in your order, best first, such as fish calibrate submit 3 1 2. Posting IDs work too.',
+  );
 };
 
 export const runCli = async (argv: string[], deps: CliDeps): Promise<number> => {
@@ -134,11 +150,7 @@ export const runCli = async (argv: string[], deps: CliDeps): Promise<number> => 
             return fail(io, 'A grade is 0, 1, 2, or 3.');
           }
           const label = Number(labelRaw);
-          const { graded, pending } = await app.recordVerdict({
-            postingId: postingIdFromFile(id),
-            label,
-          });
-          io.out(`recorded. ${graded} graded, ${pending} pending.`);
+          io.out(renderGrade(await app.recordVerdict({ postingId: postingIdFromFile(id), label })));
           return 0;
         }
         if (sub === 'summary') {
@@ -183,24 +195,13 @@ export const runCli = async (argv: string[], deps: CliDeps): Promise<number> => 
           );
         }
         io.out(`\nRun ${outcome.runId}.`);
-        if (outcome.skipped > 0) {
-          io.out(`\nSkipped ${outcome.skipped} already-scored postings from earlier runs.`);
-        }
-        if (outcome.offTarget > 0) {
-          const n = outcome.offTarget;
-          io.out(
-            `\nSet aside ${n} cached posting${n === 1 ? '' : 's'} with a title on skip-titles.txt.`,
-          );
-        }
-        if (outcome.errors.length > 0) io.out(`Failed: ${outcome.errors.join('; ')}`);
-        // A run that scored nothing is a failure, whatever it printed: a
-        // scheduled triage must not report success with an empty table.
-        return outcome.rows.length === 0 && outcome.errors.length > 0 ? 1 : 0;
+        for (const note of renderRunNotes(outcome)) io.out(`\n${note}`);
+        return 0;
       }
 
       case 'evaluate': {
-        const { evaluation, errors } = await app.evaluateRanking();
-        io.out(renderEval(evaluation));
+        const { evaluation, errors, model } = await app.evaluateRanking();
+        io.out(renderEval(evaluation, model));
         if (errors.length > 0) io.out(`Failed: ${errors.join('; ')}`);
         return 0;
       }
@@ -245,32 +246,31 @@ export const runCli = async (argv: string[], deps: CliDeps): Promise<number> => 
             ...(count !== undefined ? { count } : {}),
             ...(seed !== undefined ? { seed } : {}),
           });
-          const summaries = await app.listPostings();
-          const byId = new Map(summaries.map((s) => [s.postingId, s]));
-          io.out(
-            `Calibration slice drawn (seed ${started.seed}). Rank every posting below by YOUR judgment, best first, before any scoring happens.\n`,
-          );
-          started.postingIds.forEach((id, i) => {
-            const s = byId.get(id);
-            io.out(`${i + 1}. ${s ? `${s.company}: ${s.title}` : id} (${id})`);
-          });
-          io.out('\nThen: fish calibrate submit <postingId...> in your order, best first.');
+          printSlice(io, `Calibration slice drawn (seed ${started.seed}).`, started.slice);
           return 0;
         }
         if (sub === 'submit') {
-          const ranking = positional(args).map(postingIdFromFile);
-          if (ranking.length === 0) return fail(io, 'Name the slice postings in your order.');
+          const words = positional(args);
+          if (words.length === 0) {
+            return fail(io, 'Name the slice postings in your order, by number or posting ID.');
+          }
+          // A bare number is the posting's place in the printed slice, unless
+          // the slice holds a posting with that ID.
+          const slice = (await app.pendingCalibration())?.postingIds ?? [];
+          const ranking = words.map((w) =>
+            /^\d+$/.test(w) && !slice.includes(w)
+              ? (slice[Number(w) - 1] ?? w)
+              : postingIdFromFile(w),
+          );
           const { record, errors } = await app.submitCalibration({ ranking });
-          io.out(renderCalibration(record.humanRanking, record.rows, record.rho));
+          io.out(renderCalibration(record));
           if (errors.length > 0) io.out(`Failed: ${errors.join('; ')}`);
-          return 0;
+          return record.rows.length === 0 ? 1 : 0;
         }
         if (sub === 'rescore') {
-          const { record, errors, previousRho } = await app.rescoreCalibration();
-          io.out(
-            `Previous rho: ${previousRho === null || previousRho === undefined ? 'n/a' : previousRho.toFixed(2)}`,
-          );
-          io.out(renderCalibration(record.humanRanking, record.rows, record.rho));
+          const { record, errors, previous } = await app.rescoreCalibration();
+          if (previous) io.out(renderPrevious(previous, record));
+          io.out(renderCalibration(record));
           if (errors.length > 0) io.out(`Failed: ${errors.join('; ')}`);
           return 0;
         }
@@ -279,17 +279,7 @@ export const runCli = async (argv: string[], deps: CliDeps): Promise<number> => 
           if (!pending) {
             return fail(io, 'No saved calibration slice to reuse. Run: fish calibrate start');
           }
-          const started = await app.startCalibration({
-            count: pending.postingIds.length,
-            seed: pending.seed,
-          });
-          const summaries = await app.listPostings();
-          const byId = new Map(summaries.map((s) => [s.postingId, s]));
-          io.out(`Reusing the saved slice (seed ${started.seed}).\n`);
-          started.postingIds.forEach((id, i) => {
-            const s = byId.get(id);
-            io.out(`${i + 1}. ${s ? `${s.company}: ${s.title}` : id} (${id})`);
-          });
+          printSlice(io, `The saved slice (seed ${pending.seed}).`, pending.slice);
           return 0;
         }
         return fail(io, 'Usage: fish calibrate start | submit | reuse | rescore');

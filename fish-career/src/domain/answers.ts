@@ -38,6 +38,12 @@ export interface TriageRow extends RowPosting {
 // The model the stand-in judge names, so its answers can be told from real ones.
 export const FAKE_JUDGE_MODEL = 'fake-judge';
 
+// Said wherever a run's scores are shown, so practice is never read as advice.
+export const standInNote = (model: string | undefined): string =>
+  model === FAKE_JUDGE_MODEL
+    ? 'Scored by the stand-in judge (FISH_JUDGE=fake): keyword rules for practice only, not a judgment of these postings. Nothing was marked as scored.'
+    : '';
+
 const finite = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
 const probability = (v: unknown): number => Math.min(1, Math.max(0, finite(v)));

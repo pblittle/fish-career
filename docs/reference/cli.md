@@ -14,7 +14,7 @@ The package installs two names for one entry point, `fish` and
 | Code | When |
 |---|---|
 | 0 | The command ran, including a partial `triage` whose failures are printed, and `NOTHING_TO_SCORE` |
-| 1 | A usage error, an unknown command (usage goes to stderr), any other refusal, or a `triage` that scored nothing and failed |
+| 1 | A usage error, an unknown command (usage goes to stderr), any other refusal, or a `triage`, `evaluate`, or `calibrate` in which every posting failed to score |
 
 A refusal prints its message to stderr. The stable codes behind the messages
 are in [the MCP error table](./mcp.md#error-codes).
@@ -56,7 +56,8 @@ fish triage [--rescore] [postingId...]
 Scores postings with the judge and prints the ranked table, then the run ID.
 With no IDs it scores the cached postings not yet scored under the current
 profile and rubric, setting aside titles on the skip list. Named IDs are
-scored whatever their title, and the ledger is neither read nor written.
+scored whatever their title, and the ledger is neither read nor written. The
+stand-in judge's scores are for practice and never settle a posting.
 `--rescore` scores every cached posting again. A `?` marks a dimension the
 judge answered below 0.5 confidence; a blocker at 0.5 or above sorts the row
 below every clean row and prints `<- likely blocker`. Anything on the
@@ -77,8 +78,9 @@ A grade is the operator's verdict: 3 act on it now, 2 worth a look, 1 a miss,
 0 should not surface. Any other token is refused before anything is written,
 and so is a grade made before there is a profile, since a grade records the
 profile it was made under.
-A second grade replaces the first. `summary` prints coverage (graded over
-cached) and precision@arrival (the share of graded postings at 2 or above)
+A second grade replaces the first. An ungraded posting whose title is on the
+skip list is left out. `summary` prints coverage (graded over the rest of the
+cache) and precision@arrival (the share of graded postings at 2 or above)
 with a Wilson 95% interval, or `no read` below 45 graded.
 
 ## `fish recall`
@@ -101,7 +103,8 @@ fish evaluate
 ```
 
 Scores the postings named in `preferences.json` and prints how many pairs the
-ranking satisfies, quoting the source line of each violation.
+ranking satisfies, quoting the source line of each violation and naming the
+postings of any pair it could not judge.
 
 ## `fish quality`
 
@@ -119,17 +122,17 @@ report as JSON.
 
 ```bash
 fish calibrate start [--count N] [--seed N]
-fish calibrate submit <postingId...>
+fish calibrate submit <number or postingId...>
 fish calibrate reuse
 fish calibrate rescore
 ```
 
 | Command | Effect |
 |---|---|
-| `start` | Draws a slice (`--count` 2 to 30, default 10) with a recorded seed (`--seed` any integer) and prints it numbered |
-| `submit` | Takes every slice ID in your order, best first; scores the slice; prints Spearman rho and the biggest disagreements |
-| `reuse` | Redraws the pending slice from its recorded seed |
-| `rescore` | Re-scores the latest calibration under the current rubric and prints the previous and new rho |
+| `start` | Draws a slice (`--count` 2 to 30, default 10) with a recorded seed (`--seed` any integer) and prints it numbered, with each posting's location, pay, and link. Needs a profile and a judge |
+| `submit` | Takes every posting in your order, best first, by its number in the slice or its ID; scores the slice; prints Spearman rho and the biggest disagreements |
+| `reuse` | Prints the pending slice again, exactly as it was drawn |
+| `rescore` | Re-scores the latest calibration under the current rubric and prints the previous and new rho, and what changed between them |
 
 ## `fish watchlist`
 

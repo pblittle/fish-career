@@ -29,6 +29,18 @@ export const GRADES: Record<Grade, string> = {
 export const isGrade = (value: unknown): value is Grade =>
   value === 0 || value === 1 || value === 2 || value === 3;
 
+// What was recorded, in the words both surfaces use.
+export const renderGrade = (result: {
+  verdict: Verdict;
+  previousLabel?: Grade;
+  graded: number;
+  pending: number;
+}): string => {
+  const { label, postingId } = result.verdict;
+  const before = result.previousLabel === undefined ? '' : ` (was ${result.previousLabel})`;
+  return `Recorded ${label} (${GRADES[label]}) for ${postingId}${before}. ${result.graded} graded, ${result.pending} pending.`;
+};
+
 // What a stored verdict carries. The posting ID is the store key, so the
 // value needs no copy of it; provenance rides every entry the way it does in
 // the ledger, but here it explains a verdict rather than invalidating one.

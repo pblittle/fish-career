@@ -16,7 +16,7 @@ a pair the ranking keeps getting backwards.
 
    ```bash
    fish calibrate start --count 8
-   fish calibrate submit <postingId>...
+   fish calibrate submit <number>...
    ```
 
    The result is Spearman agreement and the biggest disagreements, each with
@@ -96,9 +96,10 @@ the share of fetched postings you grade worth a look or better.
 
 ## Troubleshooting
 
-- **`The ranking is missing N of the pending slice's postings`.** Submit
-  every ID from the slice, not a subset.
-- **`No preference could be judged`.** The pairs name postings that are not
-  in the cache; use IDs from `fish postings list`.
+- **`The ranking must name every posting in the slice exactly once.`** The
+  message names what is missing, repeated, or not in the slice. `fish calibrate
+  reuse` prints the slice again.
+- **`pairs not judged`.** The pairs name postings that are not in the cache, or
+  that failed to score in this run; use IDs from `fish postings list`.
 - **A posting with a skipped title still got scored.** It was named:
   `fish triage <postingId>` scores a named posting whatever its title.

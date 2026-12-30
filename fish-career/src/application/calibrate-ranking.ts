@@ -1,32 +1,52 @@
-import { type CalibrationRecord, spearman } from '../domain/calibration.js';
-import { ApplicationError } from '../domain/errors.js';
+import { type CalibrationRecord, type SlicePosting, spearman } from '../domain/calibration.js';
+import { ApplicationError, judgeFailedMessage, NO_JUDGE_MESSAGE } from '../domain/errors.js';
 import type { PostingId } from '../domain/posting.js';
 import { createSeededRandom } from '../domain/random.js';
+import { profileHash, RUBRIC_VERSION } from '../domain/rubric.js';
 import type { CareerDependencies } from './dependencies.js';
+import { listPostings, requireProfile } from './postings.js';
 import { scorePostings } from './score-postings.js';
+import { splitBySkipList } from './skip-list.js';
 
 export interface CalibrationStart {
   postingIds: PostingId[];
   seed: number;
   startedAt: string;
+  // The same postings with what a person needs to rank them, and no scores.
+  slice: SlicePosting[];
 }
 
 export interface CalibrationResult {
   record: CalibrationRecord;
   errors: string[];
-  previousRho?: number | null;
+  // The calibration a rescore is compared with.
+  previous?: CalibrationRecord;
 }
 
-const requireProfile = async (deps: CareerDependencies): Promise<string> => {
-  const profile = await deps.profile.read();
-  if (!profile) {
-    throw new ApplicationError(
-      'NO_PROFILE',
-      'No profile yet. Write one first: every score is a judgment against it.',
-    );
-  }
-  return profile;
+const describeSlice = async (
+  deps: CareerDependencies,
+  postingIds: PostingId[],
+): Promise<SlicePosting[]> => {
+  const cached = new Map((await listPostings(deps)()).map((p) => [p.postingId, p]));
+  return postingIds.map((postingId) => {
+    const p = cached.get(postingId);
+    return {
+      postingId,
+      company: p?.company ?? '',
+      title: p?.title ?? '',
+      location: p?.location ?? '',
+      compensation: p?.compensation ?? '',
+      url: p?.url ?? '',
+    };
+  });
 };
+
+// The slice waiting for an order, exactly as it was drawn.
+export const pendingCalibration =
+  (deps: CareerDependencies) => async (): Promise<CalibrationStart | null> => {
+    const pending = await deps.calibrations.readPending();
+    return pending && { ...pending, slice: await describeSlice(deps, pending.postingIds) };
+  };
 
 // Draw a stratified slice: one posting per company per round, shuffled with a
 // recorded seed, so the same slice can be redrawn and a disagreement
@@ -37,11 +57,14 @@ export const startCalibration =
   (deps: CareerDependencies) =>
   async (input: { count?: number; seed?: number } = {}): Promise<CalibrationStart> => {
     const count = Math.max(2, input.count ?? 10);
-    const records = await deps.postings.list();
+    // Submitting needs both, and by then a person has ranked the slice.
+    await requireProfile(deps);
+    if (!deps.judge) throw new ApplicationError('NO_JUDGE', NO_JUDGE_MESSAGE);
+    const { onTarget: records } = await splitBySkipList(deps, await deps.postings.list());
     if (records.length < 2) {
       throw new ApplicationError(
         'NOTHING_TO_SCORE',
-        'Not enough postings cached; fetch postings first.',
+        'A calibration needs at least two cached postings with titles not on skip-titles.txt; fetch postings first.',
       );
     }
     const byCompany = new Map<string, typeof records>();
@@ -66,18 +89,18 @@ export const startCalibration =
     }
     const startedAt = deps.clock.now().toISOString();
     await deps.calibrations.savePending({ postingIds, seed, startedAt });
-    return { postingIds, seed, startedAt };
+    return { postingIds, seed, startedAt, slice: await describeSlice(deps, postingIds) };
   };
 
 const measure = async (
   deps: CareerDependencies,
   postingIds: PostingId[],
   humanRanking: PostingId[],
-): Promise<{ record: CalibrationRecord; errors: string[] }> => {
+): Promise<{ record: CalibrationRecord; errors: string[]; runId: string }> => {
   const profile = await requireProfile(deps);
   const records = await deps.postings.list();
   const byId = new Map(records.map((r) => [r.id, r]));
-  const { rows, errors } = await scorePostings(deps)(
+  const { rows, errors, runId, model } = await scorePostings(deps)(
     postingIds
       .map((id) => byId.get(id))
       .filter((r): r is NonNullable<typeof r> => r !== undefined)
@@ -87,11 +110,11 @@ const measure = async (
     { profile },
   );
   // A posting that failed to score cannot be ranked; including it as -1 would
-  // silently corrupt the correlation, so it is excluded and reported.
+  // silently corrupt the correlation, so it is excluded and reported. The
+  // record still keeps the whole order: a person made it, and the next rescore
+  // needs all of it.
   const scoredIds = new Set(rows.map((r) => r.postingId));
-  const human = [...humanRanking]
-    .sort((a, b) => humanRanking.indexOf(a) - humanRanking.indexOf(b))
-    .filter((id) => scoredIds.has(id));
+  const human = humanRanking.filter((id) => scoredIds.has(id));
   const excluded = humanRanking.length - human.length;
   if (excluded > 0) {
     errors.push(
@@ -103,8 +126,18 @@ const measure = async (
     human.map((id) => rows.findIndex((r) => r.postingId === id)),
   );
   return {
-    record: { at: deps.clock.now().toISOString(), postingIds, humanRanking: human, rho, rows },
+    record: {
+      at: deps.clock.now().toISOString(),
+      postingIds,
+      humanRanking,
+      rho,
+      rows,
+      profileHash: profileHash(profile),
+      rubric: RUBRIC_VERSION,
+      model,
+    },
     errors,
+    runId,
   };
 };
 
@@ -119,26 +152,22 @@ export const submitCalibration =
       );
     }
     // The ranking must be a permutation of the slice: a repeated posting or
-    // one from outside it passes the missing check but corrupts the stored
-    // human ranking, which no rescore can repair.
-    if (new Set(input.ranking).size !== input.ranking.length) {
-      throw new ApplicationError(
-        'INVALID_RANKING',
-        'The ranking repeats a posting; every posting in the slice appears exactly once.',
-      );
-    }
+    // one from outside it would corrupt the stored human ranking, which no
+    // rescore can repair. A typo is both outside and missing, so every problem
+    // is named at once.
     const slice = new Set(pending.postingIds);
-    if (input.ranking.some((id) => !slice.has(id))) {
+    const { ranking } = input;
+    const problems = [
+      ['Named twice', ranking.filter((id, i) => ranking.indexOf(id) !== i)],
+      ['Not in the slice', ranking.filter((id) => !slice.has(id))],
+      ['Missing', pending.postingIds.filter((id) => !ranking.includes(id))],
+    ].flatMap(([problem, ids]) =>
+      ids.length > 0 ? [`${problem}: ${[...new Set(ids)].join(', ')}.`] : [],
+    );
+    if (problems.length > 0) {
       throw new ApplicationError(
         'INVALID_RANKING',
-        'The ranking names postings outside the pending slice; rank exactly the slice.',
-      );
-    }
-    const missing = pending.postingIds.filter((id) => !input.ranking.includes(id));
-    if (missing.length > 0) {
-      throw new ApplicationError(
-        'INVALID_RANKING',
-        `The ranking is missing ${missing.length} of the pending slice's postings; rank all of them so the correlation means something.`,
+        `The ranking must name every posting in the slice exactly once. ${problems.join(' ')}`,
       );
     }
     const { record, errors } = await measure(deps, pending.postingIds, input.ranking);
@@ -155,7 +184,11 @@ export const rescoreCalibration =
         'No calibration on record yet; start one first.',
       );
     }
-    const { record, errors } = await measure(deps, latest.postingIds, latest.humanRanking);
+    const { record, errors, runId } = await measure(deps, latest.postingIds, latest.humanRanking);
+    // Nothing was measured, so the last measurement stays the latest.
+    if (record.rows.length === 0) {
+      throw new ApplicationError('JUDGE_FAILED', judgeFailedMessage(errors, runId));
+    }
     await deps.calibrations.save(record);
-    return { record, errors, previousRho: latest.rho };
+    return { record, errors, previous: latest };
   };

@@ -14,7 +14,7 @@ const stubApp = (over: Partial<CareerApplication> = {}): CareerApplication =>
       perCompany: [],
       firstRun: false,
     })),
-    listArrivals: vi.fn(async () => ({ arrivals: [], graded: 0, ungraded: 0 })),
+    listArrivals: vi.fn(async () => ({ arrivals: [], graded: 0, ungraded: 0, setAside: 0 })),
     recordVerdict: vi.fn(async () => ({
       verdict: {
         postingId: 'acme-1',
@@ -40,16 +40,17 @@ const stubApp = (over: Partial<CareerApplication> = {}): CareerApplication =>
       scored: [],
       skipped: 0,
       offTarget: 0,
+      setAside: [],
       stale: [],
       runId: 'run-1',
     })),
     evaluateRanking: vi.fn(async () => ({
-      evaluation: { satisfied: 0, total: 0, violations: [] },
+      evaluation: { satisfied: 0, total: 0, violations: [], unjudged: [] },
       preferences: [],
       rows: [],
       errors: [],
     })),
-    startCalibration: vi.fn(async () => ({ postingIds: [], seed: 1, startedAt: '' })),
+    startCalibration: vi.fn(async () => ({ postingIds: [], seed: 1, startedAt: '', slice: [] })),
     submitCalibration: vi.fn(),
     rescoreCalibration: vi.fn(),
     pendingCalibration: vi.fn(async () => null),
@@ -135,6 +136,8 @@ describe('runCli', () => {
             title: 'Senior Backend Engineer',
             comp: '',
             published: '',
+            location: '',
+            url: '',
             label: null,
             gradedAt: null,
           },
@@ -144,12 +147,15 @@ describe('runCli', () => {
             title: 'Junior Backend Engineer',
             comp: '',
             published: '',
+            location: '',
+            url: '',
             label: 2 as const,
             gradedAt: '2026-09-27T12:00:00.000Z',
           },
         ],
         graded: 1,
         ungraded: 1,
+        setAside: 0,
       })),
     });
     const sink = io();
@@ -167,7 +173,7 @@ describe('runCli', () => {
     const code = await runCli(['arrivals', 'grade', 'acme-1.txt', '2'], { app, io: sink.io });
     expect(code).toBe(0);
     expect(app.recordVerdict).toHaveBeenCalledWith({ postingId: 'acme-1', label: 2 });
-    expect(sink.out.join('\n')).toContain('recorded. 1 graded, 1 pending.');
+    expect(sink.out).toEqual(['Recorded 2 (worth a look) for acme-1. 1 graded, 1 pending.']);
   });
 
   it('arrivals grade rejects a label outside 0-3 without calling the use case', async () => {
@@ -234,6 +240,7 @@ describe('runCli', () => {
         scored: [],
         skipped: 2,
         offTarget: 0,
+        setAside: [],
         stale: [],
         runId: 'run-1',
       })),
@@ -256,14 +263,22 @@ describe('runCli', () => {
         scored: [],
         skipped: 0,
         offTarget: 3,
-        stale: [],
+        setAside: [1, 2, 3].map((n) => ({
+          postingId: `acme-${n}`,
+          company: 'Acme',
+          title: `Sales ${n}`,
+        })),
+        stale: ['acme-9'],
         runId: 'run-1',
       })),
     });
     const sink = io();
     await runCli(['triage'], { app, io: sink.io });
     expect(sink.out.join('\n')).toContain(
-      'Set aside 3 cached postings with a title on skip-titles.txt.',
+      'Set aside 3 cached postings with a title on skip-titles.txt: Acme: Sales 1; Acme: Sales 2; Acme: Sales 3.',
+    );
+    expect(sink.out.join('\n')).toContain(
+      '1 posting had a score from an earlier profile or rubric',
     );
   });
 
@@ -281,19 +296,16 @@ describe('runCli', () => {
 
   it('exits non-zero when every posting failed to score', async () => {
     const app = stubApp({
-      rankPostings: vi.fn(async () => ({
-        rows: [],
-        errors: ['acme-1: judge API responded 401: unauthorized'],
-        scored: [],
-        skipped: 0,
-        offTarget: 0,
-        stale: [],
-        runId: 'run-1',
-      })),
+      rankPostings: vi.fn(async () => {
+        throw new ApplicationError(
+          'JUDGE_FAILED',
+          'The judge scored nothing. Failed: acme-1: 401.',
+        );
+      }),
     });
     const sink = io();
     expect(await runCli(['triage'], { app, io: sink.io })).toBe(1);
-    expect(sink.out.join('\n')).toContain('Failed: acme-1');
+    expect(sink.err.join('\n')).toContain('Failed: acme-1');
   });
 
   it('treats nothing-to-score as a clean exit', async () => {
@@ -440,24 +452,42 @@ describe('runCli', () => {
     expect(sink.out.join('\n')).toContain('dont_want_1: Frequent travel');
   });
 
-  it('calibrate reuse redraws the recorded slice, and fails cleanly with none', async () => {
+  const slice = ['acme-1', 'beta-1'].map((postingId) => ({
+    postingId,
+    company: 'Acme',
+    title: 'Role',
+    location: 'Remote (US)',
+    compensation: '$200,000',
+    url: `https://example.com/${postingId}`,
+  }));
+  const pending = { postingIds: ['acme-1', 'beta-1'], seed: 77, startedAt: '', slice };
+
+  it('calibrate reuse prints the saved slice without drawing again, and fails with none', async () => {
     const noPending = stubApp();
     const sinkA = io();
     expect(await runCli(['calibrate', 'reuse'], { app: noPending, io: sinkA.io })).toBe(1);
     expect(sinkA.err.join('\n')).toContain('No saved calibration slice');
 
-    const startCalibration = vi.fn(async () => ({
-      postingIds: ['a', 'b'],
-      seed: 77,
-      startedAt: '',
-    }));
-    const app = stubApp({
-      pendingCalibration: vi.fn(async () => ({ postingIds: ['a', 'b'], seed: 77, startedAt: '' })),
-      startCalibration,
-    });
+    const app = stubApp({ pendingCalibration: vi.fn(async () => pending) });
     const sink = io();
     expect(await runCli(['calibrate', 'reuse'], { app, io: sink.io })).toBe(0);
-    expect(startCalibration).toHaveBeenCalledWith({ count: 2, seed: 77 });
+    expect(app.startCalibration).not.toHaveBeenCalled();
+    const text = sink.out.join('\n');
+    expect(text).toContain('2. Acme: Role [beta-1]');
+    expect(text).toContain('Remote (US) | $200,000 | https://example.com/beta-1');
+    expect(text).toContain('Then: fish calibrate submit');
+  });
+
+  it('calibrate submit takes the slice numbers or posting IDs, and fails when nothing scored', async () => {
+    const submitCalibration = vi.fn(async ({ ranking }: { ranking: string[] }) => ({
+      record: { at: '', postingIds: ranking, humanRanking: ranking, rho: null, rows: [] },
+      errors: ['acme-1: 401'],
+    }));
+    const app = stubApp({ pendingCalibration: vi.fn(async () => pending), submitCalibration });
+    const sink = io();
+    expect(await runCli(['calibrate', 'submit', '2', 'acme-1.txt'], { app, io: sink.io })).toBe(1);
+    expect(submitCalibration).toHaveBeenCalledWith({ ranking: ['beta-1', 'acme-1'] });
+    expect(sink.out.join('\n')).toContain('Your order is saved');
   });
 
   it('rejects a non-numeric --days instead of silently fetching nothing', async () => {

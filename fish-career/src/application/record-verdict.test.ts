@@ -96,7 +96,7 @@ describe('recordVerdict', () => {
     await h.app.recordVerdict({ postingId: 'acme-1', label: 3 });
     const regrade = await h.app.recordVerdict({ postingId: 'acme-1.txt', label: 1 });
     expect(regrade.verdict.postingId).toBe('acme-1');
-    expect(regrade.replaced).toBe(true);
+    expect(regrade).toMatchObject({ replaced: true, previousLabel: 3 });
     expect(regrade.graded).toBe(1);
     expect(regrade.pending).toBe(1);
     const stored = await h.deps.verdicts.read();

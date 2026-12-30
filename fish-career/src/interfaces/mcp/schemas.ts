@@ -122,6 +122,7 @@ export const verdictRecordOutput = z.union([
     rubric: z.number().describe('The rubric version current when the verdict was made'),
     at: z.string().describe('When the operator made the call'),
     replaced: z.boolean().describe('True when a re-grade replaced an earlier verdict'),
+    previousLabel: z.number().int().min(0).max(3).optional().describe('The grade it replaced'),
     graded: z.number().describe('Cached arrivals with a verdict'),
     pending: z.number().describe('Cached arrivals still ungraded'),
   }),
@@ -134,10 +135,17 @@ export const triagePostingsOutput = z.union([
     rows: z.array(rankedRowSchema),
     errors: z.array(z.string()),
     scored: z.array(z.string()),
-    skipped: z.number(),
+    skipped: z.number().describe('Cached postings not scored: a current score is on record'),
+    stale: z
+      .number()
+      .describe('Postings scored again because the profile or rubric changed since their score'),
     offTarget: z
       .number()
       .describe('Cached postings not scored: their titles match a phrase in skip-titles.txt'),
+    model: z
+      .string()
+      .optional()
+      .describe('The judge that answered; fake-judge is the practice stand-in, not a judgment'),
   }),
   errorEnvelope,
 ]);
@@ -145,7 +153,7 @@ export const triagePostingsOutput = z.union([
 export const evaluateRankingOutput = z.union([
   z.object({
     satisfied: z.number(),
-    total: z.number(),
+    total: z.number().describe('Pairs judged: satisfied plus violated'),
     violations: z.array(
       z.object({
         better: z.string(),
@@ -155,6 +163,10 @@ export const evaluateRankingOutput = z.union([
         source: z.string(),
       }),
     ),
+    unjudged: z
+      .array(z.object({ better: z.string(), worse: z.string(), missing: z.array(z.string()) }))
+      .describe('Pairs counted in neither number, and the postings not cached or not scored'),
+    errors: z.array(z.string()),
   }),
   errorEnvelope,
 ]);
@@ -163,7 +175,16 @@ export const calibrationStartOutput = z.union([
   z.object({
     postingIds: z.array(z.string()),
     seed: z.number(),
-    slice: z.array(z.object({ postingId: z.string(), company: z.string(), title: z.string() })),
+    slice: z.array(
+      z.object({
+        postingId: z.string(),
+        company: z.string(),
+        title: z.string(),
+        location: z.string(),
+        compensation: z.string(),
+        url: z.string(),
+      }),
+    ),
   }),
   errorEnvelope,
 ]);
@@ -182,6 +203,9 @@ export const calibrationResultOutput = z.union([
     postingIds: z.array(z.string()),
     humanRanking: z.array(z.string()),
     rows: z.array(triageRowSchema),
+    profileHash: z.string().optional().describe('The profile the judge read'),
+    rubric: z.number().optional(),
+    model: z.string().optional().describe('The judge that answered'),
     previousRho: nullableNumber.optional(),
     errors: z.array(z.string()),
   }),
@@ -207,14 +231,24 @@ export const ok = (text: string, structured: Record<string, unknown>): ToolResul
 const HINTS: Partial<Record<ErrorCode, string>> = {
   NO_JUDGE:
     'Put a TypeSafe API key in FISH_HOME/.env, or set FISH_JUDGE=fake. A secret reference (op://...) counts as no key until it is resolved.',
+  JUDGE_FAILED:
+    'Nothing was scored or marked. A 401 is a refused key, so stop and tell the operator; a timeout, 429, or 5xx is worth one retry later.',
   NO_PROFILE: 'Write one with profile_update first.',
   EMPTY_WATCHLIST: 'Probe and add a company with watchlist_probe and watchlist_add.',
   NOTHING_TO_SCORE: 'Fetch new postings, or rescore to redo the cache.',
   NO_PREFERENCES: 'Create FISH_HOME/preferences.json with the pairs the ranking must respect.',
+  PREFERENCES_UNREADABLE:
+    'Fix FISH_HOME/preferences.json by hand; the ranking is not measured until it parses.',
+  PREFERENCES_NOT_CACHED:
+    'Name posting IDs from fish://postings in FISH_HOME/preferences.json, or fetch the postings it names.',
   POSTING_NOT_FOUND: 'List the cache from the fish://postings resource.',
   INVALID_RANKING: 'Rank every posting in the pending slice, each exactly once, nothing else.',
   NO_PENDING_CALIBRATION: 'Start one with calibration_start.',
   NO_CALIBRATION_HISTORY: 'Run calibration_start and calibration_submit first.',
+  CALIBRATIONS_UNREADABLE:
+    'Fix or remove the file the message names; no calibration is read past it.',
+  WATCHLIST_UNREADABLE:
+    'Fix FISH_HOME/watchlist.json by hand; nothing is polled, added, or removed until it can be read.',
   INVALID_COMPANY: 'Probe the company first to see which boards carry it.',
   INVALID_GRADE: 'Use 3 act, 2 look, 1 miss, or 0 should not surface.',
   LEDGER_UNREADABLE:

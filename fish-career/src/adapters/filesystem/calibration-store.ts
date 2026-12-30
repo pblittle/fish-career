@@ -25,6 +25,9 @@ const normalizeRecord = (raw: unknown): CalibrationRecord | null => {
     humanRanking: r.humanRanking.map((id) => String(id).replace(/\.(txt|md)$/i, '')) as PostingId[],
     rho: typeof r.rho === 'number' ? r.rho : null,
     rows: rows as CalibrationRecord['rows'],
+    ...(typeof r.profileHash === 'string' && { profileHash: r.profileHash }),
+    ...(typeof r.rubric === 'number' && { rubric: r.rubric }),
+    ...(typeof r.model === 'string' && { model: r.model }),
   };
 };
 

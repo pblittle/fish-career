@@ -85,8 +85,8 @@ outOfWindow }`), `firstRun`. Errors: `EMPTY_WATCHLIST`.
 | `label` | integer 0 to 3, required | 3 act on it now, 2 worth a look, 1 a miss, 0 should not surface |
 
 Latest-wins: a second grade replaces the first and no history is kept. Output:
-`postingId`, `label`, `profileHash`, `rubric`, `at`, `replaced`, `graded`,
-`pending`. Errors: `POSTING_NOT_FOUND`, `INVALID_GRADE`, `NO_PROFILE`,
+`postingId`, `label`, `profileHash`, `rubric`, `at`, `replaced`,
+`previousLabel` on a regrade, `graded`, `pending`. Errors: `POSTING_NOT_FOUND`, `INVALID_GRADE`, `NO_PROFILE`,
 `VERDICTS_UNREADABLE`.
 
 ### `triage_postings`
@@ -104,29 +104,35 @@ profile and rubric, setting aside titles on the skip list. Output: `runId`
 blocker or an unwanted item ranked it below the clean rows, optional
 `dontWant` of `{ item, probability }` per line of the profile's "Don't want"
 list, and for a vacancy posted at several offices `variants` with their names
-and `foldedIds` with their posting IDs), `errors[]`, `scored[]`,
-`skipped`, `offTarget`. Errors: `NO_JUDGE`, `NO_PROFILE`, `NOTHING_TO_SCORE`,
-`POSTING_NOT_FOUND`, `LEDGER_UNREADABLE`.
+and `foldedIds` with their posting IDs), `errors[]`, `scored[]`, `skipped`
+(already scored), `stale` (scored again after a profile or rubric change),
+`offTarget`, `model` (`fake-judge` is the practice stand-in). Cancelling the
+request stops the run before its next judge call. Errors: `NO_JUDGE`,
+`JUDGE_FAILED`, `NO_PROFILE`, `NOTHING_TO_SCORE`, `POSTING_NOT_FOUND`,
+`LEDGER_UNREADABLE`.
 
 ### `evaluate_ranking`
 
 No input. Scores the postings `preferences.json` names and counts the pairs
 the ranking satisfies; a pair is judged only when both postings were scored.
 Output: `satisfied`, `total`, `violations[]` (`better`, `worse`,
-`betterRank`, `worseRank`, `source`). Errors: `NO_JUDGE`, `NO_PROFILE`,
-`NO_PREFERENCES`.
+`betterRank`, `worseRank`, `source`), `unjudged[]` (`better`, `worse`,
+`missing[]`), `errors[]`. Errors: `NO_JUDGE`, `JUDGE_FAILED`, `NO_PROFILE`,
+`NO_PREFERENCES`, `PREFERENCES_NOT_CACHED`.
 
 ### `calibration_start`
 
 | Input | Type | Notes |
 |---|---|---|
 | `count` | integer 2 to 30, default 10 | How many postings to draw |
-| `seed` | integer, optional | Redraws the slice a previous seed drew |
+| `seed` | integer, optional | Redraws the slice a previous seed drew, if the cache still holds the same postings |
 
 Draws one posting per company per round from a seeded shuffle, and records
 the slice as pending. Output: `postingIds[]`, `seed`, `slice[]` (`postingId`,
-`company`, `title`). Errors: `NOTHING_TO_SCORE` (fewer than two cached
-postings).
+`company`, `title`, `location`, `compensation`, `url`). Errors:
+`NOTHING_TO_SCORE` (fewer than two cached postings off the skip list), and
+`NO_JUDGE` or `NO_PROFILE`, before anyone ranks a slice that could not be
+measured.
 
 ### `calibration_submit`
 
@@ -136,14 +142,17 @@ postings).
 
 Records the order, scores the slice, and saves the calibration. Output: `at`,
 `rho` (Spearman, or `null` below two scored postings), `postingIds[]`,
-`humanRanking[]`, `rows[]`, `errors[]`. Errors: `NO_PENDING_CALIBRATION`,
-`INVALID_RANKING`, `NO_JUDGE`, `NO_PROFILE`.
+`humanRanking[]` (the whole order, whatever failed to score), `rows[]`,
+`profileHash`, `rubric`, `model`, `errors[]`. The order is saved even when
+nothing scored. Errors: `NO_PENDING_CALIBRATION`, `INVALID_RANKING`,
+`NO_JUDGE`, `NO_PROFILE`.
 
 ### `calibration_rescore`
 
 No input. Re-scores the latest calibration's slice and compares against its
 recorded human order. Output: the `calibration_submit` fields plus
-`previousRho`. Errors: `NO_CALIBRATION_HISTORY`, `NO_JUDGE`, `NO_PROFILE`.
+`previousRho`. Errors: `NO_CALIBRATION_HISTORY`, `NO_JUDGE`, `JUDGE_FAILED`
+(nothing is saved), `NO_PROFILE`.
 
 ### `profile_update`
 
@@ -189,10 +198,12 @@ people and may change.
 | Code | Raised by | Hint |
 |---|---|---|
 | `NO_JUDGE` | scoring tools | Put a TypeSafe API key in `FISH_HOME/.env`, or set `FISH_JUDGE=fake` |
+| `JUDGE_FAILED` | `triage_postings`, `evaluate_ranking`, `calibration_rescore` | Every posting failed. A refused key needs the operator; a timeout, 429, or 5xx is worth one retry later |
 | `NO_PROFILE` | scoring tools, `verdict_record`, `profile_update` | Write one with `profile_update` first |
 | `EMPTY_WATCHLIST` | `fetch_postings` | Probe and add a company first |
 | `NOTHING_TO_SCORE` | `triage_postings`, `calibration_start` | Fetch new postings, or rescore |
 | `NO_PREFERENCES` | `evaluate_ranking` | Create `FISH_HOME/preferences.json` |
+| `PREFERENCES_NOT_CACHED` | `evaluate_ranking` | Name cached posting IDs in `FISH_HOME/preferences.json`, or fetch the postings it names |
 | `POSTING_NOT_FOUND` | `triage_postings`, `verdict_record` | List the cache from `fish://postings` |
 | `INVALID_RANKING` | `calibration_submit` | Rank every posting in the pending slice, each exactly once, nothing else |
 | `NO_PENDING_CALIBRATION` | `calibration_submit` | Start one with `calibration_start` |

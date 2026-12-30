@@ -227,7 +227,13 @@ describe('the MCP contract', () => {
       name: 'verdict_record',
       arguments: { postingId: 'acme-1', label: 1 },
     });
-    expect(structured(regrade)).toMatchObject({ label: 1, replaced: true, graded: 1, pending: 1 });
+    expect(structured(regrade)).toMatchObject({
+      label: 1,
+      replaced: true,
+      previousLabel: 3,
+      graded: 1,
+      pending: 1,
+    });
 
     const unknown = await client.callTool({
       name: 'verdict_record',
@@ -275,8 +281,15 @@ describe('the MCP contract', () => {
     const result = await client.callTool({ name: 'triage_postings', arguments: {} });
     expect(structured(result)).toMatchObject({ scored: ['acme-1'], offTarget: 1 });
     expect((result.content as { text: string }[])[0]?.text).toContain(
-      'Set aside 1 cached posting with a title on skip-titles.txt.',
+      'Set aside 1 cached posting with a title on skip-titles.txt: Acme: Junior Backend Engineer.',
     );
+  });
+
+  it('triage_postings says when the scores came from the stand-in judge', async () => {
+    await client.callTool({ name: 'fetch_postings', arguments: {} });
+    const result = await client.callTool({ name: 'triage_postings', arguments: {} });
+    expect(structured(result).model).toBe('fake-judge');
+    expect((result.content as { text: string }[])[0]?.text).toContain('for practice only');
   });
 
   it('watchlist_probe returns counts and samples', async () => {
@@ -292,6 +305,12 @@ describe('the MCP contract', () => {
     });
     expect(structured(result).seed).toBe(7);
     expect(structured(result).postingIds).toHaveLength(2);
+    const slice = structured(result).slice as { postingId: string }[];
+    expect(slice.find((s) => s.postingId === 'acme-1')).toMatchObject({
+      location: 'Remote (US)',
+      compensation: '$200,000 – $240,000',
+      url: 'https://example.com/fixture:acme:1',
+    });
   });
 
   it('watchlist_add and watchlist_remove return structured outcomes', async () => {
@@ -360,7 +379,13 @@ describe('the MCP contract', () => {
   it('evaluate_ranking returns the satisfied count and violations', async () => {
     await client.callTool({ name: 'fetch_postings', arguments: {} });
     const result = await client.callTool({ name: 'evaluate_ranking', arguments: {} });
-    expect(structured(result)).toMatchObject({ satisfied: 1, total: 1, violations: [] });
+    expect(structured(result)).toMatchObject({
+      satisfied: 1,
+      total: 1,
+      violations: [],
+      unjudged: [],
+      errors: [],
+    });
   });
 
   it('calibration_submit and calibration_rescore return measured records', async () => {

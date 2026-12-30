@@ -80,7 +80,8 @@ Every metric returns null rather than a guess when its inputs are too thin.
 - `precision@arrival` = graded arrivals with label >= 2 / graded arrivals.
   The denominator is graded arrivals, never the whole cache: an ungraded
   arrival is unknown, not a miss.
-- `coverage` = graded / cached. Null when the cache is empty.
+- `coverage` = graded / cached, leaving out an ungraded posting whose title is
+  on the skip list. Null when nothing is left.
 - Every number is null rather than a guess when its inputs are too thin. A
   code constant, `PRECISION_FLOOR = 45` (an ESTIMATE, not a measurement),
   suppresses the precision line below it as "no read (n=... below the

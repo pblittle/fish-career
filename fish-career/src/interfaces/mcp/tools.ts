@@ -6,12 +6,12 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { CareerApplication } from '../../application/career-application.js';
 import { totalDrops } from '../../application/fetch-postings.js';
-import { renderCalibration } from '../../domain/calibration.js';
+import { renderCalibration, renderPrevious, renderSlice } from '../../domain/calibration.js';
 import { ApplicationError } from '../../domain/errors.js';
 import { postingIdFromFile } from '../../domain/posting.js';
 import { renderEval } from '../../domain/preferences.js';
-import { collapseVariants, demoted, renderTable } from '../../domain/ranking.js';
-import { GRADES } from '../../domain/verdicts.js';
+import { collapseVariants, demoted, renderRunNotes, renderTable } from '../../domain/ranking.js';
+import { renderGrade } from '../../domain/verdicts.js';
 import {
   calibrationResultOutput,
   calibrationStartOutput,
@@ -228,19 +228,17 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     async ({ postingId, label }) => {
       try {
         const result = await app.recordVerdict({ postingId, label });
-        return ok(
-          `Recorded ${result.verdict.label} (${GRADES[result.verdict.label]}) for ${result.verdict.postingId}${result.replaced ? ' (replaced the earlier grade)' : ''}. ${result.graded} graded, ${result.pending} pending.`,
-          {
-            postingId: result.verdict.postingId,
-            label: result.verdict.label,
-            profileHash: result.verdict.profileHash,
-            rubric: result.verdict.rubric,
-            at: result.verdict.at,
-            replaced: result.replaced,
-            graded: result.graded,
-            pending: result.pending,
-          },
-        );
+        return ok(renderGrade(result), {
+          postingId: result.verdict.postingId,
+          label: result.verdict.label,
+          profileHash: result.verdict.profileHash,
+          rubric: result.verdict.rubric,
+          at: result.verdict.at,
+          replaced: result.replaced,
+          ...(result.previousLabel !== undefined && { previousLabel: result.previousLabel }),
+          graded: result.graded,
+          pending: result.pending,
+        });
       } catch (err) {
         return failure(err);
       }
@@ -273,11 +271,12 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
         openWorldHint: true,
       },
     },
-    async ({ postingIds, rescore }) => {
+    async ({ postingIds, rescore }, ctx) => {
       try {
         const outcome = await app.rankPostings({
           ...(postingIds ? { postingIds } : {}),
           rescore,
+          signal: ctx.mcpReq.signal,
         });
         const collapsed = collapseVariants(outcome.rows);
         return ok(
@@ -286,13 +285,7 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
             '',
             'Links:',
             ...collapsed.map((r, i) => `${i + 1}. ${r.url || 'none on the posting'}`),
-            ...(outcome.offTarget > 0
-              ? [
-                  '',
-                  `Set aside ${outcome.offTarget} cached posting${outcome.offTarget === 1 ? '' : 's'} with a title on skip-titles.txt.`,
-                ]
-              : []),
-            ...(outcome.errors.length > 0 ? ['', `Failed: ${outcome.errors.join('; ')}`] : []),
+            ...renderRunNotes(outcome).flatMap((note) => ['', note]),
             '',
             `Run ${outcome.runId} (read it at fish://runs/${outcome.runId}).`,
           ].join('\n'),
@@ -302,7 +295,9 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
             errors: outcome.errors,
             scored: outcome.scored,
             skipped: outcome.skipped,
+            stale: outcome.stale.length,
             offTarget: outcome.offTarget,
+            ...(outcome.model !== undefined && { model: outcome.model }),
           },
         );
       } catch (err) {
@@ -326,12 +321,14 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
         openWorldHint: true,
       },
     },
-    async () => {
+    async (_args, ctx) => {
       try {
-        const { evaluation, errors } = await app.evaluateRanking();
+        const { evaluation, errors, model } = await app.evaluateRanking({
+          signal: ctx.mcpReq.signal,
+        });
         return ok(
           [
-            renderEval(evaluation),
+            renderEval(evaluation, model),
             ...(errors.length > 0 ? ['', `Failed: ${errors.join('; ')}`] : []),
           ].join('\n'),
           {
@@ -344,6 +341,12 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
               worseRank: v.worseRank,
               source: v.preference.source,
             })),
+            unjudged: evaluation.unjudged.map((u) => ({
+              better: u.preference.better,
+              worse: u.preference.worse,
+              missing: u.missing,
+            })),
+            errors,
           },
         );
       } catch (err) {
@@ -376,23 +379,15 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
           count,
           ...(seed !== undefined ? { seed } : {}),
         });
-        const summaries = await app.listPostings();
-        const byId = new Map(summaries.map((s) => [s.postingId, s]));
-        const slice = started.postingIds.map((postingId) => ({
-          postingId,
-          company: byId.get(postingId)?.company ?? '',
-          title: byId.get(postingId)?.title ?? '',
-        }));
-        const lines = slice.map((s, i) => `${i + 1}. ${s.company}: ${s.title} (${s.postingId})`);
         return ok(
           [
             `Calibration slice drawn (seed ${started.seed}). Rank every posting below by YOUR judgment, best first, before any scoring happens.`,
             '',
-            ...lines,
+            renderSlice(started.slice),
             '',
             'Then call calibration_submit with ranking: the posting IDs in your order, best first.',
           ].join('\n'),
-          { postingIds: started.postingIds, seed: started.seed, slice },
+          { postingIds: started.postingIds, seed: started.seed, slice: started.slice },
         );
       } catch (err) {
         return failure(err);
@@ -426,7 +421,7 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
         });
         return ok(
           [
-            renderCalibration(record.humanRanking, record.rows, record.rho),
+            renderCalibration(record),
             ...(errors.length > 0 ? ['', `Failed: ${errors.join('; ')}`] : []),
           ].join('\n'),
           { ...record, errors },
@@ -454,14 +449,14 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     },
     async () => {
       try {
-        const { record, errors, previousRho } = await app.rescoreCalibration();
+        const { record, errors, previous } = await app.rescoreCalibration();
         return ok(
           [
-            `Previous rho: ${previousRho === null || previousRho === undefined ? 'n/a' : previousRho.toFixed(2)}`,
-            renderCalibration(record.humanRanking, record.rows, record.rho),
+            ...(previous ? [renderPrevious(previous, record)] : []),
+            renderCalibration(record),
             ...(errors.length > 0 ? ['', `Failed: ${errors.join('; ')}`] : []),
           ].join('\n'),
-          { ...record, previousRho: previousRho ?? null, errors },
+          { ...record, previousRho: previous?.rho ?? null, errors },
         );
       } catch (err) {
         return failure(err);

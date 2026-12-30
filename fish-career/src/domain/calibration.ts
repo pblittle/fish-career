@@ -4,7 +4,7 @@
 // the accumulated record is the project's evidence about whether the rubric
 // tracks a real person.
 
-import type { TriageRow } from './answers.js';
+import { standInNote, type TriageRow } from './answers.js';
 import type { PostingId } from './posting.js';
 import { unwantedIn } from './ranking.js';
 
@@ -54,39 +54,87 @@ export const spearman = (a: number[], b: number[]): number | null => {
 export interface CalibrationRecord {
   at: string;
   postingIds: PostingId[];
+  // The whole order the person gave, including postings that failed to score.
   humanRanking: PostingId[];
   rho: number | null;
   rows: TriageRow[];
+  // What the judge's side was made against. Absent from older records.
+  profileHash?: string;
+  rubric?: number;
+  model?: string;
 }
+
+// One posting to rank blind: enough to judge it by, and no score.
+export interface SlicePosting {
+  postingId: PostingId;
+  company: string;
+  title: string;
+  location: string;
+  compensation: string;
+  url: string;
+}
+
+export const renderSlice = (slice: SlicePosting[]): string =>
+  slice
+    .map((s, i) => {
+      const facts = [s.location, s.compensation, s.url].filter(Boolean).join(' | ');
+      const name = s.title ? `${s.company}: ${s.title}` : 'no longer in the cache';
+      return `${i + 1}. ${name} [${s.postingId}]${facts && `\n   ${facts}`}`;
+    })
+    .join('\n');
+
+const rhoText = (rho: number | null): string => (rho === null ? 'n/a' : rho.toFixed(2));
+
+// The line above a rescore: the earlier number, and what else changed since,
+// so a move is read as the profile's, the rubric's, or the judge's.
+export const renderPrevious = (previous: CalibrationRecord, now: CalibrationRecord): string => {
+  const changed = [
+    previous.profileHash !== now.profileHash && 'profile',
+    previous.rubric !== now.rubric && 'rubric',
+    previous.model !== now.model && 'judge',
+  ].filter(Boolean);
+  const since =
+    previous.profileHash === undefined
+      ? 'its profile, rubric, and judge were not recorded'
+      : changed.length === 0
+        ? 'same profile, rubric, and judge'
+        : `since then the ${changed.join(' and ')} changed`;
+  return `Previous rho: ${rhoText(previous.rho)} (${since})`;
+};
 
 // Renders the comparison an agent reads back to the operator. The
 // disagreement lines are the tuning loop: they name the dimension cells that
 // drove the judge's side of each gap.
-export const renderCalibration = (
-  human: PostingId[],
-  rows: TriageRow[],
-  rho: number | null,
-): string => {
-  if (rows.length === 0) return 'No postings were scored.';
+export const renderCalibration = ({
+  humanRanking,
+  rows,
+  rho,
+  model,
+}: Pick<CalibrationRecord, 'humanRanking' | 'rows' | 'rho' | 'model'>): string => {
+  if (rows.length === 0) {
+    return 'No postings were scored. Your order is saved, so a rescore measures it once the judge answers.';
+  }
   const judgeOrder = rows.map((r) => r.postingId);
+  // Both sides are ranked over the postings that scored, as rho is.
+  const human = humanRanking.filter((id) => judgeOrder.includes(id));
   const humanRank = (id: PostingId) => human.indexOf(id) + 1;
   const judgeRank = (id: PostingId) => judgeOrder.indexOf(id) + 1;
 
   const lines = [
-    rho === null ? 'Spearman rho: n/a' : `Spearman rho: ${rho.toFixed(2)}`,
+    `Spearman rho: ${rhoText(rho)}`,
+    ...[standInNote(model)].filter(Boolean),
     '',
-    'you  jev  posting',
+    'you  judge  posting',
   ];
   for (const id of human) {
     const row = rows.find((r) => r.postingId === id);
     if (!row) continue;
     lines.push(
-      `${String(humanRank(id)).padStart(3)}   ${String(judgeRank(id)).padStart(2)}  ${row.company}: ${row.title}`,
+      `${String(humanRank(id)).padStart(3)}  ${String(judgeRank(id)).padStart(5)}  ${row.company}: ${row.title}`,
     );
   }
 
   const disagreements = human
-    .filter((id) => rows.some((r) => r.postingId === id))
     .map((id) => ({ id, d: Math.abs(humanRank(id) - judgeRank(id)) }))
     .filter((x) => x.d >= 2)
     .sort((a, b) => b.d - a.d)
@@ -104,14 +152,14 @@ export const renderCalibration = (
         .join(', ');
       const unwanted = unwantedIn(row);
       lines.push(
-        `  you ${humanRank(id)}, jev ${judgeRank(id)}: ${row.company}: ${row.title} | ${cells} | blocker ${row.blocker.toFixed(2)}${unwanted && ` | don't want: ${unwanted}`}`,
+        `  you ${humanRank(id)}, judge ${judgeRank(id)}: ${row.company}: ${row.title} | ${cells} | blocker ${row.blocker.toFixed(2)}${unwanted && ` | don't want: ${unwanted}`}`,
       );
     }
   }
 
   lines.push(
     '',
-    "Reading it: if the judge underrates what you value, raise that dimension's weight; if its confidence is low on a dimension, the profile line it reads is too vague. Adjust, then re-measure the same slice under the new rubric.",
+    'Reading it: if the judge is unsure of a dimension (conf below 0.50), the profile line it reads is too vague, so sharpen that line and rescore this slice. If it is sure and still weighs the dimension differently than you do, that is a weight, and changing a weight is a code change.',
   );
   return lines.join('\n');
 };

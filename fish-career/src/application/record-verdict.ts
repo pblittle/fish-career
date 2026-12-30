@@ -1,12 +1,15 @@
 import { ApplicationError } from '../domain/errors.js';
 import { type PostingId, postingIdFromFile } from '../domain/posting.js';
 import { profileHash, RUBRIC_VERSION } from '../domain/rubric.js';
-import { isGrade, type Verdict } from '../domain/verdicts.js';
+import { type Grade, isGrade, type Verdict } from '../domain/verdicts.js';
 import type { CareerDependencies } from './dependencies.js';
+import { splitBySkipList } from './skip-list.js';
 
 export interface RecordVerdictResult {
   verdict: Verdict;
   replaced: boolean;
+  // The grade it replaced.
+  previousLabel?: Grade;
   graded: number;
   pending: number;
 }
@@ -26,6 +29,15 @@ export const requireVerdicts = async (
     );
   }
   return read.verdicts;
+};
+
+// The postings a grade is about: every graded one, and each ungraded one whose
+// title is not on the skip list. A title the operator never wants is not
+// waiting for a grade, and a grade already given stays.
+export const gradable = async (deps: CareerDependencies, verdicts: Record<PostingId, Verdict>) => {
+  const { onTarget, setAside } = await splitBySkipList(deps, await deps.postings.list());
+  const graded = setAside.filter((r) => verdicts[r.id] !== undefined);
+  return { records: [...onTarget, ...graded], setAside: setAside.length - graded.length };
 };
 
 export const recordVerdict =
@@ -62,12 +74,18 @@ export const recordVerdict =
       rubric: RUBRIC_VERSION,
       at: deps.clock.now().toISOString(),
     };
-    const replaced = verdicts[postingId] !== undefined;
+    const previousLabel = verdicts[postingId]?.label;
     await deps.verdicts.save(verdict);
 
-    // The counts describe the whole cache: graded is every cached posting
-    // with a verdict, pending is the rest.
-    const cached = await deps.postings.list();
-    const graded = cached.filter((r) => verdicts[r.id] !== undefined || r.id === postingId).length;
-    return { verdict, replaced, graded, pending: cached.length - graded };
+    // The counts describe the whole cache: graded is every cached posting with
+    // a verdict, pending is what the arrivals list still shows.
+    const { records } = await gradable(deps, { ...verdicts, [postingId]: verdict });
+    const graded = records.filter((r) => verdicts[r.id] !== undefined || r.id === postingId).length;
+    return {
+      verdict,
+      replaced: previousLabel !== undefined,
+      previousLabel,
+      graded,
+      pending: records.length - graded,
+    };
   };
