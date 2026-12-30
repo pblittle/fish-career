@@ -28,7 +28,7 @@ import {
 } from '../../domain/ranking.js';
 import { dontWantId } from '../../domain/rubric.js';
 import { GRADE_SCALE, renderGrade } from '../../domain/verdicts.js';
-import { COMMANDS, parseCommand, USAGE, wantsHelp } from './args.js';
+import { COMMANDS, type Flags, parseCommand, USAGE, wantsHelp } from './args.js';
 import { runQuality } from './quality.js';
 import { renderRecall } from './recall.js';
 
@@ -59,6 +59,19 @@ const NEXT: Partial<Record<ErrorCode, string>> = {
   INVALID_RANKING: 'See the slice again: fish calibrate reuse',
   NO_PENDING_CALIBRATION: 'Draw one: fish calibrate start',
   NO_CALIBRATION_HISTORY: 'Start one: fish calibrate start',
+};
+
+const nextStep = (code: ErrorCode, command: string, flags: Flags): string | undefined => {
+  // Only a plain triage has a saved ranking to offer: a rescore has just been
+  // tried, and a slice to rank blind must not start with the scores.
+  if (code === 'NOTHING_TO_SCORE' && (command !== 'triage' || flags.rescore)) {
+    return 'New postings: fish fetch';
+  }
+  // Its postings are gone, so no ID in the cache helps.
+  if (code === 'POSTING_NOT_FOUND' && command === 'calibrate rescore') {
+    return NEXT.NO_PENDING_CALIBRATION;
+  }
+  return NEXT[code];
 };
 
 const READ_ONE =
@@ -413,11 +426,7 @@ export const runCli = async (argv: string[], deps: CliDeps): Promise<number> => 
   } catch (err) {
     if (err instanceof ApplicationError) {
       io.err(err.message);
-      // Only a plain triage has a saved ranking to offer: a rescore has just
-      // been tried, and a slice to rank blind must not start with the scores.
-      const plain = command === 'triage' && !flags.rescore;
-      const next =
-        err.code === 'NOTHING_TO_SCORE' && !plain ? 'New postings: fish fetch' : NEXT[err.code];
+      const next = nextStep(err.code, command, flags);
       if (next) io.err(next);
       return err.code === 'NOTHING_TO_SCORE' ? 0 : 1;
     }

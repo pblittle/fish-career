@@ -574,7 +574,13 @@ describe('runCli', () => {
     const refuse = async () => {
       throw new ApplicationError('NOTHING_TO_SCORE', 'Nothing.');
     };
-    const app = stubApp({ rankPostings: vi.fn(refuse), startCalibration: vi.fn(refuse) });
+    const app = stubApp({
+      rankPostings: vi.fn(refuse),
+      startCalibration: vi.fn(refuse),
+      rescoreCalibration: vi.fn(async () => {
+        throw new ApplicationError('POSTING_NOT_FOUND', 'Gone.');
+      }),
+    });
     const said = async (...args: string[]) => {
       const sink = io();
       await runCli(args, { app, io: sink.io });
@@ -583,6 +589,7 @@ describe('runCli', () => {
     expect(await said('triage')).toContain('fish triage --rescore');
     expect(await said('triage', '--rescore')).toBe('Nothing.\nNew postings: fish fetch');
     expect(await said('calibrate', 'start')).toBe('Nothing.\nNew postings: fish fetch');
+    expect(await said('calibrate', 'rescore')).toBe('Gone.\nDraw one: fish calibrate start');
   });
 
   it('keeps every description apart from its command in the usage', () => {
