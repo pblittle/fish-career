@@ -100,6 +100,9 @@ beforeEach(async () => {
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   client = new Client({ name: 'test-host', version: '0' });
   await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+  // Listing the tools first is what a host does, and it makes the client check
+  // every structured result against the published output schema.
+  await client.listTools();
 });
 
 const structured = (result: unknown): Record<string, unknown> =>
@@ -188,7 +191,10 @@ describe('the MCP contract', () => {
   it('fetch_postings returns structured arrivals and text', async () => {
     const result = await client.callTool({ name: 'fetch_postings', arguments: {} });
     expect(result.isError).toBeFalsy();
-    expect(structured(result).arrivals).toHaveLength(2);
+    expect(structured(result).arrivals).toMatchObject([
+      { postingId: 'acme-1', location: 'Remote (US)', url: 'https://example.com/fixture:acme:1' },
+      { postingId: 'acme-2' },
+    ]);
     expect(structured(result).perCompany).toMatchObject([
       { drops: { notRemote: 0, offTarget: 0, thinText: 0, outOfWindow: 0 } },
     ]);

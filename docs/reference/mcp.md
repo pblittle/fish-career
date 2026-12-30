@@ -70,7 +70,8 @@ window (14 days on the first poll, none after). The company filter and the
 explicit windows that reconsider postings dropped for their date are CLI-only
 (`fish fetch --company`, `--days`, `--all`; see the [CLI](./cli.md#fish-fetch)).
 
-Output: `arrivals[]` (`company`, `title`, `comp`, `postingId`), `failures[]`
+Output: `arrivals[]` (`company`, `title`, `comp`, `postingId`, `location`,
+`url`), `failures[]`
 (boards that could not be read, and postings whose detail could not, with the
 reason), `perCompany[]` (`name`,
 `total`, `remote`, `written`, `drops: { notRemote, offTarget, thinText,

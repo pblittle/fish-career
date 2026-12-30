@@ -114,7 +114,9 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
             : await app.addCompany({ name, provider: provider ?? '', slug: slug ?? '' });
         const board = `${entry.name} (${entry.provider}/${entry.slug})`;
         return ok(added ? `Added ${board}.` : `${board} is already on the watchlist.`, {
-          ...entry,
+          name: entry.name,
+          provider: entry.provider,
+          slug: entry.slug,
           added,
         });
       } catch (err) {

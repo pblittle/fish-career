@@ -66,6 +66,8 @@ export const fetchPostingsOutput = z.union([
         title: z.string(),
         comp: z.string(),
         postingId: z.string(),
+        location: z.string(),
+        url: z.string().describe('The page a person opens'),
       }),
     ),
     failures: z.array(z.string()),

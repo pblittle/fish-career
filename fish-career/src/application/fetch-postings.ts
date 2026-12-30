@@ -10,7 +10,8 @@ export interface Arrival {
   title: string;
   comp: string;
   postingId: PostingId;
-  file: string;
+  location: string;
+  url: string;
 }
 
 // Why a posting never reached the cache. notRemote and offTarget are counted
@@ -226,7 +227,8 @@ export const fetchPostings =
               title: p.title,
               comp: p.comp || 'not stated',
               postingId,
-              file,
+              location: p.location,
+              url: p.url,
             });
             written += 1;
           }
