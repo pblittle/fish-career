@@ -9,14 +9,19 @@ export interface WatchlistEntry {
   slug: string;
 }
 
+// write() keeps the text it replaces: a profile written in a chat has no other
+// copy, and grades and scores name it only by its hash.
 export interface ProfileStore {
   read(): Promise<string>;
   write(content: string): Promise<void>;
 }
 
+// update() reads, changes, and writes as one step, so two adds at once both
+// land. `change` returns the entries it was given to leave the list as it is.
+// It resolves to the entries from before the change.
 export interface WatchlistStore {
   read(): Promise<WatchlistEntry[]>;
-  write(entries: WatchlistEntry[]): Promise<void>;
+  update(change: (entries: WatchlistEntry[]) => WatchlistEntry[]): Promise<WatchlistEntry[]>;
 }
 
 export interface PreferencesStore {

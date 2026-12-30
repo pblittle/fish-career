@@ -66,7 +66,7 @@ const stubApp = (over: Partial<CareerApplication> = {}): CareerApplication =>
     removeCompany: vi.fn(async () => ({ removed: true, name: 'A' })),
     listWatchlist: vi.fn(async () => []),
     getProfile: vi.fn(async () => ''),
-    updateProfile: vi.fn(async () => {}),
+    updateProfile: vi.fn(async () => ({ dontWant: [], replaced: false, staleScores: 0 })),
     listPostings: vi.fn(async () => []),
     readPosting: vi.fn(),
     explainPosting: vi.fn(),

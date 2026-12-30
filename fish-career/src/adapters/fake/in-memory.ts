@@ -45,8 +45,10 @@ export const memoryWatchlistStore = (initial: WatchlistEntry[] = []): WatchlistS
     async read() {
       return [...entries];
     },
-    async write(next) {
-      entries = [...next];
+    async update(change) {
+      const before = entries;
+      entries = change(before);
+      return before;
     },
   };
 };

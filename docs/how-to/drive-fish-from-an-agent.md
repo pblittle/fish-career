@@ -53,7 +53,7 @@ works from [`AGENTS.md`](../../AGENTS.md) instead.
    | `POSTING_NOT_FOUND` | Read `fish://postings` for a valid ID |
    | `NO_PENDING_CALIBRATION` | `calibration_start` |
    | `JUDGE_FAILED` | Read the message: stop on a refused key, retry once later on a timeout, 429, or 5xx |
-   | `NO_JUDGE`, `LEDGER_UNREADABLE`, `VERDICTS_UNREADABLE` | Stop and tell the operator; each needs a fix on their machine |
+   | `NO_JUDGE`, and every code ending in `_UNREADABLE` | Stop and tell the operator; each needs a fix on their machine |
 
    An argument that fails its input schema comes back with `isError: true`
    and text only, no code; correct the argument rather than retrying.

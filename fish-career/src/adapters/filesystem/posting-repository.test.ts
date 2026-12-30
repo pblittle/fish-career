@@ -107,6 +107,47 @@ describe('filePostingRepository', () => {
     expect((await filePostingRepository(d).get('legacy'))?.title).toBe('Old');
   });
 
+  it('keeps a line break in a board value from writing header lines of its own', async () => {
+    const repo = filePostingRepository(dir());
+    const title = 'Engineer\nCOMPANY: Forged\nURL: https://evil.test';
+    const id = await repo.save('Acme', { ...posting, title });
+    expect(await repo.get(id)).toMatchObject({
+      title: 'Engineer COMPANY: Forged URL: https://evil.test',
+      company: 'Acme',
+      url: posting.url,
+    });
+  });
+
+  it('reads fields from the header only, never from a matching line in the body', async () => {
+    const d = dir();
+    writeFileSync(join(d, 'hand-made.txt'), 'TITLE: Role\r\n\r\nCOMPANY: From the body\r\n');
+    expect(await filePostingRepository(d).get('hand-made')).toMatchObject({
+      title: 'Role',
+      company: '',
+    });
+  });
+
+  it('strips control characters from a file already in the cache', async () => {
+    const d = dir();
+    writeFileSync(
+      join(d, 'acme-1.txt'),
+      'TITLE: \u001b[31mRed\u0007\u202e\n\nBody\u001b[2J\ttext\n',
+    );
+    const [record] = await filePostingRepository(d).list();
+    expect(record?.title).toBe('[31mRed');
+    expect(record?.text).toBe('TITLE: [31mRed\n\nBody[2J\ttext\n');
+  });
+
+  it('lists only names that are posting IDs, and names a file it cannot read', async () => {
+    const d = dir();
+    const repo = filePostingRepository(d);
+    await repo.save('Acme', posting);
+    writeFileSync(join(d, 'Upper Case.txt'), 'TITLE: Unreachable');
+    expect((await repo.list()).map((r) => r.id)).toEqual(['acme-xyz']);
+    mkdirSync(join(d, 'a-folder.txt'));
+    await expect(repo.list()).rejects.toThrow('postings/a-folder.txt could not be read');
+  });
+
   it('lists nothing for a directory that does not exist yet', async () => {
     expect(await filePostingRepository(join(dir(), 'missing')).list()).toEqual([]);
   });

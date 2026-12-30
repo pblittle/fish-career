@@ -212,7 +212,17 @@ export const calibrationResultOutput = z.union([
   errorEnvelope,
 ]);
 
-export const profileUpdateOutput = z.union([z.object({ written: z.boolean() }), errorEnvelope]);
+export const profileUpdateOutput = z.union([
+  z.object({
+    written: z.boolean(),
+    dontWant: z
+      .array(z.string())
+      .describe('The bullets read under the "Don\'t want" heading; the judge asks about each'),
+    replaced: z.boolean().describe('True when a different profile was kept as fish.md.bak'),
+    staleScores: z.number().describe('Saved scores the next triage asks the judge for again'),
+  }),
+  errorEnvelope,
+]);
 
 export interface ToolResult {
   // The SDK's callback return type carries an open index signature; keeping

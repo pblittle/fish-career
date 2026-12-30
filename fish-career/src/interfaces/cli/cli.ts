@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { CareerApplication } from '../../application/career-application.js';
 import { totalDrops } from '../../application/fetch-postings.js';
+import { renderProfileUpdate } from '../../application/postings.js';
 import {
   renderCalibration,
   renderPrevious,
@@ -349,8 +350,8 @@ export const runCli = async (argv: string[], deps: CliDeps): Promise<number> => 
         if (sub === 'set') {
           if (!path) return fail(io, 'Usage: fish profile set <path>');
           const { readFileSync } = await import('node:fs');
-          await app.updateProfile(readFileSync(path, 'utf8'));
-          io.out('Profile written.');
+          const update = await app.updateProfile(readFileSync(path, 'utf8'));
+          io.out(renderProfileUpdate(update));
           return 0;
         }
         return fail(io, 'Usage: fish profile get | set <path>');

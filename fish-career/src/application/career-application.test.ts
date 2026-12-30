@@ -22,6 +22,7 @@ import { profileHash } from '../domain/rubric.js';
 import type { Judge } from '../ports/judge.js';
 import { type CareerApplication, createApplication } from './career-application.js';
 import type { CareerDependencies } from './dependencies.js';
+import { renderProfileUpdate } from './postings.js';
 
 const PROFILE = [
   'Remote US only; not open to relocation.',
@@ -516,6 +517,41 @@ describe('the complete workflow over in-memory ports', () => {
     const noJudge = harness({ judge: null });
     await noJudge.app.fetchPostings();
     await expect(noJudge.app.rankPostings()).rejects.toMatchObject({ code: 'NO_JUDGE' });
+  });
+});
+
+describe('overlapping watchlist changes', () => {
+  it('keeps every company added at once, and removes every one removed at once', async () => {
+    const h = harness();
+    const before = (await h.app.listWatchlist()).length;
+    const names = ['One', 'Two', 'Three'];
+    const added = await Promise.all(
+      names.map((name) => h.app.addCompany({ name, provider: 'fixture', slug: name })),
+    );
+    expect(added.every((r) => r.added)).toBe(true);
+    expect(await h.app.listWatchlist()).toHaveLength(before + 3);
+    await Promise.all(names.map((name) => h.app.removeCompany({ name })));
+    expect(await h.app.listWatchlist()).toHaveLength(before);
+  });
+});
+
+describe('updating the profile', () => {
+  it('says what it read, what it replaced, and how many scores it made stale', async () => {
+    const h = harness();
+    await fetchAndRank(h);
+    const update = await h.app.updateProfile("# Me\n\n## Don't want\n- Travel\n- On-call");
+    expect(update).toEqual({ dontWant: ['Travel', 'On-call'], replaced: true, staleScores: 4 });
+    const text = renderProfileUpdate(update);
+    expect(text).toContain("ask about 2 things you don't want: Travel; On-call.");
+    expect(text).toContain('The previous one is in fish.md.bak.');
+    expect(text).toContain('4 saved scores were made under another profile');
+  });
+
+  it('says when no list was found under the heading the judge reads', async () => {
+    const h = harness({ profile: memoryProfileStore('') });
+    const update = await h.app.updateProfile("# Me\n\n**Don't want:**\n- Travel");
+    expect(update).toEqual({ dontWant: [], replaced: false, staleScores: 0 });
+    expect(renderProfileUpdate(update)).toContain('It has no "Don\'t want" list');
   });
 });
 

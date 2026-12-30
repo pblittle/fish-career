@@ -172,6 +172,10 @@ fish profile get         # the default
 fish profile set <path>  # replace the profile with the file at <path>
 ```
 
+`set` keeps the profile it replaces as `fish.md.bak`, lists the "Don't want"
+items the judge will be asked about, and says how many saved scores the change
+made stale.
+
 ## `fish postings`
 
 ```bash

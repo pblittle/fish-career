@@ -256,7 +256,7 @@ describe('recallPostings, the known-item case log', () => {
 
   it('calls a Greenhouse job unwatched when no Greenhouse board is', async () => {
     const h = harness();
-    await h.deps.watchlist.write([{ name: 'Vida', provider: 'lever', slug: 'vida' }]);
+    await h.deps.watchlist.update(() => [{ name: 'Vida', provider: 'lever', slug: 'vida' }]);
     const [job] = await recallPostings(h.deps)({
       urls: ['https://careers.example.com/jobs?gh_jid=8297124002'],
     });

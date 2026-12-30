@@ -21,6 +21,12 @@ export interface Posting {
   detailUrl?: string;
 }
 
+// Text from outside, safe to print: no escape sequence can drive a terminal,
+// and no bidirectional control can make a line read as something else. Newlines
+// and tabs stay, and what a person can read is untouched.
+export const printable = (text: string): string =>
+  text.replace(/(?![\n\t])\p{Cc}|[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu, '');
+
 export type PostingId = string;
 
 export const isPostingId = (id: string): boolean => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id);

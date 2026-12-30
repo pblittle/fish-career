@@ -160,8 +160,11 @@ recorded human order. Output: the `calibration_submit` fields plus
 |---|---|---|
 | `content` | string, required | The whole profile in Markdown; replaces the file |
 
-The profile is sent verbatim to the judge on every scoring call. Output:
-`written`. Errors: `NO_PROFILE` (empty content).
+The profile is sent verbatim to the judge on every scoring call. The profile it
+replaces is kept as `fish.md.bak`. Output: `written`, `dontWant[]` (the bullets
+read under a `## Don't want` heading, which are the only ones the judge is
+asked about), `replaced` (a different profile was kept), `staleScores` (saved
+scores the next triage asks for again). Errors: `NO_PROFILE` (empty content).
 
 ## Resources
 
@@ -176,7 +179,8 @@ The profile is sent verbatim to the judge on every scoring call. Output:
 | `fish://runs/latest` | `application/json` | `{ runId, records[] }` for the latest scoring run, or `{ note }` |
 | `fish://runs/{runId}` | `application/json` | `{ runId, records[] }` for one run |
 
-An unknown posting or run is a protocol-level resource-not-found error. A
+An unknown posting or run is a protocol-level resource-not-found error, and a
+state file that cannot be read is a protocol error that names it. A
 trace record's fields are listed in [configuration](./configuration.md#state).
 
 ## Prompts
@@ -203,11 +207,14 @@ people and may change.
 | `EMPTY_WATCHLIST` | `fetch_postings` | Probe and add a company first |
 | `NOTHING_TO_SCORE` | `triage_postings`, `calibration_start` | Fetch new postings, or rescore |
 | `NO_PREFERENCES` | `evaluate_ranking` | Create `FISH_HOME/preferences.json` |
+| `PREFERENCES_UNREADABLE` | `evaluate_ranking` | Fix `preferences.json` by hand |
 | `PREFERENCES_NOT_CACHED` | `evaluate_ranking` | Name cached posting IDs in `FISH_HOME/preferences.json`, or fetch the postings it names |
 | `POSTING_NOT_FOUND` | `triage_postings`, `verdict_record` | List the cache from `fish://postings` |
 | `INVALID_RANKING` | `calibration_submit` | Rank every posting in the pending slice, each exactly once, nothing else |
 | `NO_PENDING_CALIBRATION` | `calibration_submit` | Start one with `calibration_start` |
 | `NO_CALIBRATION_HISTORY` | `calibration_rescore` | Run `calibration_start` and `calibration_submit` first |
+| `CALIBRATIONS_UNREADABLE` | `calibration_submit`, `calibration_rescore`, `fish://calibrations/latest` | Fix or remove the file the message names |
+| `WATCHLIST_UNREADABLE` | `fetch_postings`, `watchlist_add`, `watchlist_remove`, `fish://watchlist`, `recall` | Fix `watchlist.json` by hand |
 | `INVALID_COMPANY` | `watchlist_add`, `watchlist_probe` (empty slug) | Probe the company first |
 | `INVALID_GRADE` | `verdict_record` | Use 3, 2, 1, or 0 |
 | `LEDGER_UNREADABLE` | `triage_postings` | Fix or remove `state/scored.json`; triage by posting ID still works |

@@ -1,9 +1,10 @@
-import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, readdirSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import type { CalibrationRecord } from '../../domain/calibration.js';
+import { ApplicationError } from '../../domain/errors.js';
 import type { PostingId } from '../../domain/posting.js';
 import type { CalibrationStore, PendingCalibration } from '../../ports/stores.js';
-import { type HomePaths, readJson, writeJson } from './home.js';
+import { type HomePaths, readJsonFile, writeJson } from './home.js';
 
 // Records written before stable posting IDs used `files`; normalize on read
 // so a calibration history survives the rename.
@@ -43,6 +44,21 @@ const normalizePending = (raw: unknown): PendingCalibration | null => {
   };
 };
 
+// A damaged file is named, never read as "none on record": it holds an order a
+// person made, and skipping to an older one would measure the wrong slice.
+const load = <T>(path: string, normalize: (raw: unknown) => T | null): T | null => {
+  const file = readJsonFile(path);
+  if (file.status === 'missing') return null;
+  const value = file.status === 'ok' ? normalize(file.value) : null;
+  if (value === null) {
+    throw new ApplicationError(
+      'CALIBRATIONS_UNREADABLE',
+      `The calibration file ${basename(path)} in state/ could not be read. Fix or remove it.`,
+    );
+  }
+  return value;
+};
+
 export const fileCalibrationStore = (paths: HomePaths): CalibrationStore => ({
   async save(record: CalibrationRecord): Promise<void> {
     mkdirSync(paths.calibrations, { recursive: true });
@@ -50,21 +66,22 @@ export const fileCalibrationStore = (paths: HomePaths): CalibrationStore => ({
     writeJson(join(paths.calibrations, name), record);
   },
   async latest(): Promise<CalibrationRecord | null> {
+    let names: string[];
     try {
-      const names = readdirSync(paths.calibrations)
-        .filter((n) => n.endsWith('.json'))
-        .sort();
-      const newest = names[names.length - 1];
-      if (newest === undefined) return null;
-      return normalizeRecord(JSON.parse(readFileSync(join(paths.calibrations, newest), 'utf8')));
+      names = readdirSync(paths.calibrations);
     } catch {
       return null;
     }
+    const newest = names
+      .filter((n) => n.endsWith('.json'))
+      .sort()
+      .at(-1);
+    return newest === undefined ? null : load(join(paths.calibrations, newest), normalizeRecord);
   },
   async savePending(pending: PendingCalibration): Promise<void> {
     writeJson(paths.calibrationPending, pending);
   },
   async readPending(): Promise<PendingCalibration | null> {
-    return normalizePending(readJson<unknown>(paths.calibrationPending, null));
+    return load(paths.calibrationPending, normalizePending);
   },
 });

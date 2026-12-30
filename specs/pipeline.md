@@ -69,6 +69,16 @@ boundary below are the answer.
   which is the same for every install. The listing then stamps tracking
   parameters on each role URL, and the adapter removes them, so a posting
   keeps the plain URL.
+- A board's strings are untrusted. Control characters, terminal escape
+  sequences and bidirectional overrides among them, are removed where a board's
+  answer is parsed and where a cached file is read; newlines and tabs stay. A
+  header field is one line, whatever the board sent, and is read only from
+  above the first blank line, so neither a title nor the body can write
+  another field.
+- The watchlist changes in one step, read to write, so overlapping adds and
+  removes each take effect. A `watchlist.json` that does not parse, or holds no
+  valid entry, refuses with `WATCHLIST_UNREADABLE`; it is never an empty
+  watchlist.
 - Remote postings only. Every observed remote posting is marked seen, written
   or not, unless its title is on the skip list; later polls deliver arrivals
   only. The seen index is guarded like the verdict store: a corrupt
@@ -180,6 +190,11 @@ boundary below are the answer.
 
 ### evaluate and calibrate: the measurements
 
+- A profile write replaces the whole text and keeps the previous one as
+  `fish.md.bak`: a profile written in a chat has no other copy, and a grade or
+  score names it only by hash. The write answers with the "Don't want" items it
+  read and the number of saved scores it made stale, because both decide what
+  the next triage asks and costs.
 - `evaluate`: pairwise preferences in `preferences.json`, each quoting the
   profile line it came from. The ranking must satisfy all of them. A pair with a
   posting that is not cached or did not score is counted apart and named, never

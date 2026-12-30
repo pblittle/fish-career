@@ -61,15 +61,15 @@ export const addCompany =
         `Unknown provider ${provider}. Probe the company first to see which boards carry it.`,
       );
     }
-    const entries = await deps.watchlist.read();
     const entry = { name, provider, slug };
     // One name, one entry; one board, one entry, or a poll reads it twice.
-    const existing = entries.find(
-      (e) => e.name.toLowerCase() === name.toLowerCase() || sameBoard(e, entry),
+    const same = (e: WatchlistEntry): boolean =>
+      e.name.toLowerCase() === name.toLowerCase() || sameBoard(e, entry);
+    const before = await deps.watchlist.update((entries) =>
+      entries.some(same) ? entries : [...entries, entry],
     );
-    if (existing) return { added: false, entry: existing };
-    await deps.watchlist.write([...entries, entry]);
-    return { added: true, entry };
+    const existing = before.find(same);
+    return existing ? { added: false, entry: existing } : { added: true, entry };
   };
 
 const BOARDS = 'Ashby, Greenhouse, Lever, SmartRecruiters, and speedrun';
@@ -101,10 +101,10 @@ export const addCompanyFromUrl =
 export const removeCompany =
   (deps: CareerDependencies) =>
   async (input: { name: string }): Promise<{ removed: boolean; name: string }> => {
-    const entries = await deps.watchlist.read();
     const name = input.name.trim();
-    const next = entries.filter((e) => e.name.toLowerCase() !== name.toLowerCase());
-    if (next.length === entries.length) return { removed: false, name };
-    await deps.watchlist.write(next);
-    return { removed: true, name };
+    const named = (e: WatchlistEntry): boolean => e.name.toLowerCase() === name.toLowerCase();
+    const before = await deps.watchlist.update((entries) =>
+      entries.some(named) ? entries.filter((e) => !named(e)) : entries,
+    );
+    return { removed: before.some(named), name };
   };

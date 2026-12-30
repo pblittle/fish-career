@@ -3,7 +3,7 @@
 // (probeCompany) so the adapters stay pure translations of a provider's wire
 // format.
 
-import type { Posting } from '../../domain/posting.js';
+import { type Posting, printable } from '../../domain/posting.js';
 import type { AtsProvider } from '../../ports/ats-provider.js';
 
 export const REQUEST_TIMEOUT_MS = 20_000;
@@ -17,8 +17,9 @@ const get = async (url: string): Promise<unknown> => {
 // The parse edge for every board: narrow the unknown JSON to the few
 // fields a Posting is built from, tolerating absence with defaults rather
 // than crashing. A schema change upstream degrades one field to empty, not
-// the whole poll to a mystery failure.
-const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+// the whole poll to a mystery failure. Every string a board sends passes here,
+// so this is also where control characters stop.
+const str = (v: unknown): string => (typeof v === 'string' ? printable(v) : '');
 
 const rec = (v: unknown): Record<string, unknown> =>
   typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {};
@@ -28,7 +29,7 @@ const arr = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.map
 // Lever sends salaryRange as {min, max, currency}; the other boards send a
 // string or nothing. One formatter so a structured range is not dropped.
 export const formatComp = (v: unknown): string => {
-  if (typeof v === 'string') return v;
+  if (typeof v === 'string') return str(v);
   if (typeof v === 'number' && Number.isFinite(v)) return String(v);
   const range = rec(v);
   const min = typeof range.min === 'number' ? range.min : null;

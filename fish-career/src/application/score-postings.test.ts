@@ -34,7 +34,7 @@ const deps = (over: Partial<CareerDependencies> = {}): CareerDependencies => ({
   traces: memoryTraceSink(),
   traceReader: memoryTraceReader(),
   profile: { read: async () => '', write: async () => {} },
-  watchlist: { read: async () => [], write: async () => {} },
+  watchlist: { read: async () => [], update: async () => [] },
   preferences: { read: async () => [] },
   calibrations: {
     save: async () => {},

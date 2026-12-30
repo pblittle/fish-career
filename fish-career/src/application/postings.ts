@@ -1,5 +1,7 @@
 import { ApplicationError } from '../domain/errors.js';
+import { stale } from '../domain/ledger.js';
 import { type PostingId, type PostingRecord, postingIdFromFile } from '../domain/posting.js';
+import { dontWant, profileHash, RUBRIC_VERSION } from '../domain/rubric.js';
 import type { CareerDependencies } from './dependencies.js';
 
 export interface PostingSummary {
@@ -28,14 +30,51 @@ export const requireProfile = async (deps: CareerDependencies): Promise<string> 
 export const getProfile = (deps: CareerDependencies) => async (): Promise<string> =>
   deps.profile.read();
 
+export interface ProfileUpdate {
+  // What the judge will be asked about, one question each: the bullets under
+  // the profile's "Don't want" heading. Another heading asks nothing, so the
+  // writer needs to see what was read.
+  dontWant: string[];
+  // A different profile was there, and the store kept it.
+  replaced: boolean;
+  // Scores now on record that this profile did not make.
+  staleScores: number;
+}
+
 export const updateProfile =
   (deps: CareerDependencies) =>
-  async (content: string): Promise<void> => {
+  async (content: string): Promise<ProfileUpdate> => {
     if (!content.trim()) {
       throw new ApplicationError('NO_PROFILE', 'The profile cannot be empty.');
     }
+    const previous = await deps.profile.read();
     await deps.profile.write(content);
+    const { entries } = await deps.ledger.read();
+    const made = { profileHash: profileHash(content), rubric: RUBRIC_VERSION };
+    return {
+      dontWant: dontWant(content),
+      replaced: Boolean(previous.trim()) && previous !== content,
+      staleScores: stale(Object.keys(entries), entries, made).length,
+    };
   };
+
+// The reply to a profile write, for both surfaces.
+export const renderProfileUpdate = (update: ProfileUpdate): string => {
+  const lines = ['Profile written.'];
+  if (update.replaced) lines.push('The previous one is in fish.md.bak.');
+  const n = update.dontWant.length;
+  lines.push(
+    n > 0
+      ? `The judge will ask about ${n} thing${n === 1 ? '' : 's'} you don't want: ${update.dontWant.join('; ')}.`
+      : 'It has no "Don\'t want" list: the judge asks about each bullet under a "## Don\'t want" heading, and found none.',
+  );
+  if (update.staleScores > 0) {
+    lines.push(
+      `${update.staleScores} saved score${update.staleScores === 1 ? ' was' : 's were'} made under another profile, so the next triage asks the judge again, one paid call each.`,
+    );
+  }
+  return lines.join('\n');
+};
 
 export const listPostings = (deps: CareerDependencies) => async (): Promise<PostingSummary[]> => {
   const records = await deps.postings.list();

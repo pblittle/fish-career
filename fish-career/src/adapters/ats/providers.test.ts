@@ -48,6 +48,25 @@ describe('formatComp', () => {
   });
 });
 
+describe('control characters in a board answer', () => {
+  it('stops them at the parse edge, in every field a board states', async () => {
+    serve({
+      jobs: [
+        {
+          id: 7,
+          title: 'Staff \u001b]8;;https://evil.test\u0007Engineer\u009b2J',
+          location: { name: 'Remote\u202e (US)' },
+          absolute_url: 'https://boards.greenhouse.io/acme/jobs/7',
+          content: 'Body',
+        },
+      ],
+    });
+    expect(await PROVIDERS.greenhouse?.list('acme')).toMatchObject([
+      { title: 'Staff ]8;;https://evil.testEngineer2J', location: 'Remote (US)' },
+    ]);
+  });
+});
+
 describe('compFromText', () => {
   it('lifts the first stated range verbatim', () => {
     expect(

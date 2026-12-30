@@ -78,4 +78,12 @@ describe('jsonlTraceReader', () => {
   it('returns null for the latest run when there are no traces', async () => {
     expect(await jsonlTraceReader(file([])).latestRun()).toBeNull();
   });
+
+  it('reports a log it cannot read to every reader, instead of saying no run was made', async () => {
+    const reader = jsonlTraceReader(file(['not json']));
+    expect((await reader.read()).ok).toBe(false);
+    for (const read of [reader.recent(5), reader.byRun('r1'), reader.latestRun()]) {
+      await expect(read).rejects.toMatchObject({ code: 'TRACES_UNREADABLE' });
+    }
+  });
 });

@@ -6,6 +6,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { CareerApplication } from '../../application/career-application.js';
 import { totalDrops } from '../../application/fetch-postings.js';
+import { renderProfileUpdate } from '../../application/postings.js';
 import { renderCalibration, renderPrevious, renderSlice } from '../../domain/calibration.js';
 import { ApplicationError } from '../../domain/errors.js';
 import { postingIdFromFile } from '../../domain/posting.js';
@@ -469,7 +470,7 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     {
       title: 'Write the candidate profile',
       description:
-        'Replaces the profile wholesale. The profile is the judgment target and is sent verbatim to the judge on every scoring call, so keep contact details out and role-relevant facts in: target roles, level, location and remote constraint, compensation floor, core skills, domains, hard constraints.',
+        'Replaces the profile wholesale and keeps the previous one as fish.md.bak. The profile is the judgment target and is sent verbatim to the judge on every scoring call, so keep contact details out and role-relevant facts in: target roles, level, location and remote constraint, compensation floor, core skills, domains, hard constraints. Put what the operator does not want as bullets under a "## Don\'t want" heading: the judge asks about each bullet there, and about no other heading. Any change makes every saved score stale, so the next triage pays to score again.',
       inputSchema: z.object({ content: z.string().describe('Full new profile markdown') }),
       outputSchema: profileUpdateOutput,
       annotations: {
@@ -481,8 +482,8 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     },
     async ({ content }) => {
       try {
-        await app.updateProfile(content);
-        return ok('Profile written.', { written: true });
+        const update = await app.updateProfile(content);
+        return ok(renderProfileUpdate(update), { written: true, ...update });
       } catch (err) {
         return failure(err);
       }

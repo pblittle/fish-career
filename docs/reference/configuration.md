@@ -9,13 +9,14 @@ package itself holds no state. What leaves the machine, and why, is in
 
 Set `FISH_HOME` to choose the directory. Unset, it is `~/.config/fish`,
 which is also the config directory of the fish shell; point `FISH_HOME`
-elsewhere if you use that shell. fish creates `postings/` and `state/` on
+elsewhere if you use that shell. An empty value counts as unset. fish creates `postings/` and `state/` on
 first run with your default file permissions, and creates nothing else
 until a command writes it.
 
 | Path | Written by | Format |
 |---|---|---|
 | `fish.md` | `profile set`, `profile_update` | Markdown, sent verbatim to the judge, which is also asked about each item under a `## Don't want` heading |
+| `fish.md.bak` | `profile set`, `profile_update` | The profile the last change replaced |
 | `watchlist.json` | `watchlist add` and `remove` | `{ "companies": [{ "name", "provider", "slug" }] }` |
 | `preferences.json` | you | `{ "preferences": [{ "better", "worse", "source" }] }`, posting IDs and the profile line each pair comes from |
 | `skip-titles.txt` | you | One title phrase per line; `#` starts a comment |
@@ -31,11 +32,13 @@ until a command writes it.
 ### Hand-edited files
 
 - **`watchlist.json`**: an entry without a non-empty `name`, a `provider`,
-  and a `slug` is skipped on read, so a poll still runs over the valid
-  ones. While any entry is malformed, or the file does not parse, `add` and
-  `remove` refuse to write over it.
+  and a `slug` is skipped on read, with a line on stderr, so a poll still runs
+  over the valid ones. While any entry is malformed, `add` and `remove` refuse
+  to write over it. A file that does not parse, or holds no valid entry, is
+  refused by everything that reads it, never taken for an empty watchlist.
 - **`preferences.json`**: an entry missing `better`, `worse`, or `source` is
-  skipped. A `.txt` suffix on an ID is stripped.
+  skipped. A `.txt` suffix on an ID is stripped. A file that does not parse is
+  refused, never taken for a missing one.
 - **`skip-titles.txt`**: a phrase matches a title when its words appear side
   by side and in order, whole words, in any case. `designer` matches
   "Product Designer II" and not "Director, Product Design". A missing file
@@ -47,7 +50,10 @@ until a command writes it.
 A posting ID is the cache file's stem: lowercase letters, digits, and single
 hyphens (`^[a-z0-9]+(?:-[a-z0-9]+)*$`), built from the company name and the
 provider's posting key. Anything else is refused before it reaches the
-filesystem. The file starts with this header:
+filesystem, and a file named any other way is not listed. Control characters
+are dropped on the way in and again on every read, except newlines and tabs.
+The file starts with this header, one line per field, up to the first blank
+line:
 
 ```text
 TITLE: <title>
@@ -80,13 +86,19 @@ PUBLISHED: <first publication time>
   calls of one scoring run. `model` is the version that answered when the
   judge's response names one, otherwise the name the request asked for. This
   file is the source of truth for every score.
+- **`calibrations/`** keeps one file per measurement: the slice, your whole
+  order, the judge's rows, `rho`, and the `profileHash`, `rubric`, and `model`
+  behind them. A damaged newest file, or a damaged pending slice, is named and
+  refused rather than skipped.
 - **`verdicts.json`** maps a posting ID to `{ postingId, label, profileHash,
   rubric, at }`. A verdict never goes stale. A file that does not parse
   refuses every new verdict rather than being overwritten.
 
 ## Environment variables
 
-Set these in the environment or in `$FISH_HOME/.env`.
+Set these in the environment or in `$FISH_HOME/.env`, which is read once at
+startup. `FISH_HOME` itself has to be in the environment: it says where the
+`.env` is.
 
 | Variable | Effect |
 |---|---|

@@ -78,7 +78,7 @@ export const createApplicationFromHome = (
     traces: sinks.length === 1 ? (sinks[0] as TraceSink) : multiTraceSink(sinks),
     traceReader: jsonlTraceReader(paths.traces),
     profile: fileProfileStore(paths),
-    watchlist: fileWatchlistStore(paths),
+    watchlist: fileWatchlistStore(paths, (message) => console.error(message)),
     preferences: filePreferencesStore(paths),
     skipTitles: fileSkipTitlesStore(paths),
     calibrations: fileCalibrationStore(paths),
