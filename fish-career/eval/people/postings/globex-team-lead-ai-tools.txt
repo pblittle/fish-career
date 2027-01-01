@@ -1,0 +1,13 @@
+TITLE: Team Lead, AI Tools
+COMPANY: Globex Systems
+LOCATION: Remote (US)
+COMPENSATION: $205,000 – $235,000
+URL: https://example.com/eval/globex-team-lead-ai-tools
+PUBLISHED: 2026-10-30
+
+The AI tools team gives Globex engineers safe ways to build with language
+models. As team lead you will manage four engineers and write code alongside
+them, splitting your week about evenly. The work is LangGraph, TypeScript and
+Kubernetes. You will run planning, give feedback, and take the hardest part of
+each project yourself. We are remote across the United States and meet in
+person twice a year.

@@ -1,0 +1,13 @@
+TITLE: Platform Lead
+COMPANY: Hooli
+LOCATION: Remote (US)
+COMPENSATION: $195,000 – $220,000
+URL: https://example.com/eval/hooli-platform-lead
+PUBLISHED: 2026-10-29
+
+Hooli is looking for a platform lead. Our internal platform runs on AWS,
+Kubernetes and Terraform, and 300 developers depend on it. We want someone
+with deep experience who can take it to the next stage and make it a place
+where developers do their best work. You will join at an exciting time, with
+strong support from leadership and room to shape what comes next. We work
+remotely across the United States.

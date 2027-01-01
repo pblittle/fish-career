@@ -1,0 +1,13 @@
+TITLE: Director of Engineering, Developer Tools
+COMPANY: Litware
+LOCATION: Denver, CO (Hybrid)
+COMPENSATION: $240,000 – $280,000
+URL: https://example.com/eval/litware-director-developer-tools
+PUBLISHED: 2026-11-16
+
+Litware is looking for a director to lead the three teams behind our developer
+tools. You will manage three engineering managers, hire for two open teams,
+own the yearly budget, and agree the roadmap with product leadership. You will
+not write production code. You should have managed managers before and be
+comfortable reading a design for a distributed system. The role is based in
+Denver, with two days a week in the office.

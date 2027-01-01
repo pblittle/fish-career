@@ -1,0 +1,13 @@
+TITLE: Head of Platform
+COMPANY: Fabrikam Health
+LOCATION: Remote (US)
+COMPENSATION: $250,000 – $290,000
+URL: https://example.com/eval/fabrikam-head-of-platform
+PUBLISHED: 2026-11-09
+
+Fabrikam Health needs its first head of platform. You will report to the chief
+technology officer, set the platform strategy, and hire a team of six over the
+next year. Until that team is in place you will also build: expect to spend
+about half your week on Kubernetes, Terraform and AWS, and half on hiring,
+planning and managing people. The role is remote within the United States,
+with a leadership meeting in person each quarter.

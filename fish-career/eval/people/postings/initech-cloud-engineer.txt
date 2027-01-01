@@ -1,0 +1,13 @@
+TITLE: Cloud Engineer
+COMPANY: Initech Federal
+LOCATION: Denver, CO (Hybrid)
+COMPENSATION: $125,000 – $145,000
+URL: https://example.com/eval/initech-cloud-engineer
+PUBLISHED: 2026-10-26
+
+You will help state agencies run their websites on AWS. The work is Terraform,
+Python scripts, and fixing what breaks during office hours. We are looking for
+about three years of experience and someone who enjoys steady, useful work.
+Applicants must be allowed to work in the United States, and we sponsor visas
+for those who need one. A background check is done after an offer. No security
+clearance is needed. Two days a week are in our Denver office.

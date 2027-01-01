@@ -1,0 +1,13 @@
+TITLE: Lead Engineer, Fleet Systems
+COMPANY: Tailspin Freight
+LOCATION: Denver, CO (Hybrid)
+COMPENSATION: $190,000 – $215,000
+URL: https://example.com/eval/tailspin-lead-fleet-systems
+PUBLISHED: 2026-11-07
+
+Our fleet systems team tracks 12,000 trucks. As lead engineer you will guide
+five engineers and manage their growth, and you will still write code for about
+half of your time. The stack is TypeScript, Python, Postgres and AWS. You will
+decide how the system is put together and speak for the team with operations.
+We meet in our Denver office on Mondays and Wednesdays and work from home on
+the other days.

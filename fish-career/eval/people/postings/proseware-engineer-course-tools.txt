@@ -1,0 +1,13 @@
+TITLE: Software Engineer II, Course Tools
+COMPANY: Proseware Learning
+LOCATION: Remote (US)
+COMPENSATION: not stated
+URL: https://example.com/eval/proseware-engineer-course-tools
+PUBLISHED: 2026-11-15
+
+Teachers use Proseware to build and share online courses. As a Software
+Engineer II you will add features to the course editor with TypeScript and
+Postgres, fix what teachers report, and work with a senior engineer on larger
+designs. We expect three to five years of professional experience. You will
+spend nearly all your time writing and reviewing code. The team is fully
+remote inside the United States. We share the salary range after you apply.

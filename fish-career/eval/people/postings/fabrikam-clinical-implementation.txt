@@ -1,0 +1,13 @@
+TITLE: Clinical Systems Implementation Specialist
+COMPANY: Fabrikam Health
+LOCATION: Remote (US)
+COMPENSATION: $72,000 – $88,000
+URL: https://example.com/eval/fabrikam-clinical-implementation
+PUBLISHED: 2026-11-11
+
+Fabrikam helps hospitals move to new electronic health records. You will map
+how a ward works today, set up the system to match, and train nurses and
+doctors before each launch. Experience on a hospital floor matters more to us
+than experience in software, and we teach the technical side. You will work
+from home in the United States and visit a hospital about once a month. This
+is an entry role on our technology team with no people to manage.

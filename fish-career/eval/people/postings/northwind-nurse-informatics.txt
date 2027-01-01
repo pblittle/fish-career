@@ -1,0 +1,14 @@
+TITLE: Nurse Informatics Analyst
+COMPANY: Northwind Care
+LOCATION: Denver, CO (Hybrid)
+COMPENSATION: $88,000 – $104,000
+URL: https://example.com/eval/northwind-nurse-informatics
+PUBLISHED: 2026-10-23
+
+Northwind Care is looking for a nurse who wants to work on the systems other
+nurses use. You will study how charting is done on the ward, design better
+forms, test changes, and pull reports with SQL. An active registered nurse
+license in Colorado is required, with at least three years of bedside work. No
+software job experience is needed. The role is one step above our entry-level
+analysts. You will spend two days a week at our Denver hospital and the rest at
+home.

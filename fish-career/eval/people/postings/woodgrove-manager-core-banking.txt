@@ -1,0 +1,13 @@
+TITLE: Engineering Manager, Core Banking
+COMPANY: Woodgrove Bank
+LOCATION: Denver, CO
+COMPENSATION: $165,000 – $185,000
+URL: https://example.com/eval/woodgrove-manager-core-banking
+PUBLISHED: 2026-11-12
+
+You will lead nine engineers who look after the core banking ledger. The work
+is people first: weekly one-to-ones, hiring, performance reviews, and planning
+with the risk and product teams. You will review designs but will not be
+expected to write code. We are looking for someone who has managed a team of
+this size before and understands backend systems well enough to ask good
+questions. The team works on-site in Denver.

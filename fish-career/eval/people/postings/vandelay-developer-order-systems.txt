@@ -1,0 +1,13 @@
+TITLE: Developer, Order Systems
+COMPANY: Vandelay Industries
+LOCATION: Denver, CO
+COMPENSATION: not stated
+URL: https://example.com/eval/vandelay-developer-order-systems
+PUBLISHED: 2026-10-25
+
+Vandelay ships goods for thousands of small shops, and our order system is the
+center of it. You will write Python and TypeScript, improve slow Postgres
+queries, and add the features our warehouse staff ask for. The team is small,
+so you will see your work used the same week. We work together at our Denver
+warehouse office every weekday. Tell us what you have built and what you would
+like to be paid.

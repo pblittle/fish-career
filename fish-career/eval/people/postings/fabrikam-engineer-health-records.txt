@@ -1,0 +1,13 @@
+TITLE: Software Engineer, Health Records
+COMPANY: Fabrikam Health
+LOCATION: not stated
+COMPENSATION: $130,000 – $150,000
+URL: https://example.com/eval/fabrikam-engineer-health-records
+PUBLISHED: 2026-11-10
+
+Our records team connects clinics that could not share patient data before.
+You will write Python services that read and check health records, store them
+in Postgres, and report what does not match. We are looking for an engineer
+with around four years of experience who likes careful work. You will write
+code every day, pair often, and help with code review. You will work closely
+with two nurses who test each release before it reaches a clinic.

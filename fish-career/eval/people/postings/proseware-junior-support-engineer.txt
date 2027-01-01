@@ -1,0 +1,14 @@
+TITLE: Junior Support Engineer
+COMPANY: Proseware Learning
+LOCATION: Denver, CO (Hybrid)
+COMPENSATION: $70,000 – $82,000
+URL: https://example.com/eval/proseware-junior-support-engineer
+PUBLISHED: 2026-11-14
+
+Schools contact us when something in their online classroom stops working. You
+will answer those questions, read logs, write small SQL queries to find the
+cause, and make simple fixes in Python with help from the team. No previous
+software job is needed. We teach the product in your first six weeks, and
+people who have worked with teachers, patients or customers tend to do well.
+You will be in our Denver office on Tuesdays and Thursdays, and on call one
+weekend a month.

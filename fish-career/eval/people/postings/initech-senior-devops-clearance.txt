@@ -1,0 +1,13 @@
+TITLE: Senior DevOps Engineer
+COMPANY: Initech Federal
+LOCATION: Denver, CO (Hybrid)
+COMPENSATION: $180,000 – $205,000
+URL: https://example.com/eval/initech-senior-devops-clearance
+PUBLISHED: 2026-10-27
+
+Initech Federal runs cloud systems for defense customers. You will write
+Terraform for AWS, manage Kubernetes clusters, and automate releases in
+Python. You must already hold an active Top
+Secret clearance on the day you apply. We cannot sponsor a new clearance or
+hold the role while you wait for one. You will spend three days a week at our
+Denver site and two at home.

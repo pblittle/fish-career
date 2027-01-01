@@ -1,0 +1,13 @@
+TITLE: Senior Engineer, Model Serving
+COMPANY: Adatum Research
+LOCATION: San Francisco, CA
+COMPENSATION: $210,000 – $240,000
+URL: https://example.com/eval/adatum-senior-model-serving
+PUBLISHED: 2026-11-18
+
+Our model serving team keeps large language models fast and available for
+paying customers. You will write Python and Go services, tune Kubernetes
+scheduling for GPU nodes, and build the load tests that catch slow releases.
+This is a senior hands-on role with no direct reports. The team works together
+in our San Francisco office five days a week, and we cannot offer remote work
+for this position. We help with the cost of moving.

@@ -1,0 +1,13 @@
+TITLE: Principal Engineer, Model Evaluation
+COMPANY: Globex Systems
+LOCATION: Remote (US)
+COMPENSATION: not stated
+URL: https://example.com/eval/globex-principal-model-evaluation
+PUBLISHED: 2026-10-31
+
+Globex needs to know whether its AI models are getting better. You will be the
+most senior individual engineer in the evaluation group: designing test sets,
+building the Python and Postgres systems that run them on AWS, and deciding
+what a release must pass. You will influence many teams without managing
+anyone, and you will write code every week. The role is fully remote within
+the United States. Our recruiter will share the range by email.
