@@ -6,12 +6,14 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { CareerApplication } from '../../application/career-application.js';
 import { totalDrops } from '../../application/fetch-postings.js';
-import { renderCalibration } from '../../domain/calibration.js';
+import { renderProfileUpdate } from '../../application/postings.js';
+import { renderProbe } from '../../application/watchlist.js';
+import { renderCalibration, renderPrevious, renderSlice } from '../../domain/calibration.js';
 import { ApplicationError } from '../../domain/errors.js';
 import { postingIdFromFile } from '../../domain/posting.js';
 import { renderEval } from '../../domain/preferences.js';
-import { collapseVariants, renderTable } from '../../domain/ranking.js';
-import { GRADES } from '../../domain/verdicts.js';
+import { collapseVariants, demoted, renderRunNotes, renderTable } from '../../domain/ranking.js';
+import { renderGrade } from '../../domain/verdicts.js';
 import {
   calibrationResultOutput,
   calibrationStartOutput,
@@ -37,7 +39,11 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
       description:
         'Checks every provider fish reads for a board slug and returns live posting counts plus sample titles. Read-only: nothing is written. Read a title or two before calling watchlist_add, because slugs collide (a "gamma" board might not be the company you mean).',
       inputSchema: z.object({
-        slug: z.string().describe('The board token to look for on each provider'),
+        slug: z
+          .string()
+          .describe(
+            'The board token to look for on each provider: usually the lowercase company name without spaces. On a miss, try another spelling, or ask for a link to one of its postings and call watchlist_add with url',
+          ),
       }),
       outputSchema: watchlistProbeOutput,
       annotations: {
@@ -50,18 +56,7 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     async ({ slug }) => {
       try {
         const probe = await app.probeCompany({ slug });
-        const counts = Object.entries(probe.counts).map(([p, n]) => `${p}: ${n} postings`);
-        const samples = probe.samples
-          .map((s) => `${s.provider}: ${s.titles.slice(0, 3).join(' | ')}`)
-          .join('\n');
-        return ok(
-          [
-            `Probe of "${probe.slug}":`,
-            counts.join('\n') || 'no board found on any provider',
-            ...(samples ? ['', 'Sample titles:', samples] : []),
-          ].join('\n'),
-          probe as unknown as Record<string, unknown>,
-        );
+        return ok(renderProbe(probe), probe as unknown as Record<string, unknown>);
       } catch (err) {
         return failure(err);
       }
@@ -114,7 +109,9 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
             : await app.addCompany({ name, provider: provider ?? '', slug: slug ?? '' });
         const board = `${entry.name} (${entry.provider}/${entry.slug})`;
         return ok(added ? `Added ${board}.` : `${board} is already on the watchlist.`, {
-          ...entry,
+          name: entry.name,
+          provider: entry.provider,
+          slug: entry.slug,
           added,
         });
       } catch (err) {
@@ -185,8 +182,8 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
               ? ['', 'First poll: only postings newer than 14 days were written.']
               : []),
             outcome.arrivals.length > 0
-              ? '\nTriage them with triage_postings, then grade the ones you would act on with verdict_record.'
-              : '',
+              ? '\ntriage_postings scores them and every earlier posting with no current score, one paid judge call each: due at fish://ranking/latest is the number. Then ask the operator to grade what they read, misses included, and record each with verdict_record.'
+              : '\nNo new postings. The ranking so far is free at fish://ranking/latest. Its due counts the cached postings triage_postings would still score, one paid judge call each.',
           ]
             .filter(Boolean)
             .join('\n'),
@@ -226,19 +223,17 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     async ({ postingId, label }) => {
       try {
         const result = await app.recordVerdict({ postingId, label });
-        return ok(
-          `Recorded ${result.verdict.label} (${GRADES[result.verdict.label]}) for ${result.verdict.postingId}${result.replaced ? ' (replaced the earlier grade)' : ''}. ${result.graded} graded, ${result.pending} pending.`,
-          {
-            postingId: result.verdict.postingId,
-            label: result.verdict.label,
-            profileHash: result.verdict.profileHash,
-            rubric: result.verdict.rubric,
-            at: result.verdict.at,
-            replaced: result.replaced,
-            graded: result.graded,
-            pending: result.pending,
-          },
-        );
+        return ok(renderGrade(result), {
+          postingId: result.verdict.postingId,
+          label: result.verdict.label,
+          profileHash: result.verdict.profileHash,
+          rubric: result.verdict.rubric,
+          at: result.verdict.at,
+          replaced: result.replaced,
+          ...(result.previousLabel !== undefined && { previousLabel: result.previousLabel }),
+          graded: result.graded,
+          pending: result.pending,
+        });
       } catch (err) {
         return failure(err);
       }
@@ -250,10 +245,11 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     {
       title: 'Score postings against the profile with the judge',
       description:
-        'Scores postings and returns the ranked table: per-dimension values and confidences, a composite, a blocker probability, and how likely the job includes each thing on the profile\'s "Don\'t want" list. By default scores only postings never scored before under the current profile and rubric, setting aside any whose title matches a phrase in skip-titles.txt; pass explicit posting IDs to score a chosen slice without touching the ledger, or rescore=true to redo the cache. A "?" marks a low-confidence dimension; a blocker at 0.5+ or an unwanted thing at 0.75+ demotes the row below clean rows whatever the composite. Requires a judge (a TypeSafe key, or FISH_JUDGE=fake).',
+        'Scores postings and returns the ranked table: per-dimension values and confidences, a composite, a blocker probability, and how likely the job includes each thing on the profile\'s "Don\'t want" list. By default scores only postings never scored before under the current profile and rubric, setting aside any whose title matches a phrase in skip-titles.txt; pass explicit posting IDs to score a chosen slice without touching the ledger, or rescore=true to redo the cache. Each posting scored is one paid judge call. The rows are from this run only; the whole ranking so far is at fish://ranking/latest, at no cost. A "?" marks a low-confidence dimension; a blocker at 0.5+ or an unwanted thing at 0.75+ demotes the row below clean rows whatever the composite. Requires a judge (a TypeSafe key, or FISH_JUDGE=fake).',
       inputSchema: z.object({
         postingIds: z
           .array(z.string())
+          .min(1)
           .optional()
           .describe(
             'Explicit posting IDs; overrides the unscored default and never marks the ledger',
@@ -261,7 +257,9 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
         rescore: z
           .boolean()
           .default(false)
-          .describe('Score every posting again, ignoring the ledger'),
+          .describe(
+            'Judge every cached posting again, except titles on the skip list: one paid call each, so ask the operator first',
+          ),
       }),
       outputSchema: triagePostingsOutput,
       annotations: {
@@ -271,33 +269,35 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
         openWorldHint: true,
       },
     },
-    async ({ postingIds, rescore }) => {
+    async ({ postingIds, rescore }, ctx) => {
       try {
         const outcome = await app.rankPostings({
           ...(postingIds ? { postingIds } : {}),
           rescore,
+          signal: ctx.mcpReq.signal,
         });
         const collapsed = collapseVariants(outcome.rows);
         return ok(
           [
             renderTable(collapsed),
-            ...(outcome.offTarget > 0
-              ? [
-                  '',
-                  `Set aside ${outcome.offTarget} cached posting${outcome.offTarget === 1 ? '' : 's'} with a title on skip-titles.txt.`,
-                ]
-              : []),
-            ...(outcome.errors.length > 0 ? ['', `Failed: ${outcome.errors.join('; ')}`] : []),
+            '',
+            'Links:',
+            ...collapsed.map((r, i) => `${i + 1}. ${r.url || 'none on the posting'}`),
+            ...renderRunNotes(outcome, 'The whole ranking so far: fish://ranking/latest.').flatMap(
+              (note) => ['', note],
+            ),
             '',
             `Run ${outcome.runId} (read it at fish://runs/${outcome.runId}).`,
           ].join('\n'),
           {
             runId: outcome.runId,
-            rows: collapsed,
+            rows: collapsed.map((r) => ({ ...r, demoted: demoted(r) })),
             errors: outcome.errors,
             scored: outcome.scored,
             skipped: outcome.skipped,
+            stale: outcome.stale.length,
             offTarget: outcome.offTarget,
+            ...(outcome.model !== undefined && { model: outcome.model }),
           },
         );
       } catch (err) {
@@ -311,7 +311,7 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     {
       title: "Measure the rubric against the operator's written judgment",
       description:
-        'Scores the postings named in preferences and reports how often the ranking satisfies the pairwise preferences the profile already states; each violation quotes its source line. This is the eval: run it after any profile or weight change. calibration_submit remains the stronger measurement when the operator will hand-rank a slice.',
+        'Scores the postings named in preferences and reports how often the ranking satisfies the pairwise preferences the profile already states; each violation quotes its source line. This is the eval: run it after any profile or weight change, at one paid judge call per posting named. calibration_submit remains the stronger measurement when the operator will hand-rank a slice.',
       inputSchema: z.object({}),
       outputSchema: evaluateRankingOutput,
       annotations: {
@@ -321,12 +321,14 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
         openWorldHint: true,
       },
     },
-    async () => {
+    async (_args, ctx) => {
       try {
-        const { evaluation, errors } = await app.evaluateRanking();
+        const { evaluation, errors, model } = await app.evaluateRanking({
+          signal: ctx.mcpReq.signal,
+        });
         return ok(
           [
-            renderEval(evaluation),
+            renderEval(evaluation, model),
             ...(errors.length > 0 ? ['', `Failed: ${errors.join('; ')}`] : []),
           ].join('\n'),
           {
@@ -339,6 +341,13 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
               worseRank: v.worseRank,
               source: v.preference.source,
             })),
+            unjudged: evaluation.unjudged.map((u) => ({
+              better: u.preference.better,
+              worse: u.preference.worse,
+              missing: u.missing,
+            })),
+            errors,
+            ...(model !== undefined && { model }),
           },
         );
       } catch (err) {
@@ -352,15 +361,19 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     {
       title: 'Start a calibration round',
       description:
-        'Draws a stratified sample of cached postings with a recorded seed and returns them numbered. The operator ranks them by their own judgment, best opportunity first, BEFORE anything is scored; then calibration_submit records that ranking, scores the same slice, and measures agreement. The seed makes the draw reproducible; pass it back to redraw the same slice.',
+        'Draws a stratified sample of cached postings with a recorded seed and returns them numbered. The operator ranks them by their own judgment, best opportunity first, BEFORE anything is scored; then calibration_submit records that ranking, scores the same slice, and measures agreement. Starting again replaces a slice still waiting for its order. The seed makes the draw reproducible while the cache holds the same postings.',
       inputSchema: z.object({
         count: z.number().int().min(2).max(30).default(10).describe('How many postings to draw'),
-        seed: z.number().int().optional().describe('Redraw a previous slice by its recorded seed'),
+        seed: z
+          .number()
+          .int()
+          .optional()
+          .describe('Redraw a previous slice from the same cache by its recorded seed'),
       }),
       outputSchema: calibrationStartOutput,
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: false,
         openWorldHint: false,
       },
@@ -371,23 +384,15 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
           count,
           ...(seed !== undefined ? { seed } : {}),
         });
-        const summaries = await app.listPostings();
-        const byId = new Map(summaries.map((s) => [s.postingId, s]));
-        const slice = started.postingIds.map((postingId) => ({
-          postingId,
-          company: byId.get(postingId)?.company ?? '',
-          title: byId.get(postingId)?.title ?? '',
-        }));
-        const lines = slice.map((s, i) => `${i + 1}. ${s.company}: ${s.title} (${s.postingId})`);
         return ok(
           [
             `Calibration slice drawn (seed ${started.seed}). Rank every posting below by YOUR judgment, best first, before any scoring happens.`,
             '',
-            ...lines,
+            renderSlice(started.slice),
             '',
-            'Then call calibration_submit with ranking: the posting IDs in your order, best first.',
+            'Then call calibration_submit with ranking: the posting IDs in your order, best first. It scores the slice, one paid judge call per posting.',
           ].join('\n'),
-          { postingIds: started.postingIds, seed: started.seed, slice },
+          { postingIds: started.postingIds, seed: started.seed, slice: started.slice },
         );
       } catch (err) {
         return failure(err);
@@ -400,7 +405,7 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     {
       title: 'Submit the human ranking and measure agreement',
       description:
-        "Records the operator's ranking of the pending calibration slice, scores the same postings with the judge, and reports Spearman agreement plus the biggest disagreements with the dimension cells that drove them. The calibration is persisted; after adjusting weights or profile lines, calibration_rescore re-measures the same slice.",
+        "Records the operator's ranking of the pending calibration slice, scores the same postings with the judge, and reports Spearman agreement plus the biggest disagreements with the dimension cells that drove them. The order is saved before anything is scored; after a profile change, calibration_rescore re-measures the same slice. One paid judge call per posting, and it runs to the end even if the request times out: read fish://calibrations/latest before submitting the same order again. A record there with this order and no profileHash is still being scored: wait and read it again. If it stays that way, the run was cut off, and calibration_rescore measures it.",
       inputSchema: z.object({
         ranking: z
           .array(z.string())
@@ -421,7 +426,7 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
         });
         return ok(
           [
-            renderCalibration(record.humanRanking, record.rows, record.rho),
+            renderCalibration(record),
             ...(errors.length > 0 ? ['', `Failed: ${errors.join('; ')}`] : []),
           ].join('\n'),
           { ...record, errors },
@@ -437,7 +442,7 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     {
       title: 'Re-measure the last calibration under the current rubric',
       description:
-        'Re-scores the most recent calibration slice with the current weights and profile, and reports the new Spearman agreement against the recorded human ranking. Use after changing weights or sharpening the profile, to see whether the rubric moved toward the operator.',
+        'Re-scores the most recent calibration slice with the current weights and profile, and reports the new Spearman agreement against the recorded human ranking. Use after sharpening the profile, or after a code change to a weight, to see whether the ranking moved toward the operator. One paid judge call per posting, and it runs to the end even if the request times out: before calling again, wait for a record with a newer at in fish://calibrations/latest.',
       inputSchema: z.object({}),
       outputSchema: calibrationResultOutput,
       annotations: {
@@ -449,14 +454,14 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     },
     async () => {
       try {
-        const { record, errors, previousRho } = await app.rescoreCalibration();
+        const { record, errors, previous } = await app.rescoreCalibration();
         return ok(
           [
-            `Previous rho: ${previousRho === null || previousRho === undefined ? 'n/a' : previousRho.toFixed(2)}`,
-            renderCalibration(record.humanRanking, record.rows, record.rho),
+            ...(previous ? [renderPrevious(previous, record)] : []),
+            renderCalibration(record),
             ...(errors.length > 0 ? ['', `Failed: ${errors.join('; ')}`] : []),
           ].join('\n'),
-          { ...record, previousRho: previousRho ?? null, errors },
+          { ...record, previousRho: previous?.rho ?? null, errors },
         );
       } catch (err) {
         return failure(err);
@@ -469,7 +474,7 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     {
       title: 'Write the candidate profile',
       description:
-        'Replaces the profile wholesale. The profile is the judgment target and is sent verbatim to the judge on every scoring call, so keep contact details out and role-relevant facts in: target roles, level, location and remote constraint, compensation floor, core skills, domains, hard constraints.',
+        'Replaces the profile wholesale and keeps the previous one as fish.md.bak. The profile is the judgment target and is sent verbatim to the judge on every scoring call, so keep contact details out and role-relevant facts in: target roles, level, location and remote constraint, compensation floor, core skills, domains, hard constraints. Put what the operator does not want as bullets under a "## Don\'t want" heading: the judge asks about each bullet there, and about no other heading. Any change makes every saved score stale, so the next triage pays to score again.',
       inputSchema: z.object({ content: z.string().describe('Full new profile markdown') }),
       outputSchema: profileUpdateOutput,
       annotations: {
@@ -481,8 +486,8 @@ export const registerTools = (server: McpServer, app: CareerApplication): void =
     },
     async ({ content }) => {
       try {
-        await app.updateProfile(content);
-        return ok('Profile written.', { written: true });
+        const update = await app.updateProfile(content);
+        return ok(renderProfileUpdate(update), { written: true, ...update });
       } catch (err) {
         return failure(err);
       }

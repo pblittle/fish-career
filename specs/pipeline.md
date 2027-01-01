@@ -69,6 +69,17 @@ boundary below are the answer.
   which is the same for every install. The listing then stamps tracking
   parameters on each role URL, and the adapter removes them, so a posting
   keeps the plain URL.
+- A board's strings are untrusted. Control characters, terminal escape
+  sequences and bidirectional overrides among them, are removed where a board's
+  answer is parsed and where a cached file is read; newlines and tabs stay. A
+  header field is one line, whatever the board sent, and is read only from
+  above the first blank line, so neither a title nor the body can write
+  another field.
+- The watchlist changes in one step, read to write, so overlapping adds and
+  removes in one fish process each take effect; two processes writing at the
+  same moment can still lose one. A `watchlist.json` that does not parse, or holds no
+  valid entry, refuses with `WATCHLIST_UNREADABLE`; it is never an empty
+  watchlist.
 - Remote postings only. Every observed remote posting is marked seen, written
   or not, unless its title is on the skip list; later polls deliver arrivals
   only. The seen index is guarded like the verdict store: a corrupt
@@ -98,9 +109,10 @@ boundary below are the answer.
   the remote check and before admission, fetch sets aside an unseen posting
   whose title matches: it costs no detail fetch, counts as an off-target drop,
   and is never marked seen, so deleting the phrase lets the next poll admit
-  it. A posting already in the cache stays there, and triage sets it aside
-  too. A missing file skips nothing; a file that cannot be read fails the
-  fetch or triage that reads it.
+  it. A posting already in the cache stays there; triage and the calibration
+  draw set it aside too, and so does the arrivals list unless it was already
+  graded. Triage names the titles it set aside. A missing file skips nothing; a
+  file that cannot be read fails whatever reads it.
 - A body too thin to score is resolved through the provider's detail
   endpoint, or dropped as thin text if it stays thin; the split drop reasons
   are in [`specs/quality.md`](./quality.md). A detail read that fails costs
@@ -129,26 +141,44 @@ boundary below are the answer.
 - Every row a whole-cache run scores checkpoints to the ledger immediately; a
   crash loses at most the row in flight. A run over named postings is a spot
   check: it scores and traces but leaves the ledger alone, so it neither
-  settles nor refreshes those entries.
+  settles nor refreshes those entries. So does a score from the stand-in judge,
+  which is not a judgment: switching the real judge on scores everything the
+  stand-in answered. A mark a stand-in run left before this rule stays until
+  a rescore or a profile change; naming the posting gives it a real answer and
+  leaves the mark.
+- A triage or an evaluation stops before its next judge call when its caller has
+  gone, such as an MCP request that was cancelled or timed out. The rows a
+  triage already scored stay in the ledger, so the next run asks only about the
+  rest. A calibration runs to the end, at most 30 calls: nothing marks its
+  progress, so a stopped one would be paid for again in full.
+- A run in which every posting failed throws `JUDGE_FAILED` with the first
+  failures in the message.
 - Ranking: a blocker at 0.5 or above demotes a row below every clean row,
   regardless of composite, and so does a "Don't want" item at 0.75 or above.
   The table names each such item. Neither changes the composite.
-  Region-labelled variants of one vacancy collapse
-  to one row that names the other offices; a bare base title stays its own
-  row, because hiding a distinct posting is worse than showing a duplicate.
+  Titles that differ only in a trailing `(office)` collapse to one row that
+  names the other offices and their posting IDs. The words in the brackets must
+  be "Remote" or part of that posting's own location, so "Engineer (Backend)"
+  and "Engineer (Frontend)" stay two rows, and so do two postings
+  with the same bare title or the same office: hiding a distinct posting is worse than showing a duplicate.
+- Each row carries the posting's location, pay, link, and publication date, so
+  a reader can act on it without a second lookup.
 - The ledger records score plus provenance (profile hash, rubric version). A
   profile or rubric change re-scores stale entries on the next run; the
   operator never babysits invalidation.
 - A run with nothing to score throws `NOTHING_TO_SCORE`. Its message says
-  whether the cache is empty or every posting is already scored under the
-  current profile and rubric, because the two call for different next steps.
+  whether the cache is empty, every posting is already scored under the current
+  profile and rubric, or every title is on the skip list, because each calls for
+  a different next step.
 
 ### saved ranking: the last judgment, read back
 
 - `savedRanking()` rebuilds the ranked, collapsed rows from the answers in
   `state/traces.jsonl`. It asks no judge, needs no key, and writes nothing.
 - Each cached posting uses its newest answer from the current rubric version,
-  whichever run asked for it. A failed call, another rubric's answer, and the
+  whichever run asked for it, and one made under the profile in use outranks a
+  newer one made under another: a profile tried and taken back does not leave
+  its scores in the table. A failed call, another rubric's answer, and the
   stand-in judge's answer (`fake-judge`) are passed over, so none of them
   replaces a real one.
 - `stale` marks a row whose answer was made under another profile. The row
@@ -157,24 +187,43 @@ boundary below are the answer.
   the profile lists them now. An answer from before the list was asked about
   has no `dontWant`: not asked is not a no.
 - `foldedIds` names the postings a row stands for besides its own, so a grade
-  on any of them can be found. `triage_postings` does not return it.
+  on any of them can be found. A triage row carries it only when it folded
+  something.
 - `unanswered` counts the cached postings with no answer to build a row from,
-  and `offTarget` those set aside by the skip list, as in triage.
+  and `offTarget` those set aside by the skip list, as in triage. `due` counts
+  the postings a plain triage would score, from the ledger as triage counts
+  them, so a price quoted before a run is the price of the run.
 - No profile refuses with `NO_PROFILE`. A trace file that exists and cannot be
   read, or that holds no readable record, refuses with `TRACES_UNREADABLE`
   rather than reading as an empty ranking. A broken line beside good ones is
   skipped, because a run cut off mid-write leaves one.
+- `fish triage --saved` prints it, so a run that was interrupted, or that
+  scored only what was new, never hides the rest of the table behind a paid
+  rescore. With no real judge's answer it says so instead of printing an empty
+  table.
 
 ### evaluate and calibrate: the measurements
 
+- A profile write replaces the whole text and keeps the previous one as
+  `fish.md.bak`: a profile written in a chat has no other copy, and a grade or
+  score names it only by hash. The write answers with the "Don't want" items it
+  read and the number of saved scores it made stale, because both decide what
+  the next triage asks and costs.
 - `evaluate`: pairwise preferences in `preferences.json`, each quoting the
-  profile line it came from. The ranking must satisfy all of them.
+  profile line it came from. The ranking must satisfy all of them. A pair with a
+  posting that is not cached or did not score is counted apart and named, never
+  as satisfied.
 - A golden fixture of recorded judge answers runs the same eval in CI with no
   network and no key.
 - `calibrate`: optional and stronger. Spearman agreement against a hand-ranked
   slice, for when an operator will rank one. The submitted ranking must be a
   permutation of the slice — every posting exactly once, nothing from outside
-  it; anything else fails with `INVALID_RANKING`.
+  it; anything else fails with `INVALID_RANKING` and the IDs that are wrong. A
+  slice is drawn only when a profile and a judge are there to measure it.
+- A calibration record keeps the whole human order, even for postings the judge
+  failed on: the correlation leaves those out, and the next rescore can measure
+  them. It also keeps the profile hash, rubric version, and model, so a rescore
+  says what changed since. A rescore that scores nothing saves nothing.
 
 ### Layout: the application core, ports, and adapters
 
@@ -217,7 +266,7 @@ filename. Ledger entries, traces, calibrations, preferences, the MCP tools,
 and the CLI all speak IDs. The filesystem adapter maps ID to file. A filename in a
 ledger or preferences entry is normalized to its ID on read. On input, a `.txt` suffix is accepted and
 stripped. On read, an ID is checked against the cache-ID alphabet
-(`^[a-z0-9]+(?:-[a-z0-9]+)*$`) before any filesystem access; anything else is
+(`^-?[a-z0-9]+(?:-[a-z0-9]+)*$`) before any filesystem access; anything else is
 a miss and cannot name a file outside the postings directory.
 
 ### Posting URLs
@@ -258,8 +307,9 @@ watched.
   to the last rung) and a confidence in 0..1. A malformed answer fails that
   posting loudly rather than being clamped.
 - Watchlist entries and preferences: invalid entries are dropped on read, not
-  trusted. The watchlist store never writes over a file that holds entries it
-  dropped or could not parse; an add or remove refuses until the file is fixed.
+  trusted; a file that does not parse is refused, not read as empty. The
+  watchlist store never writes over a file that holds entries it dropped or
+  could not parse; an add or remove refuses until the file is fixed.
 - The ledger: a corrupt ledger refuses the whole-cache run with
   `LEDGER_UNREADABLE` before any judge call and is never overwritten. Triage
   by explicit posting ID neither reads nor marks the ledger, so it still works.
@@ -267,7 +317,8 @@ watched.
 ### Determinism
 
 - Calibration draws use a seeded random source; the seed is recorded with the
-  pending slice, and `--seed` redraws it.
+  pending slice, and `--seed` redraws it while the cache holds the same
+  postings.
 
 ### Errors
 
@@ -281,11 +332,18 @@ The codes, and which tool raises each:
 
 - The `fish` CLI is the blessed interface; every command is in
   [`docs/reference/cli.md`](../docs/reference/cli.md).
-- `triage` exits non-zero when no posting could be scored; a partial run
-  prints its failures and exits zero, because its rows are already persisted.
-- `postings explain` returns the raw typed answers and cost for one posting;
-  `--dry-run` prints the request without sending it. `calibrate reuse` redraws
-  the pending slice from its recorded seed.
+- Every command but `mcp`, which only starts the server, declares the words and
+  flags it takes in
+  `src/interfaces/cli/args.ts`. An unknown flag, a missing value, or a word left
+  over is refused before anything runs, and `--help` anywhere only prints the
+  usage: a mistyped command must not poll, score, or replace anything.
+- `triage`, `evaluate`, and `calibrate` exit non-zero when no posting could be
+  scored, and `fetch` when no board could be read; a partial run prints its
+  failures and exits zero, because its rows are already persisted.
+- `postings explain` returns what each number means by the nearest rubric step,
+  the raw typed answers, and the cost for one posting;
+  `--dry-run` prints the request without sending it. `calibrate reuse` prints
+  the pending slice as it was drawn.
 - The MCP server (`fish-career` over stdio) and the CLI are thin surfaces over
   one application core; a score means the same thing however it was asked for.
 
@@ -306,7 +364,8 @@ model records the name the request asked for.
 
 One `runId` is generated per scoring call (triage, evaluation, calibration,
 explain), so every trace can be read back as a run. The run ID is returned by
-`rankPostings` and surfaced by the `triage_postings` tool and `fish triage`.
+`rankPostings` and surfaced by the `triage_postings` tool, and by `fish triage`
+when a posting failed.
 
 ### Trace readers
 
@@ -330,7 +389,9 @@ whole file with `ok: false` when it cannot be read.
 
 `fish://runs/latest` returns the most recent run (`{ runId, records }`) and
 `fish://runs/{runId}` returns one run by ID; an unknown run is a
-protocol-level not-found.
+protocol-level not-found. `fish://ranking/latest` returns the saved ranking,
+each row with `demoted` beside `stale`, so an agent asked about "the ranking"
+reads the whole table rather than whichever run came last.
 
 ## Non-goals
 

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  corruptLedger,
   corruptSeenStore,
   fixedClock,
   memoryCalibrationStore,
@@ -17,6 +18,7 @@ import {
 import { memoryProvider } from '../adapters/fake/providers.js';
 import { fakeJudge } from '../adapters/judge/fake.js';
 import type { Posting } from '../domain/posting.js';
+import { profileHash, RUBRIC_VERSION } from '../domain/rubric.js';
 import type { CareerDependencies } from './dependencies.js';
 import { fetchPostings } from './fetch-postings.js';
 import { recallPostings } from './recall.js';
@@ -55,6 +57,8 @@ const honorPosting = (id: string): Posting => ({
   text: 'y'.repeat(200),
 });
 
+const PROFILE = 'Remote US only.';
+
 const harness = (over: Partial<CareerDependencies> = {}) => {
   const vida = [
     vidaPosting(1),
@@ -75,11 +79,15 @@ const harness = (over: Partial<CareerDependencies> = {}) => {
     seen: memorySeenStore(),
     verdicts: memoryVerdictStore(),
     ledger: memoryLedger({
-      [`vida-${uuid(1)}`]: { score: 0.71, profileHash: 'p', rubric: 1 },
+      [`vida-${uuid(1)}`]: {
+        score: 0.71,
+        profileHash: profileHash(PROFILE),
+        rubric: RUBRIC_VERSION,
+      },
     }),
     traces,
     traceReader: memoryTraceReader(traces.records),
-    profile: memoryProfileStore('Remote US only.'),
+    profile: memoryProfileStore(PROFILE),
     watchlist: memoryWatchlistStore([
       { name: 'Vida', provider: 'lever', slug: 'vida' },
       { name: 'Honor', provider: 'greenhouse', slug: 'honor' },
@@ -202,6 +210,34 @@ describe('recallPostings, the known-item case log', () => {
     ]);
   });
 
+  it('never states a score or a file it did not check', async () => {
+    const h = await afterFirstPoll();
+    const recall = async (over: Partial<CareerDependencies>) => {
+      const url = `https://jobs.lever.co/vida/${uuid(1)}`;
+      return (await recallPostings({ ...h.deps, ...over })({ urls: [url] }))[0];
+    };
+    expect(await recall({ profile: memoryProfileStore('Another profile.') })).toMatchObject({
+      score: 0.71,
+      stale: true,
+    });
+    const unreadable = await recall({ ledger: corruptLedger() });
+    expect(unreadable?.stage).toBe('written');
+    expect(unreadable).not.toHaveProperty('score');
+    expect(await recall({ postings: memoryPostingRepository() })).toMatchObject({
+      stage: 'written',
+      fileMissing: true,
+    });
+  });
+
+  it('names the skip-list phrase that would keep a dropped posting out of the next fetch', async () => {
+    const h = await afterFirstPoll();
+    const [dropped] = await recallPostings({
+      ...h.deps,
+      skipTitles: memorySkipTitlesStore(['role 3']),
+    })({ urls: [`https://jobs.lever.co/vida/${uuid(3)}`] });
+    expect(dropped).toMatchObject({ stage: 'dropped', phrase: 'role 3', days: 31 });
+  });
+
   it('says where fish cannot follow a URL at all', async () => {
     const h = await afterFirstPoll();
     const cases = await recallPostings(h.deps)({
@@ -256,7 +292,7 @@ describe('recallPostings, the known-item case log', () => {
 
   it('calls a Greenhouse job unwatched when no Greenhouse board is', async () => {
     const h = harness();
-    await h.deps.watchlist.write([{ name: 'Vida', provider: 'lever', slug: 'vida' }]);
+    await h.deps.watchlist.update(() => [{ name: 'Vida', provider: 'lever', slug: 'vida' }]);
     const [job] = await recallPostings(h.deps)({
       urls: ['https://careers.example.com/jobs?gh_jid=8297124002'],
     });

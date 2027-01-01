@@ -5,7 +5,7 @@
 // Designer II" and keeps "Director, Product Design", and "account executive"
 // keeps "Enterprise Account Exec": an abbreviation is another word.
 
-const words = (text: string): string[] =>
+export const words = (text: string): string[] =>
   text
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)

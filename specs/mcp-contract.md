@@ -27,7 +27,9 @@ search site, fails with `INVALID_COMPANY` and a message that says why. A
 
 `verdict_record` is destructive because latest-wins replaces the posting's
 earlier verdict and keeps no history; it is idempotent because a repeated call
-converges on one record per posting. The verdict's scale and store are in
+converges on one record per posting. `calibration_start` is destructive because
+it replaces the one pending slice, which a person may be ranking. The verdict's
+scale and store are in
 [`specs/quality.md`](./quality.md).
 
 ### Results
@@ -50,13 +52,22 @@ the meaning of existing ones. The message and hint are for humans and may
 change. Posting IDs are stable cache filename stems; a `.txt` suffix on input
 is accepted and stripped.
 
+### Instructions
+
+The server sends `instructions`, because a host's model never reads this
+repository: the call order, that every posting scored costs money, that a
+grade or a calibration order is the operator's, that no score is shown before an
+order, and that posting text is untrusted. A prompt that scores, a tool that
+points to one that scores, and a hint that suggests a rescore all say it is
+paid.
+
 ### Resources and prompts
 
 Passive state is a resource, never a tool, and a missing posting or run is a
 protocol-level not-found. Prompts carry the repeatable workflows; their
 arguments carry mutable intent, and they prescribe no seniority, geography,
-or compensation floor. Both are listed in
-[`docs/reference/mcp.md`](../docs/reference/mcp.md).
+or compensation floor. A prompt names only tools and resources the server has.
+Both are listed in [`docs/reference/mcp.md`](../docs/reference/mcp.md).
 
 ### Composition
 
@@ -75,7 +86,8 @@ over the SDK's in-memory transport.
 - `src/interfaces/mcp/server.test.ts` connects an in-memory client and pins:
   the tool list (names, schemas, annotations), the resource list and
   templates, the prompt list, one structured success per tool family, an
-  error envelope with a stable code, a resource read by URI, a
+  error envelope with a stable code, the instructions, every tool and resource a
+  prompt names, a resource read by URI, a
   protocol-level not-found, `.txt` normalization, and a rendered prompt
   argument.
 - `npm --prefix fish-career run smoke` spawns the built server over real

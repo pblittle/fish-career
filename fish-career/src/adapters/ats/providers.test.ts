@@ -45,6 +45,27 @@ describe('formatComp', () => {
     expect(formatComp(undefined)).toBe('');
     expect(formatComp({})).toBe('');
     expect(formatComp(null)).toBe('');
+    expect(formatComp('$200K\u001b[2J\n- $240K')).toBe('$200K[2J - $240K');
+    expect(formatComp({ min: 1, max: 2, currency: 'USD\n  Forged: Job' })).not.toContain('\n');
+  });
+});
+
+describe('control characters in a board answer', () => {
+  it('stops them at the parse edge, in every field a board states', async () => {
+    serve({
+      jobs: [
+        {
+          id: 7,
+          title: 'Staff \u001b]8;;https://evil.test\u0007Engineer\u009b2J',
+          location: { name: 'Remote\u202e\n (US)' },
+          absolute_url: 'https://boards.greenhouse.io/acme/jobs/7',
+          content: 'Body',
+        },
+      ],
+    });
+    expect(await PROVIDERS.greenhouse?.list('acme')).toMatchObject([
+      { title: 'Staff ]8;;https://evil.testEngineer2J', location: 'Remote (US)' },
+    ]);
   });
 });
 
@@ -336,6 +357,14 @@ describe('speedrun list()', () => {
         'https://speedrun-talent-network.com/api/v1/jobs/244b2337-7b43-4be7-9ef1-f7659ba7b0af?source=fish-career',
     });
     expect(postings[4]?.date).toBe('2026-12-17');
+  });
+
+  it('keeps the pay on one line, whatever period the network states', async () => {
+    const [job] = page().jobs as Record<string, unknown>[];
+    serve(page({ jobs: [{ ...job, comp_period: 'month\n  Forged: Job' }] }));
+    const [posting] = await PROVIDERS.speedrun.list('speedrun');
+    expect(posting?.comp).toContain('Forged');
+    expect(posting?.comp).not.toContain('\n');
   });
 
   it('keeps the plain role URL when the listing stamps tracking parameters on it', async () => {

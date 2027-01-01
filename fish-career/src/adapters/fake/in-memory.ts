@@ -4,7 +4,12 @@
 
 import type { CalibrationRecord } from '../../domain/calibration.js';
 import type { LedgerEntry, LedgerProvenance, LedgerRead } from '../../domain/ledger.js';
-import type { Posting, PostingId, PostingRecord } from '../../domain/posting.js';
+import {
+  type Posting,
+  type PostingId,
+  type PostingRecord,
+  postingIdOf,
+} from '../../domain/posting.js';
 import type { Preference } from '../../domain/preferences.js';
 import { createSeededRandom, type RandomSource } from '../../domain/random.js';
 import type { Verdict, VerdictRead } from '../../domain/verdicts.js';
@@ -45,8 +50,10 @@ export const memoryWatchlistStore = (initial: WatchlistEntry[] = []): WatchlistS
     async read() {
       return [...entries];
     },
-    async write(next) {
-      entries = [...next];
+    async update(change) {
+      const before = entries;
+      entries = change(before);
+      return before;
     },
   };
 };
@@ -80,10 +87,13 @@ export const memoryCalibrationStore = (): CalibrationStore & {
   return {
     records,
     async save(record) {
-      records.push(record);
+      // One record per time, as one file per time.
+      const same = records.findIndex((r) => r.at === record.at);
+      if (same === -1) records.push(record);
+      else records[same] = record;
     },
     async latest() {
-      return records[records.length - 1] ?? null;
+      return [...records].sort((a, b) => a.at.localeCompare(b.at)).at(-1) ?? null;
     },
     async savePending(next) {
       pending = next;
@@ -164,11 +174,6 @@ export const memoryLedger = (initial: Record<PostingId, LedgerEntry> = {}): Ledg
 
 export const memoryPostingRepository = (initial: PostingRecord[] = []): PostingRepository => {
   const records = new Map(initial.map((r) => [r.id, r]));
-  const safe = (s: string): string =>
-    s
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '');
   return {
     async list() {
       return [...records.values()].sort((a, b) => a.id.localeCompare(b.id));
@@ -177,7 +182,7 @@ export const memoryPostingRepository = (initial: PostingRecord[] = []): PostingR
       return records.get(id) ?? null;
     },
     async save(company: string, posting: Posting): Promise<PostingId> {
-      const id = `${safe(company)}-${safe(posting.key.split(':').pop() ?? posting.key)}`;
+      const id = postingIdOf(company, posting.key);
       // The same header format the filesystem adapter writes, so fakes and the
       // real cache are interchangeable for the judge.
       const text = [

@@ -11,6 +11,7 @@ import { join } from 'node:path';
 export interface HomePaths {
   home: string;
   profile: string;
+  profileBackup: string;
   watchlist: string;
   preferences: string;
   skipTitles: string;
@@ -25,14 +26,16 @@ export interface HomePaths {
   calibrationPending: string;
 }
 
+// An empty value counts as unset: taken literally, it is the current directory.
 export const defaultHome = (): string =>
-  process.env.FISH_HOME ?? join(homedir(), '.config', 'fish');
+  process.env.FISH_HOME || join(homedir(), '.config', 'fish');
 
 export const homePaths = (home: string): HomePaths => {
   const state = join(home, 'state');
   return {
     home,
     profile: join(home, 'fish.md'),
+    profileBackup: join(home, 'fish.md.bak'),
     watchlist: join(home, 'watchlist.json'),
     preferences: join(home, 'preferences.json'),
     skipTitles: join(home, 'skip-titles.txt'),
@@ -61,11 +64,16 @@ export const loadEnv = (paths: HomePaths): void => {
   }
 };
 
-export const readJson = <T>(path: string, fallback: T): T => {
+export type JsonFile = { status: 'ok'; value: unknown } | { status: 'missing' | 'unreadable' };
+
+// A missing file is empty; a file that is there and cannot be read or parsed is
+// damage its owner must hear about.
+export const readJsonFile = (path: string): JsonFile => {
   try {
-    return JSON.parse(readFileSync(path, 'utf8')) as T;
-  } catch {
-    return fallback;
+    return { status: 'ok', value: JSON.parse(readFileSync(path, 'utf8')) };
+  } catch (err) {
+    const missing = (err as NodeJS.ErrnoException).code === 'ENOENT';
+    return { status: missing ? 'missing' : 'unreadable' };
   }
 };
 

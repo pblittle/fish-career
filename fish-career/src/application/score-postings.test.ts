@@ -34,7 +34,7 @@ const deps = (over: Partial<CareerDependencies> = {}): CareerDependencies => ({
   traces: memoryTraceSink(),
   traceReader: memoryTraceReader(),
   profile: { read: async () => '', write: async () => {} },
-  watchlist: { read: async () => [], write: async () => {} },
+  watchlist: { read: async () => [], update: async () => [] },
   preferences: { read: async () => [] },
   calibrations: {
     save: async () => {},
@@ -59,10 +59,13 @@ describe('scorePostings', () => {
   it('scores every record, marks the ledger when asked, and traces each call', async () => {
     const ledger = memoryLedger();
     const traces = memoryTraceSink();
-    const result = await scorePostings(deps({ ledger, traces }))([record('a'), record('b')], {
-      profile: PROFILE,
-      markLedger: true,
-    });
+    const judge = {
+      ask: async (s: string) => ({ ...(await fakeJudge.ask(s)), model: 'jev-test' }),
+    };
+    const result = await scorePostings(deps({ judge, ledger, traces }))(
+      [record('a'), record('b')],
+      { profile: PROFILE, markLedger: true },
+    );
     expect(result.errors).toEqual([]);
     expect(result.rows.map((r) => r.postingId)).toEqual(['a', 'b']);
     expect((await ledger.read()).entries.a?.score).toBeGreaterThan(0);
@@ -70,7 +73,7 @@ describe('scorePostings', () => {
     expect(traces.records[0]).toMatchObject({
       postingId: 'a',
       status: 'ok',
-      model: 'fake-judge',
+      model: 'jev-test',
       rubric: 2,
       attempts: 1,
       version: 'test-1',

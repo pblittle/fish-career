@@ -10,7 +10,8 @@ export interface Arrival {
   title: string;
   comp: string;
   postingId: PostingId;
-  file: string;
+  location: string;
+  url: string;
 }
 
 // Why a posting never reached the cache. notRemote and offTarget are counted
@@ -124,13 +125,6 @@ export const fetchPostings =
       const provider = deps.providers[c.provider];
       if (!provider) {
         outcome.failures.push(`${c.name}: unknown provider ${c.provider}`);
-        outcome.perCompany.push({
-          name: c.name,
-          total: 0,
-          remote: 0,
-          written: 0,
-          drops: { notRemote: 0, offTarget: 0, thinText: 0, outOfWindow: 0 },
-        });
         continue;
       }
       let postings: Posting[];
@@ -138,13 +132,6 @@ export const fetchPostings =
         postings = await provider.list(c.slug);
       } catch (err) {
         outcome.failures.push(`${c.name}: ${String((err as Error).message ?? err)}`);
-        outcome.perCompany.push({
-          name: c.name,
-          total: 0,
-          remote: 0,
-          written: 0,
-          drops: { notRemote: 0, offTarget: 0, thinText: 0, outOfWindow: 0 },
-        });
         continue;
       }
       const remote = postings.filter((p) => p.remote);
@@ -226,7 +213,8 @@ export const fetchPostings =
               title: p.title,
               comp: p.comp || 'not stated',
               postingId,
-              file,
+              location: p.location,
+              url: p.url,
             });
             written += 1;
           }

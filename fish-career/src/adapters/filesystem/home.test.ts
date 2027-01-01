@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { relative, sep } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { homePaths, isUsableApiKey } from './home.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { defaultHome, homePaths, isUsableApiKey } from './home.js';
 
 // A home can be a checkout of this repository. A file git tracks there is
 // deleted from the home by any later commit that removes it from the repo:
@@ -28,6 +28,17 @@ describe('the fish home and git', () => {
   it('keeps the profile in fish.md, and still ignores its former name', () => {
     expect(relative(`${sep}home`, homePaths(`${sep}home`).profile)).toBe('fish.md');
     expect(ignored.has('/profile.md')).toBe(true);
+  });
+});
+
+describe('defaultHome', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('takes FISH_HOME, and never the current directory for an empty value', () => {
+    vi.stubEnv('FISH_HOME', '/somewhere');
+    expect(defaultHome()).toBe('/somewhere');
+    vi.stubEnv('FISH_HOME', '');
+    expect(defaultHome().endsWith(['.config', 'fish'].join(sep))).toBe(true);
   });
 });
 

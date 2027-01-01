@@ -96,7 +96,7 @@ describe('recordVerdict', () => {
     await h.app.recordVerdict({ postingId: 'acme-1', label: 3 });
     const regrade = await h.app.recordVerdict({ postingId: 'acme-1.txt', label: 1 });
     expect(regrade.verdict.postingId).toBe('acme-1');
-    expect(regrade.replaced).toBe(true);
+    expect(regrade).toMatchObject({ replaced: true, previousLabel: 3 });
     expect(regrade.graded).toBe(1);
     expect(regrade.pending).toBe(1);
     const stored = await h.deps.verdicts.read();
@@ -128,6 +128,19 @@ describe('recordVerdict', () => {
       corrupt.app.recordVerdict({ postingId: 'acme-1', label: 2 }),
     ).rejects.toMatchObject({ code: 'VERDICTS_UNREADABLE' });
     expect(saved).toBe(0);
+  });
+
+  it('records nothing when it cannot finish the reply', async () => {
+    const verdicts = memoryVerdictStore();
+    const h = harness({ verdicts });
+    await h.app.fetchPostings();
+    h.deps.skipTitles = {
+      read: async () => {
+        throw new Error('EISDIR');
+      },
+    };
+    await expect(h.app.recordVerdict({ postingId: 'acme-1', label: 3 })).rejects.toThrow('EISDIR');
+    expect((await verdicts.read()).verdicts).toEqual({});
   });
 
   it('refuses to save a grade while there is no profile to stamp it with', async () => {

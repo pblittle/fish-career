@@ -2,7 +2,7 @@
 // API returns whatever the model emitted, so every probability is clamped at
 // this boundary before it can reach the composite, the ledger, or the table.
 
-import type { PostingId } from './posting.js';
+import type { PostingId, PostingRecord } from './posting.js';
 import { DIMENSIONS, dontWantId } from './rubric.js';
 
 export interface JevAnswers {
@@ -14,7 +14,13 @@ export interface JevAnswers {
   } & Record<string, unknown>;
 }
 
-export interface TriageRow {
+// What a reader needs to act on a row without a second lookup. Absent on a row
+// rebuilt from answers that were saved without the posting.
+export type RowPosting = Partial<
+  Pick<PostingRecord, 'location' | 'compensation' | 'url' | 'published'>
+>;
+
+export interface TriageRow extends RowPosting {
   postingId: PostingId;
   title: string;
   company: string;
@@ -24,11 +30,19 @@ export interface TriageRow {
   // How likely the job includes each thing the profile does not want. Absent
   // when the judge was not asked, which is not the same as a no.
   dontWant?: { item: string; probability: number }[];
+  // The offices of the other postings this row stands for, and their IDs.
   variants?: string[];
+  foldedIds?: PostingId[];
 }
 
 // The model the stand-in judge names, so its answers can be told from real ones.
 export const FAKE_JUDGE_MODEL = 'fake-judge';
+
+// Said wherever a run's scores are shown, so practice is never read as advice.
+export const standInNote = (model: string | undefined): string =>
+  model === FAKE_JUDGE_MODEL
+    ? 'Scored by the stand-in judge (FISH_JUDGE=fake): keyword rules for practice only, not a judgment of these postings. Nothing was marked as scored.'
+    : '';
 
 const finite = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
@@ -49,7 +63,7 @@ export const composite = (answers: JevAnswers): number =>
 export const rowFromAnswers = (
   postingId: PostingId,
   answers: JevAnswers,
-  meta: { title: string; company: string; dontWant?: string[] },
+  meta: { title: string; company: string; dontWant?: string[] } & RowPosting,
 ): TriageRow => {
   const dims: TriageRow['dims'] = {};
   for (const d of DIMENSIONS) {
@@ -62,6 +76,10 @@ export const rowFromAnswers = (
     postingId,
     title: meta.title,
     company: meta.company,
+    ...(meta.location !== undefined && { location: meta.location }),
+    ...(meta.compensation !== undefined && { compensation: meta.compensation }),
+    ...(meta.url !== undefined && { url: meta.url }),
+    ...(meta.published !== undefined && { published: meta.published }),
     composite: composite(answers),
     dims,
     blocker: probability(answers.hard_blocker?.noul),

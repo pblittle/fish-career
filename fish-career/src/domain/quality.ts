@@ -116,8 +116,8 @@ export const renderQualityReport = (report: QualityReport): string => {
     `ranking quality against ${report.labeled} labeled postings (${report.scored} scored, k=${report.k})`,
     '',
     `pairwise accuracy  ${pct(report.pairwiseAccuracy)}  ${bar(report.pairwiseAccuracy ?? 0)}`,
-    `kendall tau        ${pct(report.kendallTau)}  ${bar(((report.kendallTau ?? 0) + 1) / 2)}`,
-    `spearman rho       ${pct(report.spearman)}  ${bar(((report.spearman ?? 0) + 1) / 2)}`,
+    `kendall tau        ${pct(report.kendallTau)}  ${bar(report.kendallTau ?? 0)}`,
+    `spearman rho       ${pct(report.spearman)}  ${bar(report.spearman ?? 0)}`,
     `precision@${report.k}       ${pct(report.precisionAtK)}  ${bar(report.precisionAtK ?? 0)}`,
     `ndcg@${report.k}            ${pct(report.ndcgAtK)}  ${bar(report.ndcgAtK ?? 0)}`,
     `blockers below clean rows: ${report.blockersBelowClean ? 'yes' : 'NO'}`,
@@ -128,8 +128,12 @@ export const renderQualityReport = (report: QualityReport): string => {
   for (const entry of report.ranked) {
     const rank = entry.missing ? ' -' : String(entry.rank).padStart(3);
     const match = entry.missing ? ' n/a' : `${Math.round(entry.composite * 100)}%`;
+    const blocker = entry.missing ? 'n/a ' : entry.blocker.toFixed(2);
+    const posting = entry.missing
+      ? `${entry.postingId} (not scored)`
+      : `${entry.company}: ${entry.title} (${entry.postingId})`;
     lines.push(
-      `${rank}   ${entry.label}      ${match.padStart(5)}  ${entry.blocker.toFixed(2)}    ${entry.company}: ${entry.title} (${entry.postingId})`,
+      `${rank.padStart(3)}   ${entry.label}      ${match.padStart(5)}  ${blocker}    ${posting}`,
     );
   }
   lines.push('', `weight sensitivity, top-${report.k} overlap and max rank shift per dimension:`);

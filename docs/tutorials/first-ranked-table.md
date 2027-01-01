@@ -41,8 +41,8 @@ fish quality
 ranking quality against 17 labeled postings (16 scored, k=5)
 
 pairwise accuracy  89.0%  ##############..
-kendall tau        67.9%  #############...
-spearman rho       84.1%  ###############.
+kendall tau        67.9%  ###########.....
+spearman rho       84.1%  #############...
 precision@5       100.0%  ################
 ndcg@5            95.4%  ###############.
 blockers below clean rows: yes
@@ -82,9 +82,11 @@ fish watchlist probe langchain
 
 ```text
 Probe of "langchain":
-ashby: <n> postings
+ashby: <n> postings, such as <title> | <title> | <title>
+
+Nothing from:
+<provider>: <why>
 ...
-ashby: <three sample titles>
 ```
 
 The titles confirm it is the company you meant. Add it:
@@ -106,6 +108,8 @@ fish fetch
 LangChain: <total> postings, <remote> remote, <new> new
 
 <new> new postings written to the cache.
+  LangChain: <title> (<pay>) [<postingId>]
+  ...
 Dropped before writing: <n> not remote, 0 off target, 0 too thin to score, <n> out of window.
 First run: only postings newer than 14 days were written.
 Rank them with: fish triage
@@ -123,10 +127,12 @@ fish triage
 ```
 
 ```text
-rank  posting                                        match  skills  level  loc    comp   domain  track  blocker
-  1  LangChain: <title>                              <n>%   <n>%   <n>%   <n>%   <n>%   <n>%   <n>%   0.05
+rank  match  skills   level     loc    comp  domain   track   blocker  posting
+   1   <n>%    <n>%    <n>%    <n>%    <n>%    <n>%    <n>%      0.05  LangChain: <title> [<postingId>]
 ...
-Run <run id>.
+Read one: fish postings read <postingId>. Grade it: fish arrivals grade <postingId> <0-3>.
+
+Scored by the stand-in judge (FISH_JUDGE=fake): keyword rules for practice only, not a judgment of these postings. Nothing was marked as scored.
 ```
 
 Each row is six scored dimensions, their weighted composite (`match`), and
@@ -152,16 +158,17 @@ fish triage
 ```
 
 ```text
-rank  posting                                        match  skills  level  loc    comp   domain  track  blocker
+rank  match  skills   level     loc    comp  domain   track   blocker  posting
 ...
-  <n>  LangChain: <title>                            <n>%   <n>%   <n>%   <n>%   <n>%   <n>%   <n>%   0.05  <- check this one
+ <n>   <n>%    <n>%    <n>%    <n>%    <n>%    <n>%    <n>%      0.05  LangChain: <title> [<postingId>]  <- includes something you don't want
 ...
-LangChain: <title> likely includes what you don't want: <words> (90%).
+LangChain: <title> [<postingId>] likely includes what you don't want: <words> (90%).
 ```
 
 The posting that was first is now below every posting with nothing against it.
 Its match has not changed; only its place has. Every posting was scored again,
-because a score belongs to the profile it was judged against.
+because a practice score never settles one. With the real judge a changed
+profile does the same: a score belongs to the profile it was judged against.
 
 The real judge reads for meaning, so in your own profile write what you mean,
 such as "Frequent travel" or "Weekend shifts".
@@ -187,11 +194,11 @@ Draw a small slice and rank it yourself before looking at any scores:
 
 ```bash
 fish calibrate start --count 4
-fish calibrate submit <postingId> <postingId> <postingId> <postingId>
+fish calibrate submit 3 1 4 2
 ```
 
-Pass the four IDs in your order, best first. fish scores the same slice and
-prints the Spearman agreement between your order and the judge's, plus the
+Pass the four numbers from the slice in your order, best first. fish scores the
+same slice and prints the Spearman agreement between your order and the judge's, plus the
 postings you disagree on most and the dimensions that drove each.
 
 ## Step 10: Clean up

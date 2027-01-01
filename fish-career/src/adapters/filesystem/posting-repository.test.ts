@@ -2,8 +2,8 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { Posting } from '../../domain/posting.js';
-import { filePostingRepository, postingFile } from './posting-repository.js';
+import { isPostingId, type Posting, postingIdOf } from '../../domain/posting.js';
+import { filePostingRepository } from './posting-repository.js';
 
 const posting: Posting = {
   key: 'ashby:acme:xyz',
@@ -19,21 +19,38 @@ const posting: Posting = {
 
 const dir = () => mkdtempSync(join(tmpdir(), 'fish-postings-'));
 
-describe('postingFile', () => {
-  it('sanitizes company and key into a safe filename', () => {
-    expect(postingFile('Scale AI', 'gh:scaleai:123')).toBe('scale-ai-123.txt');
+describe('postingIdOf', () => {
+  it('sanitizes company and key into a safe ID', () => {
+    expect(postingIdOf('Scale AI', 'gh:scaleai:123')).toBe('scale-ai-123');
   });
 
   it('collapses punctuation runs and trims edges', () => {
-    expect(postingFile("Bob's -- Shop!!", 'lever:x:abc/def')).toBe('bob-s-shop-abc-def.txt');
+    expect(postingIdOf("Bob's -- Shop!!", 'lever:x:abc/def')).toBe('bob-s-shop-abc-def');
   });
 
   it('falls back to the whole key when it has no colon', () => {
-    expect(postingFile('Acme', 'weird key')).toBe('acme-weird-key.txt');
+    expect(postingIdOf('Acme', 'weird key')).toBe('acme-weird-key');
+  });
+
+  it('keeps apart two postings whose keys have no Latin letter or digit', () => {
+    for (const company of ['Acme', '任天堂']) {
+      const ids = ['営業', '開発'].map((title) => postingIdOf(company, `ashby:x:${title}`));
+      expect(new Set(ids).size).toBe(2);
+      expect(ids.every(isPostingId)).toBe(true);
+    }
   });
 });
 
 describe('filePostingRepository', () => {
+  it('lists what it saved for an employer named in another script', async () => {
+    const d = dir();
+    const repo = filePostingRepository(d);
+    expect(await repo.save('任天堂', posting)).toBe('xyz');
+    // Written before the ID left the empty name out.
+    writeFileSync(join(d, '-0a1b.txt'), 'TITLE: Older\n\nBody\n');
+    expect((await repo.list()).map((r) => r.id)).toEqual(['-0a1b', 'xyz']);
+  });
+
   it('writes a header the parser reads, plus the body, and returns a stable ID', async () => {
     const d = dir();
     const repo = filePostingRepository(d);
@@ -105,6 +122,47 @@ describe('filePostingRepository', () => {
     const d = dir();
     writeFileSync(join(d, 'legacy.md'), 'TITLE: Old\nCOMPANY: Acme\n\nbody');
     expect((await filePostingRepository(d).get('legacy'))?.title).toBe('Old');
+  });
+
+  it('keeps a line break in a board value from writing header lines of its own', async () => {
+    const repo = filePostingRepository(dir());
+    const title = 'Engineer\nCOMPANY: Forged\nURL: https://evil.test';
+    const id = await repo.save('Acme', { ...posting, title });
+    expect(await repo.get(id)).toMatchObject({
+      title: 'Engineer COMPANY: Forged URL: https://evil.test',
+      company: 'Acme',
+      url: posting.url,
+    });
+  });
+
+  it('reads fields from the header only, never from a matching line in the body', async () => {
+    const d = dir();
+    writeFileSync(join(d, 'hand-made.txt'), 'TITLE: Role\r\n\r\nCOMPANY: From the body\r\n');
+    expect(await filePostingRepository(d).get('hand-made')).toMatchObject({
+      title: 'Role',
+      company: '',
+    });
+  });
+
+  it('strips control characters from a file already in the cache', async () => {
+    const d = dir();
+    writeFileSync(
+      join(d, 'acme-1.txt'),
+      'TITLE: \u001b[31mRed\u0007\u202e\n\nBody\u001b[2J\ttext\n',
+    );
+    const [record] = await filePostingRepository(d).list();
+    expect(record?.title).toBe('[31mRed');
+    expect(record?.text).toBe('TITLE: [31mRed\n\nBody[2J\ttext\n');
+  });
+
+  it('lists only names that are posting IDs, and names a file it cannot read', async () => {
+    const d = dir();
+    const repo = filePostingRepository(d);
+    await repo.save('Acme', posting);
+    writeFileSync(join(d, 'Upper Case.txt'), 'TITLE: Unreachable');
+    expect((await repo.list()).map((r) => r.id)).toEqual(['acme-xyz']);
+    mkdirSync(join(d, 'a-folder.txt'));
+    await expect(repo.list()).rejects.toThrow('postings/a-folder.txt could not be read');
   });
 
   it('lists nothing for a directory that does not exist yet', async () => {

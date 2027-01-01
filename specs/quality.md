@@ -80,11 +80,12 @@ Every metric returns null rather than a guess when its inputs are too thin.
 - `precision@arrival` = graded arrivals with label >= 2 / graded arrivals.
   The denominator is graded arrivals, never the whole cache: an ungraded
   arrival is unknown, not a miss.
-- `coverage` = graded / cached. Null when the cache is empty.
+- `coverage` = graded / cached, leaving out an ungraded posting whose title is
+  on the skip list. Null when nothing is left.
 - Every number is null rather than a guess when its inputs are too thin. A
   code constant, `PRECISION_FLOOR = 45` (an ESTIMATE, not a measurement),
-  suppresses the precision line below it as "no read (n=... below the
-  floor)". Above it, a Wilson 95% interval accompanies the rate.
+  suppresses the precision line below it as "no read" with the count graded
+  and the count needed. Above it, a Wilson 95% interval accompanies the rate.
 - Verdicts never feed `eval/expected-metrics.json` or `fish quality`; the
   golden metrics stay separate.
 
@@ -97,8 +98,8 @@ posting reached:
 
 | Stage | Meaning |
 |---|---|
-| written | In the cache under a posting ID, with the judge's score once triage has run |
-| dropped | A poll saw it and did not write it: too thin to score, or outside the recency window |
+| written | In the cache under a posting ID, with the judge's score once triage has run; recall says when an earlier profile or rubric made the score, when the ledger cannot be read, and when the file is gone |
+| dropped | A poll saw it and did not write it: too thin to score, or outside the recency window; recall names a skip-list phrase that would keep it out of the next fetch too |
 | not fetched | Its watched board lists it as remote, but no poll has seen it yet |
 | off target | Its watched board lists it as remote, but its title matches a phrase in `skip-titles.txt`; recall names the phrase |
 | not remote | Its watched board lists it, but the provider's own fields say hybrid or on-site |
@@ -130,7 +131,8 @@ posting reached:
   false, destructive true (a re-grade replaces the prior verdict and no
   history is kept), idempotent true (one record per posting; the same call
   converges), openWorld false. An unknown posting is `POSTING_NOT_FOUND`.
-- CLI: `fish arrivals` lists the ungraded with stable IDs;
+- CLI: `fish arrivals` lists the ungraded with pay, date, and stable IDs, and
+  never a score, so the list does not suggest the grade;
   `fish arrivals grade <postingId> <0|1|2|3>` records a verdict;
   `fish arrivals summary` prints coverage and precision@arrival.
 - CLI: `fish recall <url...>` prints one line per URL, labeled by its
@@ -204,8 +206,9 @@ should not rely on — the signals that tune the rubric next:
   marketing posting 1.81/3, and two postings graded 2 at 1.99 and 2.19, the
   lowest track scores of the fourteen individual-contributor engineering
   postings.
-- **The duplicate pair ranks 8 and 9.** Both listings are measured; the
-  table's collapse rule presents them as one row with the other office named.
+- **The duplicate pair ranks 8 and 9.** Both listings are measured. Their
+  titles are identical and name no office, so the table keeps both rows: only
+  a title that ends in its own posting's location folds.
 - **The "Don't want" questions are not measured.** The fixture profile has no
   such list, so no recorded answer or metric covers them. How often a real
   judge answers one wrongly is unknown.

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { ApplicationError } from '../../domain/errors.js';
 import type { WatchlistEntry, WatchlistStore } from '../../ports/stores.js';
 import { type HomePaths, writeFileAtomic } from './home.js';
 
@@ -23,10 +24,12 @@ interface Loaded {
 }
 
 // The watchlist is hand-edited as often as fish writes it, so a malformed
-// entry is a typo to fix, not data to discard. read() drops what it cannot
-// trust so a poll still runs over the valid entries; write() refuses while
-// anything would be dropped, so an add or remove never deletes the
-// operator's own line behind their back.
+// entry is a typo to fix, not data to discard. read() skips what it cannot
+// trust, and says so, so a poll still runs over the valid entries. A file with
+// no valid entry in it is reported rather than read as empty: "add companies
+// first" is the wrong advice for a typo. update() refuses while anything would
+// be dropped, so an add or remove never deletes the operator's own line behind
+// their back.
 const load = (path: string): Loaded => {
   let raw: string;
   try {
@@ -51,23 +54,48 @@ const load = (path: string): Loaded => {
   }
 };
 
-export const fileWatchlistStore = (paths: HomePaths): WatchlistStore => ({
-  async read(): Promise<WatchlistEntry[]> {
-    return load(paths.watchlist).entries;
-  },
-  async write(entries: WatchlistEntry[]): Promise<void> {
-    const prior = load(paths.watchlist);
-    if (prior.unreadable) {
-      throw new Error(
-        `The watchlist at ${paths.watchlist} could not be read; refusing to write over it. Fix the file first.`,
+export const fileWatchlistStore = (
+  paths: HomePaths,
+  onSkipped: (message: string) => void = () => {},
+): WatchlistStore => {
+  const malformed = (n: number): string =>
+    `The watchlist at ${paths.watchlist} has ${n} malformed ${n === 1 ? 'entry' : 'entries'}`;
+  const readable = (): Loaded => {
+    const loaded = load(paths.watchlist);
+    if (loaded.unreadable) {
+      throw new ApplicationError(
+        'WATCHLIST_UNREADABLE',
+        `The watchlist at ${paths.watchlist} could not be read. Fix the file first.`,
       );
     }
-    if (prior.dropped > 0) {
-      const noun = prior.dropped === 1 ? 'entry' : 'entries';
-      throw new Error(
-        `The watchlist at ${paths.watchlist} has ${prior.dropped} malformed ${noun}; refusing to write over the file. Fix it first.`,
+    if (loaded.dropped > 0 && loaded.entries.length === 0) {
+      throw new ApplicationError(
+        'WATCHLIST_UNREADABLE',
+        `${malformed(loaded.dropped)} and no valid one. Each needs a name, a provider, and a slug.`,
       );
     }
-    writeFileAtomic(paths.watchlist, JSON.stringify({ companies: entries }, null, 2));
-  },
-});
+    return loaded;
+  };
+  return {
+    async read(): Promise<WatchlistEntry[]> {
+      const { entries, dropped } = readable();
+      if (dropped > 0) onSkipped(`${malformed(dropped)}, skipped.`);
+      return entries;
+    },
+    // No await between the read and the write, so overlapping calls each see
+    // the one before.
+    async update(change): Promise<WatchlistEntry[]> {
+      const { entries, dropped } = readable();
+      const next = change(entries);
+      if (next === entries) return entries;
+      if (dropped > 0) {
+        throw new ApplicationError(
+          'WATCHLIST_UNREADABLE',
+          `${malformed(dropped)}; refusing to write over the file. Fix it first.`,
+        );
+      }
+      writeFileAtomic(paths.watchlist, JSON.stringify({ companies: next }, null, 2));
+      return entries;
+    },
+  };
+};

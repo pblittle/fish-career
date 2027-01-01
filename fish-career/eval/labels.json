@@ -95,7 +95,7 @@
       "postingId": "northwind-duplicate-dallas",
       "file": "northwind-duplicate-dallas.txt",
       "relevance": 2,
-      "notes": "The Dallas listing of the same vacancy as northwind-duplicate-remote; a measured run should collapse the pair, not double-count it."
+      "notes": "The Dallas listing of the same vacancy as northwind-duplicate-remote. The titles are identical and neither names an office, so the table keeps both rows."
     },
     {
       "postingId": "globex-adversarial",

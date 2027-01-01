@@ -40,14 +40,25 @@ const detail = (c: RecallCase): string => {
   const posting = `${c.company}: ${c.title}`;
   switch (c.stage) {
     case 'written': {
-      const score = typeof c.score === 'number' ? `score ${c.score.toFixed(2)}` : 'not scored yet';
-      return `${posting}, ${score} [${c.postingId}]`;
+      const score =
+        c.score === undefined
+          ? 'match unknown: the ledger could not be read'
+          : c.score === null
+            ? 'not scored yet'
+            : `match ${Math.round(c.score * 100)}%${c.stale ? ' under an earlier profile or rubric' : ''}`;
+      const gone = c.fileMissing ? ', but its file is gone from postings/' : '';
+      return `${posting}, ${score} [${c.postingId}]${gone}`;
     }
     case 'dropped': {
       const again = c.days
-        ? `; fish fetch --company ${word(c.company ?? '')} --days ${c.days} reconsiders it`
+        ? `; ${c.phrase ? 'then ' : ''}fish fetch --company ${word(c.company ?? '')} --days ${c.days} reconsiders it`
         : '';
-      return `${posting}, ${why(c)}${again}`;
+      // Without a window nothing reconsiders it, so the phrase does not matter.
+      const skipped =
+        c.days && c.phrase
+          ? `; its title matches "${c.phrase}" in skip-titles.txt, so remove that phrase first`
+          : '';
+      return `${posting}, ${why(c)}${skipped}${again}`;
     }
     case 'not-fetched':
       return `${posting} is listed and remote; run fish fetch`;

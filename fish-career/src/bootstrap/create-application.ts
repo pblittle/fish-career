@@ -51,7 +51,13 @@ export const createApplicationFromHome = (
   opts: CreateApplicationOptions = {},
 ): CareerApplication => {
   const paths = homePaths(opts.home ?? defaultHome());
-  ensureHome(paths);
+  try {
+    ensureHome(paths);
+  } catch (err) {
+    throw new Error(
+      `fish cannot use ${paths.home} as its home: ${(err as Error).message}. Set FISH_HOME to a directory it can write.`,
+    );
+  }
   if (opts.loadDotEnv !== false) loadEnv(paths);
 
   // Local JSONL is always written; an observability sink rides alongside it
@@ -78,7 +84,7 @@ export const createApplicationFromHome = (
     traces: sinks.length === 1 ? (sinks[0] as TraceSink) : multiTraceSink(sinks),
     traceReader: jsonlTraceReader(paths.traces),
     profile: fileProfileStore(paths),
-    watchlist: fileWatchlistStore(paths),
+    watchlist: fileWatchlistStore(paths, (message) => console.error(message)),
     preferences: filePreferencesStore(paths),
     skipTitles: fileSkipTitlesStore(paths),
     calibrations: fileCalibrationStore(paths),

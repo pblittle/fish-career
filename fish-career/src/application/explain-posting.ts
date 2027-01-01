@@ -16,6 +16,7 @@ import {
   stateFor,
 } from '../domain/rubric.js';
 import type { CareerDependencies } from './dependencies.js';
+import { requireProfile } from './postings.js';
 
 export interface Explanation {
   row: TriageRow;
@@ -33,13 +34,7 @@ export interface Preview {
 }
 
 const requireProfileAndRecord = async (deps: CareerDependencies, postingIdInput: PostingId) => {
-  const profile = await deps.profile.read();
-  if (!profile) {
-    throw new ApplicationError(
-      'NO_PROFILE',
-      'No profile yet. Write one first: every score is a judgment against it.',
-    );
-  }
+  const profile = await requireProfile(deps);
   const postingId = postingIdFromFile(postingIdInput);
   const record = await deps.postings.get(postingId);
   if (!record) {
@@ -79,8 +74,7 @@ export const explainPosting =
     });
     const unwanted = dontWant(profile);
     const row = rowFromAnswers(record.id, call.answers, {
-      title: record.title,
-      company: record.company,
+      ...record,
       dontWant: unwanted,
     });
     await deps.traces.write({

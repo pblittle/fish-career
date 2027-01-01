@@ -32,7 +32,7 @@ const PROFILE = [
 const posting = (key: string, title: string, text = 'TypeScript, Node.js, AWS.'): Posting => ({
   key: `fixture:acme:${key}`,
   title,
-  location: 'Remote (US)',
+  location: title.includes('(Dallas)') ? 'Dallas, TX' : 'Remote (US)',
   workplace: 'Remote',
   remote: true,
   comp: '',
@@ -146,7 +146,9 @@ describe('savedRanking', () => {
     const triaged = collapseVariants((await app.rankPostings()).rows);
     const saved = await app.savedRanking();
     expect(saved.rows).toHaveLength(2);
-    expect(saved.rows.map(({ stale, foldedIds, ...row }) => row)).toEqual(triaged);
+    expect(saved.rows.map(({ stale, ...row }) => row)).toEqual(
+      triaged.map((r) => ({ ...r, foldedIds: r.foldedIds ?? [] })),
+    );
   });
 
   it('uses the newest real answer, whatever was recorded after it', async () => {
@@ -172,7 +174,7 @@ describe('savedRanking', () => {
   it('never ranks an answer from the stand-in judge', async () => {
     const app = await harness([posting('1', 'Platform Engineer')], [], { judge: fakeJudge });
     await app.rankPostings();
-    expect(await app.savedRanking()).toEqual({ rows: [], unanswered: 1, offTarget: 0 });
+    expect(await app.savedRanking()).toEqual({ rows: [], unanswered: 1, due: 1, offTarget: 0 });
   });
 
   it('marks a row scored under another profile as stale and keeps it', async () => {
@@ -185,6 +187,14 @@ describe('savedRanking', () => {
       ['acme-1', true],
       ['acme-2', false],
     ]);
+  });
+
+  it('goes back to the answers made under the profile in use when another was tried', async () => {
+    const app = await harness(
+      [posting('1', 'Engineer')],
+      [trace('acme-1', 3), trace('acme-1', 0, { profileHash: 'tried' })],
+    );
+    expect((await app.savedRanking()).rows).toMatchObject([{ composite: 1, stale: false }]);
   });
 
   it('counts cached postings with no answer and drops answers for postings not cached', async () => {

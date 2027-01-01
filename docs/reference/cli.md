@@ -9,24 +9,34 @@ The package installs two names for one entry point, `fish` and
 `node fish-career/dist/index.js` in place of `fish`. Every command reads
 `FISH_HOME` ([configuration](./configuration.md)).
 
+Flags go anywhere after the command, as `--flag value` or `--flag=value`; a
+negative number needs the `=` form, and an old posting ID that starts with `-`
+goes last, after `--`. An unknown flag, a flag without its value,
+or a word the command does not take is refused, and nothing runs. `--help` or
+`-h` anywhere prints the usage and runs nothing.
+
 ## Exit codes
 
 | Code | When |
 |---|---|
-| 0 | The command ran, including a partial `triage` whose failures are printed, and `NOTHING_TO_SCORE` |
-| 1 | A usage error, an unknown command (usage goes to stderr), any other refusal, or a `triage` that scored nothing and failed |
+| 0 | The command ran, including a partial `triage` or `fetch` whose failures are printed, and `NOTHING_TO_SCORE` |
+| 1 | A usage error, an unknown command (usage goes to stderr), any other refusal, a `triage`, `evaluate`, or `calibrate` in which every posting failed to score, or a `fetch` that could read no board |
 
-A refusal prints its message to stderr. The stable codes behind the messages
+A refusal prints its message to stderr, with the command that gets past it
+where there is one. The stable codes behind the messages
 are in [the MCP error table](./mcp.md#error-codes).
 
 ## Server and help
 
 ```bash
 fish            # start the MCP server over stdio
-fish mcp        # the same
-fish --help     # or -h: print usage
+fish mcp        # the same; anything after it is ignored
+fish --help     # or -h, or help: print usage
 fish --version  # or -v: print the package version
 ```
+
+Started by hand in a terminal, the server says on stderr that it is waiting for
+a host.
 
 ## `fish fetch`
 
@@ -35,8 +45,8 @@ fish fetch [--company X]... [--days N | --all]
 ```
 
 Polls every watched board, keeps remote postings, writes the ones never seen,
-and prints one line per board, the arrival count, and the drops by reason
-(not remote, off target, too thin to score, out of window).
+and prints one line per board it read, each arrival with its pay and posting ID, and
+the drops by reason (not remote, off target, too thin to score, out of window).
 
 | Flag | Effect |
 |---|---|
@@ -51,22 +61,32 @@ A posting dropped as too thin to score is never reconsidered.
 
 ```bash
 fish triage [--rescore] [postingId...]
+fish triage --saved
 ```
 
-Scores postings with the judge and prints the ranked table, then the run ID.
+Scores postings with the judge and prints the ranked table, then what the run
+skipped, asked again, set aside, or failed on. How many it is scoring goes to
+stderr first. After a failure it names the run, whose calls are in
+`state/traces.jsonl`.
 With no IDs it scores the cached postings not yet scored under the current
 profile and rubric, setting aside titles on the skip list. Named IDs are
-scored whatever their title, and the ledger is neither read nor written.
-`--rescore` scores every cached posting again. A `?` marks a dimension the
+scored whatever their title, and the ledger is neither read nor written. The
+stand-in judge's scores are for practice and never settle a posting.
+`--rescore` scores every cached posting again, except titles on the skip list.
+`--saved` prints the whole ranking from the answers already on disk, asks the
+judge nothing, and says which rows an earlier profile scored and how many
+postings have no answer yet. Answers from the stand-in judge are not in it. A `?` marks a dimension the
 judge answered below 0.5 confidence; a blocker at 0.5 or above sorts the row
-below every clean row and prints `<- check this one`. So does anything on the
-profile's "Don't want" list the job likely includes, at 0.75 or above; a note
-under the table names it.
+below every clean row and prints `<- likely blocker`. Anything on the
+profile's "Don't want" list the job likely includes, at 0.75 or above, sorts
+it down too and prints `<- includes something you don't want`; a note under the
+table names it. The posting ID in brackets is what `postings read` and
+`arrivals grade` take.
 
 ## `fish arrivals`
 
 ```bash
-fish arrivals                          # list ungraded postings with their IDs
+fish arrivals                          # list ungraded postings: pay, date, ID
 fish arrivals grade <postingId> <0|1|2|3>
 fish arrivals summary
 ```
@@ -75,9 +95,11 @@ A grade is the operator's verdict: 3 act on it now, 2 worth a look, 1 a miss,
 0 should not surface. Any other token is refused before anything is written,
 and so is a grade made before there is a profile, since a grade records the
 profile it was made under.
-A second grade replaces the first. `summary` prints coverage (graded over
-cached) and precision@arrival (the share of graded postings at 2 or above)
-with a Wilson 95% interval, or `no read` below 45 graded.
+A second grade replaces the first. An ungraded posting whose title is on the
+skip list is left out. `summary` prints coverage (graded over the rest of the
+cache) and precision@arrival (the share of graded postings at 2 or above)
+with a Wilson 95% interval, or `no read` with the count below 45 graded. No
+score is shown here, so the list does not suggest the grade.
 
 ## `fish recall`
 
@@ -88,8 +110,11 @@ fish recall <url...>
 For each URL of a posting found elsewhere, prints the furthest stage it
 reached in fish (written, dropped, not fetched, off target, not remote, not
 listed, unreadable, not watched, board URL, other system, job site, unknown),
-then the stages counted. A posting dropped for its date names the `fish
-fetch --company X --days N` that reconsiders it. Only a posting fish never
+then the stages counted. A written posting shows its match, marked when an
+earlier profile or rubric made it, and says when its file is gone. A posting
+dropped for its date names the `fish fetch --company X --days N` that
+reconsiders it, and first any phrase in `skip-titles.txt` that would keep it
+out. Only a posting fish never
 saw costs a read, at most one per watched board per run.
 
 ## `fish evaluate`
@@ -99,7 +124,8 @@ fish evaluate
 ```
 
 Scores the postings named in `preferences.json` and prints how many pairs the
-ranking satisfies, quoting the source line of each violation.
+ranking satisfies, quoting the source line of each violation and naming the
+postings of any pair it could not judge.
 
 ## `fish quality`
 
@@ -117,17 +143,17 @@ report as JSON.
 
 ```bash
 fish calibrate start [--count N] [--seed N]
-fish calibrate submit <postingId...>
+fish calibrate submit <number or postingId...>
 fish calibrate reuse
 fish calibrate rescore
 ```
 
 | Command | Effect |
 |---|---|
-| `start` | Draws a slice (`--count` 2 to 30, default 10) with a recorded seed (`--seed` any integer) and prints it numbered |
-| `submit` | Takes every slice ID in your order, best first; scores the slice; prints Spearman rho and the biggest disagreements |
-| `reuse` | Redraws the pending slice from its recorded seed |
-| `rescore` | Re-scores the latest calibration under the current rubric and prints the previous and new rho |
+| `start` | Draws a slice (`--count` 2 to 30, default 10) with a recorded seed (`--seed` any integer) and prints it numbered, with each posting's location, pay, and link. Needs a profile and a judge |
+| `submit` | Takes every posting in your order, best first, by its number in the slice or its ID; saves your order; scores the slice; prints Spearman rho and the biggest disagreements |
+| `reuse` | Prints the pending slice again, exactly as it was drawn |
+| `rescore` | Re-scores the latest calibration under the current rubric and prints the previous and new rho, and what changed between them |
 
 ## `fish watchlist`
 
@@ -139,8 +165,9 @@ fish watchlist add <name> <provider> <slug>
 fish watchlist remove <name>
 ```
 
-`add` reads one or two words whose first contains `.` or `/` as a URL and a
-name; three words as a name, provider, and slug. Providers are `ashby`,
+`probe` prints each board's posting count and three titles, and why every other
+provider had nothing. `add` reads a URL, then the name to give it; or a name,
+a provider, and a slug. A name of several words needs no quotes. Providers are `ashby`,
 `greenhouse`, `lever`, `smartrecruiters`, and `speedrun`. Adding a name or
 board already watched prints that it is already there. `remove` matches the
 name case-insensitively and keeps the cached postings.
@@ -167,6 +194,10 @@ fish profile get         # the default
 fish profile set <path>  # replace the profile with the file at <path>
 ```
 
+`set` keeps the profile it replaces as `fish.md.bak`, lists the "Don't want"
+items the judge will be asked about, and says how many saved scores the change
+made stale.
+
 ## `fish postings`
 
 ```bash
@@ -175,7 +206,8 @@ fish postings read <postingId>
 fish postings explain <postingId> [--dry-run]
 ```
 
-`explain` spends one judge call and prints the row, the raw typed answers,
-and the token and latency cost. `--dry-run` prints the request it would send
+`explain` spends one judge call and prints the row, what each number means by
+the nearest step of the rubric, the link, the raw typed answers, and the token
+and latency cost. `--dry-run` prints the request it would send
 (the state text, the model, the questions) and sends nothing. A `.txt` or
 `.md` suffix on an ID is stripped.

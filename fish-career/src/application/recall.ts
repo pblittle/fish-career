@@ -5,6 +5,7 @@
 // sample of anything a rate could be read from.
 
 import { ApplicationError } from '../domain/errors.js';
+import { type LedgerEntry, stale } from '../domain/ledger.js';
 import type { Posting, PostingId } from '../domain/posting.js';
 import { postingIdFromFile } from '../domain/posting.js';
 import {
@@ -14,6 +15,7 @@ import {
   parsePostingUrl,
   sameBoard,
 } from '../domain/posting-url.js';
+import { profileHash, RUBRIC_VERSION } from '../domain/rubric.js';
 import { offTargetPhrase } from '../domain/skip-titles.js';
 import type { DropReason, SeenEntry, WatchlistEntry } from '../ports/stores.js';
 import type { CareerDependencies } from './dependencies.js';
@@ -57,8 +59,13 @@ export interface RecallCase {
   // The fetch --days window that would reconsider a dropped posting.
   days?: number;
   postingId?: PostingId;
-  // The judge's composite, or null until triage scores it.
+  // The judge's composite, or null until triage scores it. Absent when the
+  // ledger could not be read, which is not the same as not scored.
   score?: number | null;
+  // The score was made under another profile or rubric.
+  stale?: boolean;
+  // The seen index says the posting was written, and its file is not there.
+  fileMissing?: boolean;
   error?: string;
   // The companies whose boards were read for a job URL that names no board.
   checked?: string[];
@@ -69,10 +76,11 @@ type Listing = { postings: Posting[] } | { error: string };
 export const recallPostings =
   (deps: CareerDependencies) =>
   async (input: { urls: string[] }): Promise<RecallCase[]> => {
-    const [watchlist, seenRead, ledger, phrases] = await Promise.all([
+    const [watchlist, seenRead, ledger, profile, phrases] = await Promise.all([
       deps.watchlist.read(),
       deps.seen.read(),
       deps.ledger.read(),
+      deps.profile.read(),
       deps.skipTitles?.read() ?? [],
     ]);
     if (!seenRead.ok) {
@@ -84,6 +92,16 @@ export const recallPostings =
       );
     }
     const seen = seenRead.seen;
+    const now = { profileHash: profileHash(profile), rubric: RUBRIC_VERSION };
+    const scoreOf = (id: PostingId): Pick<RecallCase, 'score' | 'stale'> => {
+      if (!ledger.ok) return {};
+      const entry: LedgerEntry | undefined = ledger.entries[id];
+      if (!entry) return { score: null };
+      return {
+        score: entry.score,
+        ...(stale([id], ledger.entries, now).length > 0 && { stale: true }),
+      };
+    };
     const companyOf = (board: Board): string =>
       watchlist.find((e) => sameBoard(e, board))?.name ?? `${board.provider}/${board.slug}`;
 
@@ -147,9 +165,18 @@ export const recallPostings =
         const company = board ? companyOf(board) : key;
         if (entry.file) {
           const postingId = postingIdFromFile(entry.file);
-          const score = ledger.ok ? (ledger.entries[postingId]?.score ?? null) : null;
-          return { url, stage: 'written', company, title: entry.title, postingId, score };
+          return {
+            url,
+            stage: 'written',
+            company,
+            title: entry.title,
+            postingId,
+            ...scoreOf(postingId),
+            ...((await deps.postings.get(postingId)) === null && { fileMissing: true }),
+          };
         }
+        // A window cannot bring it back past the skip list.
+        const phrase = offTargetPhrase(entry.title, phrases);
         return {
           url,
           stage: 'dropped',
@@ -157,6 +184,7 @@ export const recallPostings =
           title: entry.title,
           reason: entry.dropped,
           observedAt: entry.observedAt,
+          ...(phrase && { phrase }),
           ...windowFor(board, entry),
         };
       }

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { ApplicationError } from '../../domain/errors.js';
 import type { TraceRead, TraceReader } from '../../ports/trace-reader.js';
 import type { TraceRecord } from '../../ports/trace-sink.js';
 
@@ -28,7 +29,16 @@ const read = (path: string): TraceRead => {
 
 // The JSONL file is append-only; reading the tail means reading the whole
 // file, which is fine at this scale and keeps the format replayable.
-const readAll = (path: string): TraceRecord[] => read(path).records;
+const readAll = (path: string): TraceRecord[] => {
+  const { ok, records } = read(path);
+  if (!ok) {
+    throw new ApplicationError(
+      'TRACES_UNREADABLE',
+      'The log of judge calls could not be read; check state/traces.jsonl.',
+    );
+  }
+  return records;
+};
 
 export const jsonlTraceReader = (path: string): TraceReader => ({
   async read(): Promise<TraceRead> {

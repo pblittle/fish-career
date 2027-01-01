@@ -5,7 +5,12 @@
 import type { CalibrationRecord } from '../domain/calibration.js';
 import type { TraceRecord } from '../ports/trace-sink.js';
 import { listArrivals, verdictSummary } from './arrivals.js';
-import { rescoreCalibration, startCalibration, submitCalibration } from './calibrate-ranking.js';
+import {
+  pendingCalibration,
+  rescoreCalibration,
+  startCalibration,
+  submitCalibration,
+} from './calibrate-ranking.js';
 import type { CareerDependencies } from './dependencies.js';
 import { evaluateRanking } from './evaluate-ranking.js';
 import { explainPosting, previewPosting } from './explain-posting.js';
@@ -36,7 +41,7 @@ export interface CareerApplication {
   startCalibration: ReturnType<typeof startCalibration>;
   submitCalibration: ReturnType<typeof submitCalibration>;
   rescoreCalibration: ReturnType<typeof rescoreCalibration>;
-  pendingCalibration: () => ReturnType<CareerDependencies['calibrations']['readPending']>;
+  pendingCalibration: ReturnType<typeof pendingCalibration>;
   latestCalibration: () => Promise<CalibrationRecord | null>;
   recentTraces: (limit?: number) => Promise<TraceRecord[]>;
   tracesByRun: (runId: string) => Promise<TraceRecord[]>;
@@ -67,7 +72,7 @@ export const createApplication = (deps: CareerDependencies): CareerApplication =
   startCalibration: startCalibration(deps),
   submitCalibration: submitCalibration(deps),
   rescoreCalibration: rescoreCalibration(deps),
-  pendingCalibration: () => deps.calibrations.readPending(),
+  pendingCalibration: pendingCalibration(deps),
   latestCalibration: () => deps.calibrations.latest(),
   recentTraces: (limit = 100) => deps.traceReader.recent(limit),
   tracesByRun: (runId: string) => deps.traceReader.byRun(runId),

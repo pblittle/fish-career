@@ -19,15 +19,30 @@ import type { PostingId } from './posting.js';
 
 export type Grade = 0 | 1 | 2 | 3;
 
-export const GRADES: Record<Grade, string> = {
+const GRADES: Record<Grade, string> = {
   3: 'act on it now',
   2: 'worth a look',
   1: 'a miss, kept so the ranking can be measured against it',
   0: 'should not surface',
 };
 
+// The whole scale on one line, for a surface that asks for a grade.
+export const GRADE_SCALE = ([3, 2, 1, 0] as const).map((g) => `${g}: ${GRADES[g]}`).join('; ');
+
 export const isGrade = (value: unknown): value is Grade =>
   value === 0 || value === 1 || value === 2 || value === 3;
+
+// What was recorded, in the words both surfaces use.
+export const renderGrade = (result: {
+  verdict: Verdict;
+  previousLabel?: Grade;
+  graded: number;
+  pending: number;
+}): string => {
+  const { label, postingId } = result.verdict;
+  const before = result.previousLabel === undefined ? '' : ` (was ${result.previousLabel})`;
+  return `Recorded ${label} (${GRADES[label]}) for ${postingId}${before}. ${result.graded} graded, ${result.pending} pending.`;
+};
 
 // What a stored verdict carries. The posting ID is the store key, so the
 // value needs no copy of it; provenance rides every entry the way it does in

@@ -47,6 +47,10 @@ describe('evaluatePreferences', () => {
     const rows = [row('a', 'A', 0.9)];
     const out = evaluatePreferences(rows, [pref('a', 'missing')]);
     expect(out.total).toBe(0);
+    expect(out.unjudged).toMatchObject([{ missing: ['missing'] }]);
+    expect(renderEval(out)).toContain(
+      '1 of 1 pairs not judged. Not cached, or not scored in this run: missing.',
+    );
   });
 
   it('ranks by the same rule the table does: a blocker demotes regardless of composite', () => {
@@ -57,10 +61,17 @@ describe('evaluatePreferences', () => {
 });
 
 describe('renderEval', () => {
+  it('marks a measurement the stand-in judge made', () => {
+    const out = evaluatePreferences([], []);
+    expect(renderEval(out, 'fake-judge')).toContain('stand-in judge');
+    expect(renderEval(out, 'jev-1')).not.toContain('stand-in judge');
+  });
+
   it('states the score and names each violation with its source', () => {
     const rows = [row('b', 'B', 0.9), row('a', 'A', 0.6)];
     const out = renderEval(evaluatePreferences(rows, [pref('a', 'b')]));
     expect(out).toContain('0/1');
+    expect(out).toContain('VIOLATED: A: Role [a] ranks 2, below B: Role [b] at 1');
     expect(out).toContain('the operator said so');
   });
 });

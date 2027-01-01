@@ -7,7 +7,7 @@
 // collapse) re-sort on their own.
 
 import { randomUUID } from 'node:crypto';
-import { rowFromAnswers, type TriageRow } from '../domain/answers.js';
+import { FAKE_JUDGE_MODEL, rowFromAnswers, type TriageRow } from '../domain/answers.js';
 import { ApplicationError, NO_JUDGE_MESSAGE } from '../domain/errors.js';
 import { type PostingRecord, postingHash } from '../domain/posting.js';
 import { rankRows } from '../domain/ranking.js';
@@ -18,12 +18,17 @@ export interface ScoreOptions {
   profile: string;
   markLedger?: boolean;
   runId?: string;
+  // Aborted when the caller has gone. A judge call is paid for, so none starts
+  // after that; the rows already scored keep their ledger marks.
+  signal?: AbortSignal;
 }
 
 export interface ScoreResult {
   rows: TriageRow[];
   errors: string[];
   runId: string;
+  // The model that answered last; absent when none did.
+  model?: string;
 }
 
 export const scorePostings =
@@ -41,18 +46,22 @@ export const scorePostings =
     const runId = opts.runId ?? randomUUID();
     const rows: TriageRow[] = [];
     const errors: string[] = [];
+    let model: string | undefined;
     for (const record of records) {
+      opts.signal?.throwIfAborted();
       const started = Date.now();
       const textHash = postingHash(record.text);
       try {
         const call = await judge.ask(stateFor(opts.profile, record.text), questions);
         const row = rowFromAnswers(record.id, call.answers, {
-          title: record.title,
-          company: record.company,
+          ...record,
           dontWant: unwanted,
         });
         rows.push(row);
-        if (opts.markLedger) {
+        model = call.model;
+        // The stand-in's score is not a judgment. Marking it would leave the
+        // posting looking settled when the real judge is switched on.
+        if (opts.markLedger && call.model !== FAKE_JUDGE_MODEL) {
           await deps.ledger.mark({ [record.id]: row.composite }, provenance);
         }
         await deps.traces.write({
@@ -90,5 +99,5 @@ export const scorePostings =
         });
       }
     }
-    return { rows: rankRows(rows), errors, runId };
+    return { rows: rankRows(rows), errors, runId, model };
   };
