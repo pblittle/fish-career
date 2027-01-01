@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.11.0](https://github.com/pblittle/fish-career/compare/v0.10.0...v0.11.0) (2027-01-01)
+
+
+### Features
+
+* **ranking:** ask the judge about each thing the profile does not want ([#97](https://github.com/pblittle/fish-career/issues/97)) ([2596d77](https://github.com/pblittle/fish-career/commit/2596d772c47249372039a2f4b7ad06b9d9cec48f))
+* **ranking:** read the saved ranking back without paying the judge ([#96](https://github.com/pblittle/fish-career/issues/96)) ([d451153](https://github.com/pblittle/fish-career/commit/d451153366e264a71168c6b510aac6447e58ca52))
+
+
+### Bug Fixes
+
+* **judge:** a trace records the Jev version that answered, not the alias ([#94](https://github.com/pblittle/fish-career/issues/94)) ([4996372](https://github.com/pblittle/fish-career/commit/4996372de93a0c4e70fc756fcc383052a24bf1f8))
+
 ## [0.10.0](https://github.com/pblittle/fish-career/compare/v0.9.2...v0.10.0) (2026-12-26)
 
 
