@@ -1,0 +1,13 @@
+TITLE: Senior Backend Engineer, Payments
+COMPANY: Woodgrove Bank
+LOCATION: Denver, CO
+COMPENSATION: $165,000 – $190,000
+URL: https://example.com/eval/woodgrove-senior-payments
+PUBLISHED: 2026-11-13
+
+Woodgrove's payments team moves money between 400 regional banks. You will
+build Python and TypeScript services, model ledgers in Postgres, and run what
+you build on AWS. We need a senior engineer who can own a service from design
+to production. You will join a rotation that is on call one week in five. This
+role is on-site at our downtown Denver office, Monday to Friday, because of
+the systems we connect to.

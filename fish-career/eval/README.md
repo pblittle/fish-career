@@ -23,6 +23,9 @@ re-record anything.
   contract.
 - `postings/`: the posting fixtures, in the same header format the fetch
   engine writes.
+- `people/`: a second set, for testing whether the ranking changes with what a
+  person wants. It is not graded or scored yet, and `fish quality` does not read
+  it. Its own [README](people/README.md) says what is in it.
 
 ## Changing the baseline
 

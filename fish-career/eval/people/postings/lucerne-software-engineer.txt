@@ -1,0 +1,13 @@
+TITLE: Software Engineer (Mid-level or Senior)
+COMPANY: Lucerne Schools
+LOCATION: Remote (US)
+COMPENSATION: $130,000 – $150,000 (mid-level), $160,000 – $185,000 (senior)
+URL: https://example.com/eval/lucerne-software-engineer
+PUBLISHED: 2026-11-04
+
+Lucerne builds the timetable and attendance system used by 900 schools. We
+have one opening and will hire at mid-level or senior, depending on your
+experience. You will build features in TypeScript, keep our Postgres database
+healthy, and run services on AWS. Either way you will spend your time writing
+code, and nobody will report to you. We are remote within the United States
+and close for two weeks each summer.

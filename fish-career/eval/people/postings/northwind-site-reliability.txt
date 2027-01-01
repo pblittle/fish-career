@@ -1,0 +1,13 @@
+TITLE: Site Reliability Engineer
+COMPANY: Northwind Labs
+LOCATION: Remote (US)
+COMPENSATION: $140,000 – $165,000
+URL: https://example.com/eval/northwind-site-reliability
+PUBLISHED: 2026-10-22
+
+Northwind's developer platform has to be up when our customers ship. You will
+automate repairs in Python, improve our Kubernetes and AWS setup, and write up
+what went wrong after each incident. We are looking for three to five years of
+experience. The team is four people, so you will be on call every fourth week,
+nights and weekends included, and pages are common. You will work remotely in
+the United States.

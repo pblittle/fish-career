@@ -1,0 +1,13 @@
+TITLE: VP of Engineering
+COMPANY: Contoso Robotics
+LOCATION: Seattle, WA
+COMPENSATION: not stated
+URL: https://example.com/eval/contoso-vp-engineering
+PUBLISHED: 2026-11-01
+
+Contoso Robotics is hiring a vice president to run an engineering group of 60
+people across hardware and software. You will manage five directors, answer to
+the board for delivery, and set how we hire and promote. This is a full-time
+leadership role with no hands-on engineering. You will work from our Seattle
+headquarters, where the robots are built, and must live within reach of it.
+Salary and shares are discussed with shortlisted applicants.

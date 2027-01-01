@@ -1,0 +1,14 @@
+TITLE: Staff Engineer, Agent Platform
+COMPANY: Adatum Research
+LOCATION: Remote (US)
+COMPENSATION: $215,000 – $245,000
+URL: https://example.com/eval/adatum-staff-agent-platform
+PUBLISHED: 2026-11-20
+
+Adatum Research runs the infrastructure that AI agents work on. You will own
+the design of our orchestration layer: LangGraph and Python services on
+Kubernetes, Terraform for the AWS estate, and Postgres for run history. This
+is a staff role for an engineer who writes code most days and sets technical
+direction through design documents. Nobody reports to you. The team works
+remotely across the United States. We also pay a one-time bonus of up to
+$30,000 and give each engineer $3,000 a year for learning.

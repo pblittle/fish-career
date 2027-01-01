@@ -1,0 +1,13 @@
+TITLE: Senior Developer Experience Engineer
+COMPANY: Hooli
+LOCATION: Remote (Ireland)
+COMPENSATION: €95,000 – €115,000
+URL: https://example.com/eval/hooli-developer-experience-ireland
+PUBLISHED: 2026-10-28
+
+Help Hooli's developers move faster. You will improve our TypeScript build
+tools, shorten test runs, and write the guides that new engineers read first.
+You will be one of five engineers. You can work from home anywhere in Ireland.
+We can only employ people who live in Ireland and already have the right to work
+there, and we are not able to sponsor visas or hire through a contractor in
+another country.

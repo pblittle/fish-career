@@ -1,0 +1,13 @@
+TITLE: Senior Engineer, Build Systems
+COMPANY: Litware
+LOCATION: Remote (US)
+COMPENSATION: not stated
+URL: https://example.com/eval/litware-senior-build-systems
+PUBLISHED: 2026-11-17
+
+Litware makes the build and test tools that other engineering teams rely on.
+You will work on our remote cache and test runner in TypeScript and Python,
+run them on AWS with Kubernetes, and cut the time developers wait for a green
+build. You will be a senior engineer on a team of six, writing code daily. We
+are remote across the United States and have no offices. Pay is discussed in
+the first call with our recruiter.

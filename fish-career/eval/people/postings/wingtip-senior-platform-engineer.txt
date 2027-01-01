@@ -1,0 +1,13 @@
+TITLE: Senior Platform Engineer
+COMPANY: Wingtip Cloud
+LOCATION: Remote (US) or Austin, TX
+COMPENSATION: $185,000 – $210,000
+URL: https://example.com/eval/wingtip-senior-platform-engineer
+PUBLISHED: 2026-11-06
+
+Wingtip Cloud gives small teams a simple way to ship software. You will build
+the platform under it: Kubernetes operators in TypeScript, Terraform modules,
+and deployment tooling that other developers use every day on AWS. This is a
+senior individual role. You can work remotely from anywhere in the United
+States, or from our Austin office if you prefer a desk and company. The choice
+is yours, and it does not affect pay or promotion.

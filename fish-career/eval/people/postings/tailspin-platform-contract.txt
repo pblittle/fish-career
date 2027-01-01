@@ -1,0 +1,13 @@
+TITLE: Platform Engineer (six-month contract)
+COMPANY: Tailspin Freight
+LOCATION: Remote (US)
+COMPENSATION: $95 – $110 per hour
+URL: https://example.com/eval/tailspin-platform-contract
+PUBLISHED: 2026-11-08
+
+Tailspin Freight is moving its tracking systems to Kubernetes and needs
+another pair of hands. You will write Terraform for AWS, move Python and
+TypeScript services across one at a time, and leave behind notes the team can
+use. This is a full-time contract for six months, paid by the hour, with a
+chance to extend. You can work from anywhere in the United States. We can
+start you within a week of your interview, and there is only one interview.

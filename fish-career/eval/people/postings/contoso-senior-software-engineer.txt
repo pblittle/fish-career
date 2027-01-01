@@ -1,0 +1,13 @@
+TITLE: Senior Software Engineer
+COMPANY: Contoso Outfitters
+LOCATION: Remote (US)
+COMPENSATION: $95,000 – $110,000
+URL: https://example.com/eval/contoso-senior-software-engineer
+PUBLISHED: 2026-11-02
+
+Contoso Outfitters sells camping gear online. In this role you will fix small
+bugs in our TypeScript storefront, update product pages, and write tests, with
+a mentor who checks each change. We expect up to one year of experience, and a
+first job or a recent coding course is fine. You will not design systems or
+guide other engineers. All of our engineers have the word "senior" in their
+title. The team is remote across the United States.
